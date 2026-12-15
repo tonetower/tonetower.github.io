@@ -241,7 +241,7 @@ test('analytics uses canonical routes and no privacy dialog', async ({ page }) =
   await page.locator('#about').click();
   await expect.poll(() => requests).toHaveLength(2);
   await expect(page.locator('[data-privacy]')).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Umami Cloud' })).toBeVisible();
+  await expect(page.locator('.about-page')).not.toContainText(/Umami|Privacy and analytics/);
   expect(requests[1].url).toBe('/cantonese/about/');
   await page.goto('https://tonetower.github.io/');
   await expect(page.getByRole('dialog')).toHaveCount(0);
