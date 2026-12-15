@@ -207,15 +207,13 @@ test('analytics sends only canonical routes and opt-out persists across language
     referer: 'https://example.org/private?token=1',
   });
   const events = () => page.evaluate(() => window.events);
-  await expect
-    .poll(events)
-    .toEqual([
-      {
-        website: 'c89ff4a2-9cbe-46ea-b422-e618252db175',
-        url: '/cantonese/practice/',
-        referrer: 'https://example.org',
-      },
-    ]);
+  await expect.poll(events).toEqual([
+    {
+      website: 'c89ff4a2-9cbe-46ea-b422-e618252db175',
+      url: '/cantonese/practice/',
+      referrer: 'https://example.org',
+    },
+  ]);
   const script = page.locator('script[data-website-id]');
   await expect(script).toHaveAttribute('data-salt-rotation', 'daily');
   await expect(script).toHaveAttribute('data-auto-track', 'false');
