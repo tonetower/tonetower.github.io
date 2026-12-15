@@ -52,6 +52,15 @@ for (const base of [
         });
         await page.goto(base);
         await expect(page.locator('.language-card--mandarin')).toBeVisible();
+        expect(
+          await page.evaluate(
+            () =>
+              performance
+                .getEntriesByType('resource')
+                .filter(({ name }) => /\/(?:app-[^/]+\.js|catalogs\/|audio\/)|umami\.is/.test(name))
+                .length,
+          ),
+        ).toBe(0);
         await expect(page.locator('.language-card--vietnamese')).toBeVisible();
         await page.goto(base + language + '/guide/');
         await expect(page.locator('.info-page h1')).toBeVisible();
@@ -206,6 +215,7 @@ test('analytics sends only canonical routes and opt-out persists across language
   await page.goto('https://tonetower.github.io/cantonese/practice/?secret=1#private', {
     referer: 'https://example.org/private?token=1',
   });
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   const events = () => page.evaluate(() => window.events);
   await expect.poll(events).toEqual([
     {
@@ -230,6 +240,7 @@ test('analytics sends only canonical routes and opt-out persists across language
   await page.goto('https://tonetower.github.io/mandarin/');
   await expect(page.locator('#start-adventure')).toBeVisible();
   await page.goto('https://tonetower.github.io/');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.locator('[data-privacy]').click();
   await expect(page.getByRole('checkbox')).not.toBeChecked();
   expect(requests).toEqual(['https://cloud.umami.is/script.js']);

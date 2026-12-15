@@ -88,7 +88,9 @@ test('root chooser has links to all three sites and loads no game JavaScript or 
   assert.ok(html.includes('href="cantonese/"'));
   assert.ok(html.includes('href="mandarin/"'));
   assert.ok(html.includes('href="vietnamese/"'));
-  assert.doesNotMatch(html, /<script|catalogs\/|<audio|\.mp3/);
+  const chooser = '<script type="module" src="src/chooser.ts"></script>';
+  assert.ok(html.includes(chooser));
+  assert.doesNotMatch(html.replace(chooser, ''), /<script|catalogs\/|<audio|\.mp3/);
 });
 test('sitemap lists the chooser and every language page at the production origin', () => {
   assert.equal(site.siteUrl, productionUrl);
