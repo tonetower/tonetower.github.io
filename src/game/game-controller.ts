@@ -43,7 +43,9 @@ interface ControllerOptions {
   script?: string;
   onFinish?: (run: Run) => void;
   onCheckpoint?: (checkpoint: RunCheckpoint) => void;
-  onDiscard?: () => void;
+  onDiscard?: (run: Run) => void;
+  onAnswer?: (run: Run) => void;
+  onAudioError?: () => void;
   recoveryWarning?: () => string;
   victoryMessage?: (run: Run) => string;
   onRetry?: (config: RunInput) => void;
@@ -150,6 +152,8 @@ export function createGameController({
   onFinish = () => {},
   onCheckpoint = () => {},
   onDiscard = () => {},
+  onAnswer = () => {},
+  onAudioError = () => {},
   recoveryWarning = () => '',
   victoryMessage = () => '',
   onRetry = () => {},
@@ -785,7 +789,7 @@ export function createGameController({
     q('#resume-game')?.addEventListener('click', resume);
     q('#end-run')?.addEventListener('click', () => {
       const leave = exitConfirmation?.confirm ?? onHome;
-      onDiscard();
+      onDiscard(run);
       dispose();
       leave();
     });
@@ -864,6 +868,7 @@ export function createGameController({
         return;
       captureInput();
       audioFailed = true;
+      onAudioError();
       message = timedPrompt()
         ? 'Sound is unavailable. Replay to retry while the clock is running.'
         : 'Sound is unavailable. Replay to retry, or replace this word without penalty.';
@@ -926,6 +931,7 @@ export function createGameController({
     if (expirePrompt() || !choosingTone() || q('.world-scene')?.hasAttribute('data-moving')) return;
     const result = run.answer(value);
     if (result?.kind === 'empty') return;
+    onAnswer(run);
     settle(result);
   }
   function submit(quiet = false) {
@@ -950,6 +956,7 @@ export function createGameController({
       if (status) status.textContent = message;
       return;
     }
+    onAnswer(run);
     if (run.config.practice && result?.reason === 'spelling') {
       settle(result);
       return;

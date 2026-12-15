@@ -9,6 +9,7 @@ import type {
   Run,
   RunCheckpoint,
 } from './types.ts';
+import { createAnalytics, gameAnalytics } from './analytics.ts';
 import { siteRoot, siteURL, localizeAssets } from './site-root.ts';
 import { languages } from './languages/profiles.ts';
 import { requireProfile } from './languages/profile.ts';
@@ -44,6 +45,8 @@ import { homeRewards, homeDifficulties, rewardNames, friendDialogue } from './ui
 
 const profile = requireProfile(languages[document.documentElement.dataset.language ?? '']);
 const pages = languagePages(profile);
+const analytics = createAnalytics();
+const metrics = gameAnalytics(profile.id, analytics.track);
 const appBase = siteRoot();
 
 // Keep Vite's page-relative icon URLs valid when client-side navigation changes the URL depth.
@@ -728,6 +731,7 @@ function begin(config: RunInput, approvedId?: string) {
     };
     return;
   }
+  if (saved.status === 'saved') metrics.abandon(saved.checkpoint.run);
   enterGame(config, saved.status === 'saved' ? saved.id : null);
 }
 
@@ -753,15 +757,22 @@ function enterGame(
       script: progress.settings.script,
       onFinish: finish,
       onCheckpoint: saveCheckpoint,
-      onDiscard: discardCheckpoint,
+      onAnswer: metrics.answer,
+      onAudioError: metrics.audioError,
+      onDiscard: (run) => {
+        metrics.abandon(run);
+        discardCheckpoint();
+      },
       recoveryWarning,
       victoryMessage,
       onRetry: begin,
       onHome: home,
       onPractice: (run, mode) => begin(practiceForRun(run, mode)),
     });
-    if (saved) controller.restore(saved, { paused: pauseOnRestore });
-    else controller.start(config);
+    const run = saved
+      ? controller.restore(saved, { paused: pauseOnRestore })
+      : controller.start(config);
+    if (!saved || saved.run.status === 'playing') metrics.start(run, !!saved);
   } catch (error) {
     if (saved) discardCheckpoint();
     runOwner = null;
@@ -773,6 +784,7 @@ function enterGame(
 }
 function finish(run: Run) {
   if (!run.recorded) {
+    if (runSaveStatus !== 'stale') metrics.finish(run);
     const message = victoryMessage(run);
     const result =
       runSaveStatus === 'stale'
@@ -863,8 +875,10 @@ function bindToneAudio(
                 ' · ' +
                 (profile.toneDefinitions.find((t) => t.value === anchor.tone)?.description ?? '');
         } catch {
-          if (current === request && status?.isConnected)
+          if (current === request && status?.isConnected) {
+            analytics.track('audio_error', { language: profile.id, category: 'guide-playback' });
             status.textContent = 'The recording could not play. Select it to try again.';
+          }
         } finally {
           if (current === request) button.removeAttribute('data-playing');
         }
@@ -884,6 +898,7 @@ function setRunHistory(id: string | null) {
   if (id !== runHistoryId()) history.replaceState(id === null ? null : { toneTowerRun: id }, '');
 }
 function setPageLocation(page: string, replace = false) {
+  analytics.page('/' + pages[page].path);
   const destination = new URL(pages[page].path, appBase);
   destination.search = location.search;
   if (location.href !== destination.href)
@@ -956,6 +971,7 @@ function showInfo(page: string) {
     bindToneAudio(app, recordings, references);
   } else {
     app.innerHTML = aboutPageMarkup(profile);
+    analytics.bindPrivacy(app);
   }
   bindInfoActions(app);
 }
