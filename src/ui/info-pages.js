@@ -140,7 +140,6 @@ export function aboutPageMarkup(profile) {
 
     <section class="info-section" aria-labelledby="project-heading">
       <h2 id="project-heading">Project and feedback</h2>
-      <button class="text-button" type="button" data-privacy hidden>Privacy and analytics</button>
       <p>
         Tone Tower is open source. You can find the code in the
         <a href="${site.repository}">GitHub repository</a>.

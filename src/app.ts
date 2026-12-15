@@ -971,7 +971,6 @@ function showInfo(page: string) {
     bindToneAudio(app, recordings, references);
   } else {
     app.innerHTML = aboutPageMarkup(profile);
-    analytics.bindPrivacy(app);
   }
   bindInfoActions(app);
 }
