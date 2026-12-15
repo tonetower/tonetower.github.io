@@ -52,6 +52,15 @@ for (const base of [
         });
         await page.goto(base);
         await expect(page.locator('.language-card--mandarin')).toBeVisible();
+        expect(
+          await page.evaluate(
+            () =>
+              performance
+                .getEntriesByType('resource')
+                .filter(({ name }) => /\/(?:app-[^/]+\.js|catalogs\/|audio\/)|umami\.is/.test(name))
+                .length,
+          ),
+        ).toBe(0);
         await expect(page.locator('.language-card--vietnamese')).toBeVisible();
         await page.goto(base + language + '/guide/');
         await expect(page.locator('.info-page h1')).toBeVisible();
@@ -163,3 +172,115 @@ for (const base of [
       },
     );
 }
+
+// Serve local build bytes under the production origin. No request leaves this fixture.
+async function analyticsSite(page, { blocked = false } = {}) {
+  const requests = [];
+  await page.addInitScript(() => {
+    window.Audio = class {
+      load() {}
+      pause() {}
+      play() {
+        queueMicrotask(() => this.onended?.());
+        return Promise.resolve();
+      }
+    };
+  });
+  await page.route('**/*', async (route) => {
+    const url = new URL(route.request().url());
+    if (url.origin === 'https://tonetower.github.io') {
+      const response = await page.request.get('http://127.0.0.1:4176' + url.pathname);
+      return route.fulfill({ response });
+    }
+    requests.push(url.href);
+    if (blocked || url.href !== 'https://cloud.umami.is/script.js') return route.abort();
+    return route.fulfill({
+      contentType: 'application/javascript',
+      body: `
+      window.events = [];
+      const website = document.currentScript.dataset.websiteId;
+      window.umami = {track: async prepare => window.events.push(prepare({
+        website,
+        url: location.href, referrer: document.referrer, id: 'excluded', title:'private'
+      }))};`,
+    });
+  });
+  return requests;
+}
+
+test('analytics sends only canonical routes and opt-out persists across languages', async ({
+  page,
+}) => {
+  const requests = await analyticsSite(page);
+  await page.goto('https://tonetower.github.io/cantonese/practice/?secret=1#private', {
+    referer: 'https://example.org/private?token=1',
+  });
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  const events = () => page.evaluate(() => window.events);
+  await expect.poll(events).toEqual([
+    {
+      website: 'c89ff4a2-9cbe-46ea-b422-e618252db175',
+      url: '/cantonese/practice/',
+      referrer: 'https://example.org',
+    },
+  ]);
+  const script = page.locator('script[data-website-id]');
+  await expect(script).toHaveAttribute('data-salt-rotation', 'daily');
+  await expect(script).toHaveAttribute('data-auto-track', 'false');
+  await expect(script).toHaveAttribute('data-website-id', 'c89ff4a2-9cbe-46ea-b422-e618252db175');
+  await openHeaderMenu(page);
+  await page.locator('#about').click();
+  await expect.poll(events).toHaveLength(2);
+  await page.locator('[data-privacy]').click();
+  await page.getByRole('checkbox', { name: 'Allow analytics in this browser' }).uncheck();
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.locator('.brand').click();
+  await expect(page.locator('#start-adventure')).toBeVisible();
+  expect(await events()).toHaveLength(2);
+  await page.goto('https://tonetower.github.io/mandarin/');
+  await expect(page.locator('#start-adventure')).toBeVisible();
+  await page.goto('https://tonetower.github.io/');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.locator('[data-privacy]').click();
+  await expect(page.getByRole('checkbox')).not.toBeChecked();
+  expect(requests).toEqual(['https://cloud.umami.is/script.js']);
+});
+
+for (const signal of ['globalPrivacyControl', 'doNotTrack']) {
+  test(signal + ' prevents even the tracker download', async ({ page }) => {
+    const requests = await analyticsSite(page);
+    await page.addInitScript(
+      (key) => Object.defineProperty(navigator, key, { value: key === 'doNotTrack' ? '1' : true }),
+      signal,
+    );
+    await page.goto('https://tonetower.github.io/');
+    await page.locator('[data-privacy]').click();
+    await expect(page.getByRole('checkbox')).toBeDisabled();
+    expect(requests).toEqual([]);
+  });
+}
+
+test('a blocked tracker cannot prevent a game start', async ({ page }) => {
+  const requests = await analyticsSite(page, { blocked: true });
+  await page.goto('https://tonetower.github.io/cantonese/');
+  await page.locator('#start-adventure').click();
+  await expect(page.locator('.tone-door').first()).toBeVisible();
+  expect(requests).toEqual(['https://cloud.umami.is/script.js']);
+});
+
+test('playing sends a start and a first answer without identifying the prompt', async ({
+  page,
+}) => {
+  await analyticsSite(page);
+  await page.goto('https://tonetower.github.io/cantonese/');
+  await page.locator('#start-adventure').click();
+  await page.locator('.tone-door:enabled').first().click();
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.events.filter((e) => e.name).map((e) => [e.name, e.data])),
+    )
+    .toEqual([
+      ['game_started', { language: 'yue', mode: 'tower', difficulty: expect.any(String) }],
+      ['game_played', { language: 'yue', mode: 'tower' }],
+    ]);
+});
