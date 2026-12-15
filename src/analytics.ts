@@ -11,17 +11,7 @@ type EventName =
   | 'practice_started'
   | 'audio_error';
 type Track = (name: EventName, data: Record<string, string>) => void;
-type Tracker = {
-  track: (
-    prepare: (defaults: Record<string, unknown>) => Record<string, unknown>,
-  ) => Promise<unknown>;
-};
 
-declare global {
-  interface Window {
-    umami?: Tracker;
-  }
-}
 function privacySignal() {
   return (
     navigator.doNotTrack === '1' ||
@@ -31,7 +21,8 @@ function privacySignal() {
 
 function optedOut() {
   try {
-    return localStorage.getItem(preference) === '1';
+    // Preserve choices saved before the settings dialog was retired.
+    return localStorage.getItem(preference) === '1' || !!localStorage.getItem('umami.disabled');
   } catch {
     return true;
   }
@@ -50,53 +41,43 @@ function referral() {
 
 export function createAnalytics() {
   const production = import.meta.env.PROD && location.origin === 'https://tonetower.github.io';
-  let disabled = optedOut();
-  const allowed = () => production && !disabled && !privacySignal();
-  let tracker: Promise<Tracker | undefined> | undefined;
+  let serverDisabled = false;
   let current = '';
   let referrer = referral();
 
-  function load() {
-    return new Promise<Tracker | undefined>((resolve) => {
-      const script = document.createElement('script');
-      script.src = 'https://cloud.umami.is/script.js';
-      script.referrerPolicy = 'no-referrer';
-      script.async = true;
-      Object.assign(script.dataset, {
-        websiteId: website,
-        autoTrack: 'false',
-        saltRotation: 'daily',
-        excludeSearch: 'true',
-        excludeHash: 'true',
-        doNotTrack: 'true',
+  // Start the request immediately, even when a link is about to replace the document.
+  // Leave salt unset for Umami's default monthly rotation. Never retry an ambiguous POST.
+  async function send(name?: EventName, data?: Record<string, string>) {
+    if (!production || !current || serverDisabled || privacySignal() || optedOut()) return;
+    try {
+      const payload = {
+        website,
+        hostname: location.hostname,
+        screen: window.screen.width + 'x' + window.screen.height,
+        language: navigator.language,
+        url: current,
+        referrer,
+        ...(name ? { name, data } : {}),
+      };
+      const response = await fetch('https://gateway.umami.is/api/send', {
+        method: 'POST',
+        keepalive: true,
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-umami-website-id': website,
+          'x-umami-hostname': location.hostname,
+        },
+        body: JSON.stringify({ type: 'event', payload }),
       });
-      script.onload = () => resolve(window.umami);
-      script.onerror = () => resolve(undefined);
-      document.head.append(script);
-    });
-  }
-
-  function send(name?: EventName, data?: Record<string, string>) {
-    if (!allowed() || !current) return;
-    const url = current,
-      source = referrer;
-    void (tracker ??= load())
-      .then((api) => {
-        if (!api || !allowed()) return;
-        return api.track(({ website, screen, language, hostname, salt }) => ({
-          website,
-          screen,
-          language,
-          hostname,
-          salt,
-          url,
-          referrer: source,
-          ...(name ? { name, data } : {}),
-        }));
-      })
-      .catch(() => {
-        /* A blocked tracker must never affect gameplay. */
-      });
+      if (!response.ok) return;
+      const result: unknown = await response.json();
+      if (result && typeof result === 'object' && 'disabled' in result && result.disabled === true)
+        serverDisabled = true;
+    } catch {
+      // Blocked or interrupted requests must never affect gameplay.
+    }
   }
 
   // Navigation may replace a temporary home URL with the practice URL in the same turn.
@@ -111,52 +92,7 @@ export function createAnalytics() {
     });
   }
 
-  function bindPrivacy(container: ParentNode) {
-    const button = container.querySelector<HTMLButtonElement>('[data-privacy]');
-    if (!button) return;
-    button.hidden = false;
-    button.onclick = () => {
-      const dialog = document.createElement('dialog');
-      dialog.setAttribute('aria-labelledby', 'privacy-heading');
-      dialog.innerHTML = `<h2 id="privacy-heading">Privacy</h2>
-        <p>Progress and answers stay in this browser. On tonetower.github.io we use
-        <a href="https://umami.is/privacy">Umami Cloud</a> to count visits and games without cookies.
-        We share pages, referring sites, device details, language, game mode, difficulty,
-        results, progress and time ranges, and audio failures.</p>
-        <p>Umami uses your IP address and browser to estimate location and distinguish visits.
-        We rotate identifiers daily and respect Do Not Track and Global Privacy Control.</p>
-        <p><label><input type="checkbox"> Allow analytics in this browser</label></p>
-        <p role="status"></p><form method="dialog"><button class="primary">Close</button></form>`;
-      const toggle = dialog.querySelector('input')!;
-      const status = dialog.querySelector('p[role]')!;
-      toggle.disabled = privacySignal() || !production;
-      toggle.checked = allowed();
-      if (toggle.disabled)
-        status.textContent = !production
-          ? 'Analytics are off on this site.'
-          : 'Your browser has disabled analytics.';
-      toggle.onchange = () => {
-        disabled = !toggle.checked;
-        try {
-          if (disabled) localStorage.setItem(preference, '1');
-          else localStorage.removeItem(preference);
-          status.textContent = 'Preference saved.';
-        } catch {
-          disabled = true;
-          toggle.checked = false;
-          status.textContent = 'Storage unavailable. Analytics are off.';
-        }
-        if (allowed()) send();
-      };
-      dialog.onclose = () => dialog.remove();
-      document.body.append(dialog);
-      dialog.showModal();
-    };
-  }
-  window.addEventListener('storage', (event) => {
-    if (event.key === preference || event.key === null) disabled = optedOut();
-  });
-  return { page, bindPrivacy, track: send };
+  return { page, track: send };
 }
 
 type Summary = Pick<RunSnapshot, 'config' | 'cleared' | 'status'>;

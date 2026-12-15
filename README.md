@@ -16,11 +16,11 @@ Feedback and contributions are welcome. GitHub issues and discussions are public
 
 ## Privacy and analytics
 
-Only the production site at tonetower.github.io loads [Umami Cloud](https://umami.is/privacy). Disable analytics via **Privacy** on the language chooser or **Privacy and analytics** on any About page. The preference is stored in this browser. Do Not Track and Global Privacy Control disable collection.
+Only the production site at tonetower.github.io sends analytics directly to [Umami Cloud](https://umami.is/privacy). Do Not Track, Global Privacy Control and previously saved opt-outs disable collection.
 
-We count page visits, referring origins, browser and device details, approximate location, game and practice starts, first answers, resumptions, explicit exits, results and recording playback failures. Events include language, mode, difficulty and broad ranges for progress and elapsed time since start or resume. No answer text, recording IDs, saved runs or persistent player IDs are sent to Umami. Umami processes IP and browser information to estimate unique visitors without cookies. Identifiers rotate daily (UTC).
+We count page visits, referring origins, browser and device details, approximate location, game and practice starts, first answers, resumptions, explicit exits, results and recording playback failures. Events include language, mode, difficulty and broad ranges for progress and elapsed time since start or resume. No answer text, recording IDs, saved runs or persistent player IDs are sent to Umami. Umami processes IP and browser information to estimate unique visitors without cookies. Umami rotates identifiers monthly by default. A visitor using a different browser or network can count again. Small requests use the browser’s keepalive option so they can finish during navigation. Blocked requests are never retried.
 
-Use unique visitors filtered to `game_played` to estimate daily players who submitted a first answer. Repeat games count as separate events. Restoring an already answered run does not repeat that event. Closing a tab does not count as abandoning a run. Local builds and forks on other domains send nothing.
+Use unique visitors filtered to `game_played` to estimate daily or monthly players who submitted a first answer. Repeat games count as separate events. Restoring an already answered run does not repeat that event. Closing a tab does not count as abandoning a run. Local builds and forks on other domains send nothing.
 
 ## Development
 
