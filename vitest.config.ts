@@ -1,5 +1,13 @@
 import { defineConfig } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
+const browserTests = [
+  'game-controller',
+  'map-navigation',
+  'pixel-art',
+  'tower-details',
+  'world-motion',
+  'world-runtime',
+].map((name) => 'tests/game/' + name + '.test.ts');
 export default defineConfig({
   test: {
     allowOnly: !process.env.CI,
@@ -7,14 +15,14 @@ export default defineConfig({
       {
         test: {
           name: 'node',
-          include: ['tests/game/*.test.js'],
-          exclude: ['tests/game/game-controller.test.js'],
+          include: ['tests/game/*.test.ts'],
+          exclude: browserTests,
         },
       },
       {
         test: {
           name: 'browser',
-          include: ['tests/game/game-controller.test.js'],
+          include: browserTests,
           browser: {
             enabled: true,
             provider: playwright(),

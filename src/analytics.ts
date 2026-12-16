@@ -188,7 +188,7 @@ export function gameAnalytics(language: string, track: Track) {
   }
 
   return {
-    start(run: Run, resumed: boolean) {
+    start(run: Summary & Pick<Run, 'confusions'>, resumed: boolean) {
       started = performance.now();
       played = run.cleared > 0 || run.guesses > 0 || Object.keys(run.confusions).length > 0;
       if (resumed) track('game_resumed', { ...details(run), progress: progress(run) });
@@ -200,7 +200,7 @@ export function gameAnalytics(language: string, track: Track) {
         });
       else track('game_started', details(run));
     },
-    answer(run: Run) {
+    answer(run: Summary) {
       if (played) return;
       played = true;
       track('game_played', details(run));
@@ -208,7 +208,7 @@ export function gameAnalytics(language: string, track: Track) {
     abandon(run: Summary) {
       if (run.status === 'playing') track('game_abandoned', summary(run));
     },
-    finish(run: Run) {
+    finish(run: Summary) {
       const minutes = (performance.now() - started) / 60000;
       track('game_finished', {
         ...summary(run),

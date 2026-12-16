@@ -21,11 +21,11 @@ import type {
   FailureReason,
   RunCheckpoint,
 } from '../types.ts';
-type Timer = ReturnType<typeof setTimeout>;
+type Timer = number | ReturnType<typeof setTimeout>;
 interface CountdownOptions {
   now?: () => number;
-  setTimeout?: typeof globalThis.setTimeout;
-  clearTimeout?: typeof globalThis.clearTimeout;
+  setTimeout?: (callback: () => void, delay: number) => Timer;
+  clearTimeout?: (timer: Timer) => void;
   onTick?: (left: number, total: number) => void;
   onExpire?: () => void;
 }
@@ -61,9 +61,9 @@ interface ControllerOptions {
 import { recordingIssueUrl } from '../ui/recording-report.ts';
 import { requireProfile } from '../languages/profile.ts';
 import { createRun } from './game-core.ts';
-import { worldScene, districts } from '../world/worlds.js';
+import { worldScene, districts } from '../world/worlds.ts';
 import { animateWorld } from '../world/world-runtime.ts';
-import { RAIL_CARS } from '../world/skyrail-world.js';
+import { RAIL_CARS } from '../world/skyrail-world.ts';
 
 // One authoritative clock drives both the deadline and the approaching rail gap.
 // Playback and rendering never create a second, competing deadline.
