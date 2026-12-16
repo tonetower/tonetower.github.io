@@ -1,3 +1,4 @@
+import { validateRecordedJyutping } from '../../src/languages/jyutping.ts';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { readJSON } from '../lib/json.mjs';
@@ -20,6 +21,9 @@ const fields = new Set([
   'toneTargets',
   'referenceTargets',
   'qualityIssues',
+  'recordedJyutping',
+  'alternateJyutping',
+  'correction',
 ]);
 export const qualityIssues = ['noise', 'clipping', 'volume', 'silence', 'truncated', 'other'];
 
@@ -64,6 +68,17 @@ export function validateDecision(value, language) {
     throw Error('Invalid review quality issues.');
   if (value.status === 'approved' && (!value.pronunciationId || !value.realizedTones))
     throw Error('Approval needs a pronunciation and heard tones.');
+  if (
+    value.correction !== undefined &&
+    (value.correction !== true || language !== 'yue' || value.status !== 'approved')
+  )
+    throw Error('Invalid Cantonese correction.');
+  validateRecordedJyutping(
+    language,
+    value.realizedTones ?? [],
+    value.recordedJyutping,
+    value.alternateJyutping,
+  );
   if (value.status !== 'approved' && value.referenceTargets?.length)
     throw Error('Only approved targets can be teaching references.');
   if (

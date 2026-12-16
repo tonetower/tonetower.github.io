@@ -714,3 +714,42 @@ test('practice counts twenty questions including incorrect submissions and unlim
       }
     }
 });
+
+test('Skyrail accepts only reviewed full readings, preserving target positions and strict drills', () => {
+  const row = {
+    id: 'voice',
+    audio: 'voice.mp3',
+    gloss: 'according to',
+    alternateJyutping: [['on3', 'ziu3']],
+    syllables: [
+      { text: '按', transcription: 'ngon3', tone: 3 },
+      { text: '照', transcription: 'ziu3', tone: 3 },
+    ],
+  };
+  const run = (opts = {}, word = row) =>
+    createRun(
+      {
+        ...defaultPractice('tide', cantonese),
+        content: 'multi',
+        target: 'whole',
+        spellingFocus: 'full',
+        variant: 'full',
+        ...opts,
+      },
+      [word],
+      { profile: cantonese, random },
+    );
+  const full = run();
+  assert.equal(full.expected(), 'ngon3 ziu3');
+  assert.equal(full.evaluateSpelling('on3ziu2'), false);
+  assert.equal(full.evaluateSpelling('onziu'), false);
+  assert.equal(full.answer('on3ziu3').correct, true);
+  assert.equal(run({ variant: 'spelling' }).answer('onziu').correct, true);
+  assert.equal(run({ target: 'highlighted' }).answer('on3').correct, true);
+  assert.equal(run({ spellingFocus: 'initials' }).evaluateSpelling('-3 z3'), false);
+  assert.equal(run({ spellingFocus: 'initials' }).evaluateSpelling('ng3 z3'), true);
+  assert.equal(
+    run({}, { ...row, alternateJyutping: undefined }).evaluateSpelling('on3ziu3'),
+    false,
+  );
+});

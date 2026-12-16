@@ -1587,3 +1587,36 @@ test('quoted Vietnamese in a meaning is concealed until the answer is revealed',
   assert.equal(h.app.dataset.outcome, 'success');
   assert.equal(h.app.querySelector('.prompt-gloss').textContent.trim(), 'lifesaving (áo cứu sinh)');
 });
+
+test('Skyrail auto-accepts an approved variant and reveals the recorded syllables', async () => {
+  const h = harness({}, [
+    {
+      ...words[6],
+      text: '按照',
+      transcription: 'on3 ziu3',
+      syllables: [
+        { text: '按', transcription: 'ngon3', tone: 3 },
+        { text: '照', transcription: 'ziu3', tone: 3 },
+      ],
+      alternateJyutping: [['on3', 'ziu3']],
+    },
+  ]);
+  h.controller.start({
+    challenge: 'tide',
+    variant: 'full',
+    practice: true,
+    content: 'multi',
+    target: 'whole',
+    length: 10,
+  });
+  h.audio();
+  await flush();
+  const input = h.app.querySelector('#transcription-answer');
+  input.value = 'on3ziu2';
+  fire(input, 'input');
+  assert.equal(h.controller.phase, 'answering');
+  input.value = 'on3ziu3';
+  fire(input, 'input');
+  assert.equal(h.controller.phase, 'correct');
+  assert.equal(h.app.querySelector('.prompt-romanization').textContent.trim(), 'ngon3');
+});

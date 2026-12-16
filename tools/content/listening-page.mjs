@@ -29,6 +29,14 @@ function reviewApp(payload) {
           (d.qualityIssues === undefined ||
             (Array.isArray(d.qualityIssues) &&
               d.qualityIssues.every((v) => payload.qualityIssues.includes(v)))) &&
+          (d.recordedJyutping === undefined ||
+            (Array.isArray(d.recordedJyutping) &&
+              d.recordedJyutping.every((s) => typeof s === 'string'))) &&
+          (d.alternateJyutping === undefined ||
+            (Array.isArray(d.alternateJyutping) &&
+              d.alternateJyutping.every(
+                (a) => Array.isArray(a) && a.every((s) => typeof s === 'string'),
+              ))) &&
           (d.pronunciationId === undefined || typeof d.pronunciationId === 'string')
         )
           drafts[id] = draft;
@@ -94,6 +102,10 @@ function reviewApp(payload) {
             item.recordingId,
             item.text,
             item.speaker,
+            current(item)?.recordedJyutping?.join(' '),
+            current(item)
+              ?.alternateJyutping?.map((a) => a.join(' '))
+              .join(' '),
             ...item.candidates.map(
               (c) => c.syllables.map((s) => s.transcription).join(' ') + ' ' + c.gloss,
             ),
@@ -135,6 +147,12 @@ function reviewApp(payload) {
             `<option value="${escape(c.pronunciationId)}" ${candidateId === c.pronunciationId ? 'selected' : ''}>${escape(c.syllables.map((s) => s.transcription).join(' ') + ' · ' + c.gloss)}</option>`,
         )
         .join('')}</select></label>
+      ${
+        payload.language === 'yue'
+          ? `<label>Recorded Jyutping (optional, numbered syllables) <input data-field="recorded" value="${escape(d.recordedJyutping?.join(' '))}"></label>
+      <label>Other full spellings (comma-separated, same tones) <input data-field="alternates" value="${escape(d.alternateJyutping?.map((a) => a.join(' ')).join(', '))}"></label>`
+          : ''
+      }
       <label>Heard tones, in order <input data-field="tones" value="${escape(tones.join(' '))}" placeholder="2 3"></label>
       <label>Eligible tone positions (zero based; blank means all on approval) <input data-field="targets" value="${escape((d.toneTargets ?? item.toneTargets ?? []).join(' '))}"></label>
       <label>Teaching reference positions (optional, zero based) <input data-field="references" value="${escape((d.referenceTargets ?? []).join(' '))}"></label>
@@ -151,6 +169,8 @@ function reviewApp(payload) {
     const card = event.target.closest('article');
     const item = items.get(card.dataset.id);
     const candidate = item.candidates.find((c) => c.pronunciationId === event.target.value);
+    for (const input of card.querySelectorAll('[data-field="recorded"],[data-field="alternates"]'))
+      input.value = '';
     card.querySelector('[data-field="tones"]').value =
       candidate?.syllables.map((s) => s.tone).join(' ') ?? '';
     card.querySelector('[data-field="targets"]').value =
@@ -207,6 +227,25 @@ function reviewApp(payload) {
       }
       decision.pronunciationId = candidate.pronunciationId;
       decision.realizedTones = tones;
+      if (payload.language === 'yue' && (value('recorded') || value('alternates'))) {
+        const split = (s) => s.trim().toLowerCase().split(/\s+/);
+        const recorded = split(value('recorded'));
+        const alternatives = value('alternates') ? value('alternates').split(',').map(split) : [];
+        const readings = [recorded, ...alternatives];
+        if (
+          readings.some(
+            (a) =>
+              a.length !== tones.length ||
+              a.some((s, i) => !/^[a-z]+[1-6]$/.test(s) || Number(s.at(-1)) !== tones[i]),
+          ) ||
+          new Set(readings.map((a) => a.join(' '))).size !== readings.length
+        ) {
+          say('Supply distinct complete Jyutping readings matching the heard tones.');
+          return;
+        }
+        decision.recordedJyutping = recorded;
+        if (alternatives.length) decision.alternateJyutping = alternatives;
+      }
       if (value('targets')) decision.toneTargets = targets;
       decision.referenceTargets = references;
     }

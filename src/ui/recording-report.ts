@@ -27,6 +27,9 @@ export function recordingIssueUrl(
       `Recording ID: ${recording.id}`,
       `Written form: ${recording.text ?? ''}`,
       `Dictionary spelling: ${transcription}`,
+      recording.recordedJyutping
+        ? 'Recorded Jyutping: ' + recording.recordedJyutping.join(' ')
+        : undefined,
       `Listening tones: ${recording.realizedTones?.join(' ') ?? recording.syllables?.map((s) => s.tone).join(' ') ?? ''}`,
       recording.source ? `Source: ${recording.source}` : undefined,
     ]

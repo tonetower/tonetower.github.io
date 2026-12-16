@@ -67,6 +67,8 @@ export interface Recording {
   pronunciationId: string;
   audio: string;
   realizedTones: Tone[];
+  recordedJyutping?: string[];
+  alternateJyutping?: string[][];
   toneTargets?: number[];
   referenceOnly?: boolean;
   source?: string;
@@ -109,6 +111,7 @@ export interface ExerciseRow {
   gloss?: string;
   forms?: Forms;
   transcription?: string;
+  alternateJyutping?: string[][];
   practiceTier?: VocabularyTier;
   wordId?: string;
   pronunciationId?: string;
@@ -148,6 +151,7 @@ export interface Transcription {
     expected: string[],
     full?: boolean,
     focus?: SpellingFocus,
+    alternatives?: string[][],
   ) => boolean | null;
 }
 export interface LanguageProfile extends Transcription {
@@ -297,6 +301,7 @@ export interface Run {
   recorded?: boolean;
   readonly goal: number | 'endless';
   readonly stage: number;
+  evaluateSpelling(value: unknown): boolean | null;
   expectedParts(): string[];
   expected(): string;
   timeLimit(): number;
