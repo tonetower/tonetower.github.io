@@ -388,6 +388,15 @@ export function createRun(
           : this.word.syllables[i].transcription,
       );
     },
+    evaluateSpelling(value: unknown) {
+      return profile.evaluate(
+        value,
+        this.expectedParts(),
+        config.variant === 'full',
+        config.practice ? config.spellingFocus : 'full',
+        this.word.alternateJyutping?.map((parts) => this.targets.map((i) => parts[i])),
+      );
+    },
     expected() {
       return this.expectedParts().join(' ');
     },
@@ -530,12 +539,7 @@ export function createRun(
           return this.fail('tone');
         }
       } else {
-        const correct = profile.evaluate(
-          value,
-          this.expectedParts(),
-          config.variant === 'full',
-          config.practice ? config.spellingFocus : 'full',
-        );
+        const correct = this.evaluateSpelling(value);
         if (correct === null) return { kind: 'empty', correct: false, terminal: false };
         if (!correct) {
           this.guesses++;

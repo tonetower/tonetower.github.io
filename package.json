@@ -7,6 +7,7 @@
   },
   "type": "module",
   "scripts": {
+    "audio:compare:yue": "node --import tsx tools/content/compare-cantonese.mjs",
     "audio:review": "node --import tsx tools/content/listening-cli.mjs review",
     "audio:import-review": "node --import tsx tools/content/listening-cli.mjs import-review",
     "audio:coverage": "node --import tsx tools/content/listening-cli.mjs coverage",

@@ -85,7 +85,11 @@ export async function applyCatalogReviews(root, catalog) {
       row.pronunciationId = decision.pronunciationId;
       row.realizedTones = decision.realizedTones;
       row.toneTargets = decision.toneTargets ?? decision.realizedTones.map((_, i) => i);
-      row.toneEvidence = { status: 'reviewed', basis: 'Human listening review' };
+      if (decision.recordedJyutping) row.recordedJyutping = decision.recordedJyutping;
+      if (decision.alternateJyutping) row.alternateJyutping = decision.alternateJyutping;
+      row.toneEvidence = decision.correction
+        ? { status: 'corrected', basis: 'Cantonese pronunciation correction' }
+        : { status: 'reviewed', basis: 'Human listening review' };
       explicitReferences.push(
         ...(decision.referenceTargets ?? []).map((targetIndex) => ({
           recordingId: row.id,

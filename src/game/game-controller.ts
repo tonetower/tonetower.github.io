@@ -939,17 +939,7 @@ export function createGameController({
     if (!isTide() || expirePrompt() || !answering() || q('#transcription-answer')?.composing)
       return;
     captureInput();
-    const expected = run.expectedParts();
-    if (
-      quiet &&
-      profile.evaluate(
-        inputValue,
-        expected,
-        run.config.variant === 'full',
-        run.config.practice ? run.config.spellingFocus : 'full',
-      ) !== true
-    )
-      return;
+    if (quiet && run.evaluateSpelling(inputValue) !== true) return;
     const result = run.answer(inputValue);
     if (result?.kind === 'empty') {
       message = 'Type your answer first.';

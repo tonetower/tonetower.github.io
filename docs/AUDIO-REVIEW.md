@@ -4,6 +4,40 @@ Source-matched recordings remain playable without listening approval. The shared
 tools prepare both languages for gradual review; they never turn a dictionary
 match, a speaker credit, or an automatic measurement into human approval.
 
+## Cantonese readings
+
+A dictionary correction applies to every speaker of that word. Use the recording
+review when a speaker uses a different reading. Keep the dictionary selection,
+enter the heard tones and add the complete numbered Jyutping in **Recorded
+Jyutping**. For example, enter `ngon3 ziu3` and add `on3 ziu3` under **Other full
+spellings**. Separate multiple alternatives with commas. Every reading must match
+the number and order of the heard tones. Leaving both fields blank keeps dictionary
+spelling. A tone-only review still changes just the listening targets.
+
+The review registry stores the listener's comments, recording hash and dictionary
+evidence hash. Cantonese decisions resolved by curation can set `correction: true`
+on an approval to mark the evidence as corrected. Only the effective readings,
+target positions and public evidence category enter the catalog. Keep rejected
+clips in the archive. A changed recording or dictionary entry invalidates its
+previous decision until it is revisited.
+
+## Compare an optional Words.hk snapshot
+
+Use a local [wordshk-tools](https://github.com/AlienKevin/wordshk-tools)
+`dict.json` snapshot. The command reads the corrected dictionary before applying
+listening decisions. It outputs JSON to stdout and leaves the catalog unchanged.
+
+```sh
+npm run --silent audio:compare:yue -- --file /path/to/dict.json --published-only
+```
+
+Omit `--published-only` to include unpublished entries. Exact traditional forms
+are compared across all senses. A variant includes the catalog spelling alongside
+another reading. A conflict excludes the spelling. Missing entries have no complete
+parsed reading. Check the word sense and listen before changing any answer. Keep
+the snapshot and comparison output local under the
+[Words.hk licence](https://words.hk/base/hoifong/).
+
 ## Review a few recordings
 
 Start the internal review server for one language:

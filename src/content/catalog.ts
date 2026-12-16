@@ -1,3 +1,4 @@
+import { validateRecordedJyutping } from '../languages/jyutping.ts';
 import type { Catalog, LanguageProfile, ExerciseRow, Tone } from '../types.ts';
 function object(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value))
@@ -140,6 +141,7 @@ export function validateCatalog(
       !r.realizedTones.every((t) => profile.tones.includes(t))
     )
       throw Error('Missing spoken tone annotations for ' + r.id);
+    validateRecordedJyutping(profile.id, r.realizedTones, r.recordedJyutping, r.alternateJyutping);
     if (
       !text(r.audio) ||
       !/^(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9._-]+\.mp3$/.test(r.audio) ||
@@ -233,6 +235,7 @@ export function rowsFromValidatedCatalog(catalog: Catalog, script: string): Exer
       transcription: pronunciation.syllables.map((s) => s.transcription).join(' '),
       syllables: pronunciation.syllables.map((s, i) => ({
         ...s,
+        transcription: recording.recordedJyutping?.[i] ?? s.transcription,
         text: s.forms?.[script] ?? s.forms?.default ?? s.text ?? '',
         toneEligible: recording.toneTargets?.includes(i) ?? true,
         dictionaryTone: s.tone,

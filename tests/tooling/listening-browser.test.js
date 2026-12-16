@@ -58,6 +58,22 @@ for (const language of ['yue', 'cmn']) {
           .length,
         1,
       );
+      if (language === 'yue') {
+        await page.locator('[data-field="status"]').selectOption('approved');
+        await page.locator('[data-field="recorded"]').fill('fu1');
+        await page.locator('[data-field="alternates"]').fill('wu2');
+        await page.locator('[data-field="reason"]').fill('Check spelling');
+        await page.locator('[data-action="save"]').click();
+        assert.match(await page.locator('#message').textContent(), /Jyutping/);
+        await page.locator('[data-field="alternates"]').fill('wu1');
+        await page.locator('[data-action="save"]').click();
+        await page.reload();
+        await page.locator('#search').fill('wu1');
+        assert.equal(await page.locator('[data-field="recorded"]').inputValue(), 'fu1');
+        assert.equal(await page.locator('[data-field="alternates"]').inputValue(), 'wu1');
+      } else {
+        assert.equal(await page.locator('[data-field="recorded"]').count(), 0);
+      }
       assert.deepEqual(errors, []);
       assert.ok(
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),

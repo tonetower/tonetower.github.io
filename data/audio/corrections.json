@@ -1,5 +1,115 @@
 {
   "version": 1,
-  "words": {},
-  "recordings": {}
+  "words": {
+    "word-commons-90750878": {
+      "jyutping": "zaau2 gan2",
+      "syllables": [
+        { "character": "抓", "jyutping": "zaau2", "tone": 2 },
+        { "character": "緊", "jyutping": "gan2", "tone": 2 }
+      ],
+      "reason": "#36 December listening review of 抓緊 supports zaau2 gan2 over zaa1 gan2."
+    },
+    "word-commons-90413644": {
+      "jyutping": "ze4 ze1",
+      "syllables": [
+        { "character": "姐", "jyutping": "ze4", "tone": 4 },
+        { "character": "姐", "jyutping": "ze1", "tone": 1 }
+      ],
+      "reason": "#37 December listening review of 姐姐 supports ze4 ze1 over ze2 ze2."
+    },
+    "word-commons-90558788": {
+      "jyutping": "gin3 man4",
+      "syllables": [
+        { "character": "見", "jyutping": "gin3", "tone": 3 },
+        { "character": "聞", "jyutping": "man4", "tone": 4 }
+      ],
+      "reason": "#41 December listening review of 見聞 supports gin3 man4 over gin3 man6."
+    },
+    "word-commons-90699770": {
+      "jyutping": "bat1 dyun6",
+      "syllables": [
+        { "character": "不", "jyutping": "bat1", "tone": 1 },
+        { "character": "斷", "jyutping": "dyun6", "tone": 6 }
+      ],
+      "reason": "December listening review of 不斷 supports bat1 dyun6 over bat1 tyun5."
+    },
+    "word-commons-84800992": {
+      "jyutping": "neoi5 jan2",
+      "syllables": [
+        { "character": "女", "jyutping": "neoi5", "tone": 5 },
+        { "character": "人", "jyutping": "jan2", "tone": 2 }
+      ],
+      "reason": "All three recordings have the changed rising tone on 人."
+    },
+    "word-commons-58318906": {
+      "jyutping": "seng4 jat6",
+      "syllables": [
+        { "character": "成", "jyutping": "seng4", "tone": 4 },
+        { "character": "日", "jyutping": "jat6", "tone": 6 }
+      ],
+      "reason": "Use Jyutping j for 日 in both recordings."
+    },
+    "word-commons-91987345": {
+      "jyutping": "kwong3 zoeng1",
+      "syllables": [
+        { "character": "擴", "jyutping": "kwong3", "tone": 3 },
+        { "character": "張", "jyutping": "zoeng1", "tone": 1 }
+      ],
+      "reason": "Documented nasal form. The other speaker uses the checked variant."
+    },
+    "word-commons-90442880": {
+      "jyutping": "ceot1 sang1",
+      "syllables": [
+        { "character": "出", "jyutping": "ceot1", "tone": 1 },
+        { "character": "生", "jyutping": "sang1", "tone": 1 }
+      ],
+      "reason": "Use short a and the dictionary nasal ending for birth."
+    },
+    "word-commons-92258321": {
+      "jyutping": "kwong3 cung1",
+      "syllables": [
+        { "character": "擴", "jyutping": "kwong3", "tone": 3 },
+        { "character": "充", "jyutping": "cung1", "tone": 1 }
+      ],
+      "reason": "December listening review of 擴充 supports kwong3 cung1 over kong3 cung1."
+    },
+    "word-commons-147769413": {
+      "jyutping": "gaa3 caang1",
+      "syllables": [
+        { "character": "架", "jyutping": "gaa3", "tone": 3 },
+        { "character": "生", "jyutping": "caang1", "tone": 1 }
+      ],
+      "reason": "Use the attested tools reading with tone 3 and aspirated caang1."
+    },
+    "word-commons-92021488": {
+      "jyutping": "sang1 cuk1",
+      "syllables": [
+        { "character": "牲", "jyutping": "sang1", "tone": 1 },
+        { "character": "畜", "jyutping": "cuk1", "tone": 1 }
+      ],
+      "reason": "December listening review of 牲畜 supports sang1 cuk1 over saang1 cuk1."
+    },
+    "word-commons-88202152": {
+      "jyutping": "leoi5 bin6",
+      "syllables": [
+        { "character": "裏", "jyutping": "leoi5", "tone": 5 },
+        { "character": "便", "jyutping": "bin6", "tone": 6 }
+      ],
+      "reason": "December listening review of 裏便 supports leoi5 bin6 over lei5 bin6."
+    },
+    "word-commons-90487195": {
+      "jyutping": "sang1 dung6",
+      "syllables": [
+        { "character": "生", "jyutping": "sang1", "tone": 1 },
+        { "character": "動", "jyutping": "dung6", "tone": 6 }
+      ],
+      "reason": "December listening review of 生動 supports sang1 dung6 over saang1 dung6."
+    }
+  },
+  "recordings": {
+    "man2": {
+      "excluded": true,
+      "reason": "Isolated man2 has no suitable standalone character for practice. The original association with 吻 (man5) is misleading. Preserve the source recording."
+    }
+  }
 }
