@@ -4,8 +4,6 @@ const smooth = (value) => {
 };
 
 export const HEART_PREVIEW_SECONDS = 0.3;
-export const FINALE_REVEAL_SECONDS = 1.2;
-export const SUMMIT_BELL_SECONDS = 1.6;
 
 // Presentation follows the controller outcome; it never awards points or changes deadlines.
 export function sceneMotion({ phase, reason }, elapsed = 0, reduced = false) {

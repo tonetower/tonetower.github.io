@@ -13,7 +13,6 @@ import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { buildCatalogs } from '../catalog/catalog.mjs';
 import { prepareSite, buildSite, sitemap } from './vite.mjs';
-import { summitChime } from '../../src/audio/summit-chime.ts';
 export const publicationManifest = '.publication.json';
 export const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 export function safePublicationPath(name) {
@@ -72,7 +71,6 @@ export async function publish(root = process.cwd()) {
       'THIRD_PARTY_NOTICES.md',
       '.nojekyll',
       'assets/brand/share-card.png',
-      summitChime,
       ...Object.keys(catalogs).map((id) => 'catalogs/' + id + '.json'),
       ...Object.values(catalogs).flatMap((c) => c.recordings.map((r) => r.audio)),
     ];

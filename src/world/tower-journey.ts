@@ -3,7 +3,6 @@ interface PreviousRoom extends Omit<WorldState, 'scene'> {
   scene: 'tower-rest' | 'tone';
   restTime: number;
   result: 'success';
-  elapsed: number;
   walk: number;
   open: number;
 }
@@ -32,7 +31,6 @@ export function createTowerJourney(start = 0) {
               restTime: 99,
               heartDrop: false,
               result: 'success',
-              elapsed: 1.65,
               walk: 1,
               open: 1,
             }

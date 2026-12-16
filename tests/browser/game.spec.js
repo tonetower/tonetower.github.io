@@ -94,51 +94,6 @@ async function expectNoOverflow(page) {
   );
 }
 
-async function railPixel(page, x, y) {
-  return page.locator('.world-canvas').evaluate(
-    (node, [x, y]) => {
-      const scale = node.width / 480;
-      const { data } = node.getContext('2d').getImageData(x * scale, y * scale, 1, 1);
-      return (
-        '#' + Array.from(data.slice(0, 3), (value) => value.toString(16).padStart(2, '0')).join('')
-      );
-    },
-    [x, y],
-  );
-}
-
-test('the short sea route crosses three spans and reaches the reef station', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.locator('.mode-card[data-destination="rail"]').click();
-  await page.getByRole('button', { name: 'Try the 3-span sea route' }).click();
-  await page.clock.runFor(200);
-  expect(await railPixel(page, 8, 10)).toBe('#5099c7');
-
-  const input = page.getByRole('textbox');
-  const target = page.locator('.is-target .prompt-character');
-  await input.fill('wrong');
-  await page.getByRole('button', { name: 'Build span' }).click();
-  await expect(page.locator('#app')).toHaveAttribute('data-outcome', 'retry');
-  for (let i = 0; i < 3; i++) {
-    await expect(input).toBeEnabled();
-    const character = await target.innerText();
-    const syllable = words.flatMap((word) => word.syllables).find((s) => s.character === character);
-    await input.fill(syllable.jyutping.slice(0, -1));
-    await expect(page.locator('#app')).toHaveAttribute('data-outcome', 'success');
-    if (i < 2) await page.clock.runFor(1100);
-  }
-
-  await expect(page.getByRole('heading', { name: 'Rib-Cage Station' })).toBeVisible();
-  await page.clock.runFor(50);
-  expect(await railPixel(page, 8, 10)).toBe('#64aeca');
-  expect(await railPixel(page, 298, 68), 'ivory reef arch').toBe('#ffe6b6');
-  await expectNoOverflow(page);
-  await page.getByRole('button', { name: 'See results' }).click();
-  await expect(page.getByRole('heading', { name: 'Rib-Cage Station reached' })).toBeVisible();
-  await page.locator('#result-home').click();
-  await expect(page.getByRole('group', { name: 'Traveler' })).toHaveCount(0);
-});
-
 test('Tower recovery flies into the meter and clears before the next prompt', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.evaluate(() => {
@@ -1003,15 +958,13 @@ for (const { text, parts, gloss } of [
   });
 }
 
-async function useFullJourneyCatalog(page, challenge) {
-  const groups = [singles];
-  if (challenge === 'tide') groups.push(words.filter((word) => word.syllables.length > 1));
-  const extraWords = groups.flatMap((group, index) =>
-    Array.from({ length: 120 }, (_, i) => ({
-      ...group[i % group.length],
-      id: 'journey-' + index + '-' + i,
-    })),
-  );
+test('first completion reveals a permanent friend at home', async ({ page }) => {
+  test.skip(page.viewportSize().width < 700, 'One complete journey covers the unlock lifecycle.');
+  test.setTimeout(90000);
+  const extraWords = Array.from({ length: 120 }, (_, i) => ({
+    ...singles[i % singles.length],
+    id: 'journey-' + i,
+  }));
   await page.route('**/catalogs/yue.json', (route) =>
     route.fulfill({
       json: cantoneseCatalog({
@@ -1029,13 +982,6 @@ async function useFullJourneyCatalog(page, challenge) {
     }),
   );
   await page.reload();
-  return [...words, ...extraWords];
-}
-
-test('first completion reveals a permanent friend at home', async ({ page }) => {
-  test.skip(page.viewportSize().width < 700, 'One complete journey covers the unlock lifecycle.');
-  test.setTimeout(90000);
-  await useFullJourneyCatalog(page, 'tone');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await start(page, 'tone');
   await page.clock.runFor(2200);
@@ -1053,97 +999,12 @@ test('first completion reveals a permanent friend at home', async ({ page }) => 
     }
   }
   await expect(page.locator('.homecoming-message')).toContainText('Rooftop cat unlocked.');
-  await expect(page.getByRole('heading', { name: 'You rang the golden bell.' })).toBeVisible();
-  expect(
-    await page.evaluate(
-      () => window.__audioPlays.filter((src) => src.endsWith('/summit-chime.mp3')).length,
-    ),
-  ).toBe(1);
   await page.locator('#ending-home').click();
   await expect(page.getByRole('button', { name: 'Pet the rooftop cat' })).toBeVisible();
   await expect(page.locator('#home-reward-status')).toContainText('Welcome home.');
   await page.reload();
   await expect(page.getByRole('button', { name: 'Pet the rooftop cat' })).toBeVisible();
   await expect(page.locator('.home-friend')).toHaveCount(1);
-});
-
-test('a full Skyrail victory unlocks and equips the engineer across reloads', async ({ page }) => {
-  test.skip(page.viewportSize().width < 700, 'One complete journey covers the unlock lifecycle.');
-  test.setTimeout(90000);
-  const journeyWords = new Map(
-    (await useFullJourneyCatalog(page, 'tide')).map((word) => [word.id, word]),
-  );
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  const picker = page.getByRole('group', { name: 'Traveler' });
-  await expect(picker).toHaveCount(0);
-  await start(page, 'tide');
-  await page.clock.runFor(200);
-  const input = page.locator('#transcription-answer');
-  for (let span = 1; span <= 100; span++) {
-    const { recordingId, targets } = await page.evaluate(
-      () => JSON.parse(localStorage.getItem('soundbound-cantonese-v1')).activeRun.checkpoint.run,
-    );
-    const { syllables } = journeyWords.get(recordingId);
-    await input.fill(targets.map((i) => syllables[i].jyutping.slice(0, -1)).join(' '));
-    if (span < 100) {
-      await page.clock.fastForward(1000);
-      if (span % 20 === 0) {
-        // Each stop brings its landmark alongside the berth, even with motion reduced.
-        const [station, x, y, color] = [
-          ['Rib-Cage Station', 298, 68, '#ffe6b6'], // limestone arch
-          ['Salvage Harbor', 276, 68, '#b75b48'], // mast pennant
-          ['Storm Reach', 284, 150, '#ffe6b6'], // shelter window
-          ['Beacon Shoals', 368, 62, '#ffe6b6'], // beacon
-        ][span / 20 - 1];
-        await expect(page.locator('.rail-interlude')).toContainText(station);
-        await page.clock.runFor(50);
-        expect(await railPixel(page, x, y), station).toBe(color);
-        await page.locator('#continue-game').click();
-      }
-      await page.clock.runFor(200);
-      await expect(input, 'input for span ' + (span + 1)).toBeEnabled();
-    }
-  }
-  await expect(page.locator('.homecoming-message')).toContainText('Octopus engineer unlocked.');
-  await page.clock.runFor(50);
-  expect(await railPixel(page, 350, 62), 'terminal beacon').toBe('#ffe6b6');
-  expect(await railPixel(page, 265, 158), 'arriving locomotive headlamp').toBe('#ffe3ac');
-  await page.locator('#ending-home').click();
-  await expect(page.locator('#home-reward-status')).toContainText('Octopus engineer unlocked.');
-  const engineer = picker.getByRole('button', { name: 'Octopus engineer' });
-  await engineer.focus();
-  await page.keyboard.press('Enter');
-  await expect(engineer).toBeFocused();
-  await expect(engineer).toHaveAttribute('aria-pressed', 'true');
-  await page.reload();
-  await expect(engineer).toHaveAttribute('aria-pressed', 'true');
-
-  await start(page, 'tone');
-  await page.clock.runFor(200);
-  const canvas = page.locator('.world-canvas');
-  await expect
-    .poll(() =>
-      canvas.evaluate((node) => {
-        // The engineer has a burnt-orange face above navy overalls at the tower entrance.
-        // Sample both features so a warm patch of masonry cannot pass for the traveler.
-        const ctx = node.getContext('2d');
-        const scale = node.width / 480;
-        const hasPixels = (y, matches) => {
-          const { data } = ctx.getImageData(230 * scale, y * scale, 21 * scale, 8 * scale);
-          let count = 0;
-          for (let i = 0; i < data.length; i += 4) {
-            if (matches(data[i], data[i + 1], data[i + 2])) count++;
-          }
-          return count > 16 * scale * scale;
-        };
-        return (
-          hasPixels(203, (r, g, b) => r > 165 && r - g > 65 && g - b > 24) &&
-          hasPixels(218, (r, g, b) => r < 140 && b - r > 23 && b - g > 12)
-        );
-      }),
-    )
-    .toBe(true);
-  await expectNoOverflow(page);
 });
 
 test('missed-sound practice retains multi-syllable recordings from the tower', async ({ page }) => {

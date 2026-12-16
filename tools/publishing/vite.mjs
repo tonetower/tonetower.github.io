@@ -15,7 +15,6 @@ import { pages } from '../../src/site.ts';
 import { renderPage, sitemap } from './pages.mjs';
 import { createStaticServer } from '../server/static-server.mjs';
 import { createContentAllowlist } from '../server/content-allowlist.mjs';
-import { summitChime } from '../../src/audio/summit-chime.ts';
 
 async function readChooser(root) {
   return (await readFile(path.join(root, 'index.html'), 'utf8')).replace(
@@ -121,7 +120,6 @@ export async function serveSite(root, catalogs, port) {
                 const content = pathname.startsWith('catalogs/') || pathname.startsWith('audio/');
                 if (
                   (content && (await contentAllowed(pathname))) ||
-                  pathname === summitChime ||
                   ['LICENSE', 'THIRD_PARTY_NOTICES.md', 'assets/fonts/DMSans-LICENSE.txt'].includes(
                     pathname,
                   )

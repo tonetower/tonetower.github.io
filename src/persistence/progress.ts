@@ -62,7 +62,6 @@ export function emptyProgress(profile: LanguageProfile): Progress {
     version: PROGRESS_VERSION,
     settings: {
       script: profile.defaultScript,
-      traveler: 'musician',
       toneVariant: 'normal',
       tideVariant: 'spelling',
       tideDifficulty: 'normal',
@@ -150,8 +149,6 @@ function sanitize(value: unknown, profile: LanguageProfile): Progress {
         for (const difficulty of Object.keys(RAIL_DIFFICULTIES))
           p.records.tide[variant][difficulty] = cleanRecord(object(saved[variant])[difficulty]);
   }
-  if (settings.traveler === 'engineer' && hasSkyrailWin(p, profile))
-    p.settings.traveler = 'engineer';
   const practice = object(v.practice);
   for (const key of ['runs', 'completed', 'cleared'] as const)
     p.practice[key] = count(practice[key]);
@@ -314,12 +311,6 @@ export function challengeRecord(
   return world === 'tide'
     ? progress.records.tide[variant]?.[difficulty]
     : progress.records.tone[variant];
-}
-export function hasSkyrailWin(progress: Progress, profile: LanguageProfile): boolean {
-  return (
-    profile.challenges.includes('tide') &&
-    challengeRecords(progress, 'tide').some(({ wins }) => wins > 0)
-  );
 }
 export function challengeRecords(progress: Progress, world: Challenge): ChallengeRecord[] {
   return world === 'tide'

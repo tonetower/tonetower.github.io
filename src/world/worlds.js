@@ -7,17 +7,17 @@ export { doorSlots } from './pixel-world.js';
 export const districts = {
   tone: [
     { id: 'root-court', name: 'Root Court', color: '#79a68a' },
-    { id: 'rain-gallery', name: 'Sea Current Gallery', color: '#89b9c1' },
-    { id: 'lantern-workshop', name: 'Cloud Gate', color: '#e4b46e' },
+    { id: 'rain-gallery', name: 'Rain Gallery', color: '#89b9c1' },
+    { id: 'lantern-workshop', name: 'Lantern Workshop', color: '#e4b46e' },
     { id: 'sky-conservatory', name: 'Sky Conservatory', color: '#a9c89a' },
     { id: 'observatory', name: 'Observatory', color: '#b4b2dc' },
   ],
   tide: [
-    { id: 'intake-gardens', name: 'Shipyard Quay', color: '#8ab99b' },
-    { id: 'glass-stacks', name: 'Rib-Cage Station', color: '#94c4cb' },
-    { id: 'copper-channels', name: 'Salvage Harbor', color: '#d8a072' },
-    { id: 'deep-cistern', name: 'Storm Reach', color: '#969bc5' },
-    { id: 'grand-reservoir', name: 'Beacon Shoals', color: '#dfc983' },
+    { id: 'intake-gardens', name: 'Cliffside Station', color: '#8ab99b' },
+    { id: 'glass-stacks', name: 'Hanging Gardens', color: '#94c4cb' },
+    { id: 'copper-channels', name: 'Copper Viaduct', color: '#d8a072' },
+    { id: 'deep-cistern', name: 'Cloudline Pass', color: '#969bc5' },
+    { id: 'grand-reservoir', name: 'Last Platform', color: '#dfc983' },
   ],
 };
 
@@ -35,7 +35,7 @@ export function worldScene(
     '" data-count="' +
     count +
     '"><span class="world-sr-only">' +
-    (world === 'tone' ? 'Tower interior' : 'Skyrail sea railway') +
+    (world === 'tone' ? 'Tower interior' : 'Skyrail viaduct') +
     ', ' +
     (world === 'tone' ? 'floor ' : 'span ') +
     position +

@@ -6,7 +6,6 @@ const settled = (p: ControllerPhase | null) => crossed(p) || p === 'review';
 const smooth = (p: number) => p * p * (3 - 2 * p);
 // Physical route state survives prompts. A missed car coasts until its rear wheel leaves support.
 export function createRailJourney(start = 0) {
-  const checkpoint = Math.floor(start / 20) * 20;
   let segment = Math.max(0, start),
     camera = segment * RAIL_SPAN,
     phase: ControllerPhase | null = null,
@@ -16,20 +15,17 @@ export function createRailJourney(start = 0) {
     rescue = 0,
     elapsed = 0,
     from = camera,
-    station = checkpoint > 0 ? checkpoint * RAIL_SPAN + 65 : null,
+    station: number | null = null,
     region = Math.min(4, Math.floor(start / 20));
   const repaired = new Set<number>(),
     failed = new Set<number>();
   return {
     update(next: Pick<WorldState, 'phase' | 'reason' | 'progress'>) {
       if (next.phase !== phase) {
-        const arrived = crossed(next.phase ?? null);
-        // A restored answered prompt already includes its completed span in the saved count.
-        if (phase === null && arrived && segment > 0) segment--;
         from = camera;
         elapsed = 0;
         if (next.phase === 'landing') station = (segment + 1) * RAIL_SPAN + 65;
-        if (arrived && !crossed(phase)) {
+        if ((next.phase === 'correct' || next.phase === 'landing') && !crossed(phase)) {
           repaired.add(segment);
           celebration = 1.65;
         }
@@ -48,7 +44,6 @@ export function createRailJourney(start = 0) {
       progress = next.progress ?? progress;
     },
     tick(dt: number, { paused = false, reduced = false } = {}) {
-      const previousCamera = camera;
       if (!paused) {
         dt = Math.max(0, dt);
         elapsed += dt;
@@ -78,7 +73,6 @@ export function createRailJourney(start = 0) {
       }
       return {
         camera,
-        moving: camera - previousCamera > 0.1,
         segment,
         progress,
         repaired,

@@ -7,7 +7,6 @@ import type {
   RunInput,
   Run,
   RunCheckpoint,
-  Traveler,
 } from './types.ts';
 import { createAnalytics, gameAnalytics } from './analytics.ts';
 import { siteRoot, siteURL, localizeAssets } from './site-root.ts';
@@ -19,21 +18,17 @@ import { createCreditsDialog } from './ui/credits-dialog.ts';
 import { createLibrary } from './content/library.ts';
 import { rowsFromValidatedCatalog, referenceRows, validateCatalog } from './content/catalog.ts';
 import { Player } from './audio/audio.ts';
-import { towerQuayView } from './world/harbor-journey.ts';
 import {
   challenges,
   defaultPractice,
-  isSeaRoute,
   practiceForRun,
   RAIL_DIFFICULTIES,
-  SEA_ROUTE_SPANS,
   TONE_VARIANTS,
 } from './game/game-core.ts';
 import {
   loadProgress,
   saveProgress,
   challengeRecords,
-  hasSkyrailWin,
   loadRunCheckpoint,
   updateRunCheckpoint,
   completeSavedRun,
@@ -41,6 +36,7 @@ import {
 import { createGameController } from './game/game-controller.ts';
 import { districts } from './world/worlds.js';
 import { animateWorld } from './world/world-runtime.ts';
+import { destinations } from './world/pixel-world.js';
 import { soundPageMarkup, aboutPageMarkup } from './ui/info-pages.js';
 import { bindMapNavigation } from './ui/map-navigation.js';
 import { bindHeaderMenu } from './ui/site-controls.ts';
@@ -88,7 +84,8 @@ const heartPreview = (count: number) =>
 
 let worldAnimation: ReturnType<typeof animateWorld> | null = null,
   mapNavigationCleanup: (() => void) | null = null,
-  mapDestination: 'tone' | 'rail' = 'tone';
+  mapDestination = 'tone',
+  mapActor = { ...destinations.tone };
 let progress = loadProgress(profile),
   controller: ReturnType<typeof createGameController> | null = null,
   dialogOpener: HTMLElement | null = null,
@@ -135,10 +132,6 @@ function discardCheckpoint() {
     setRunSaveStatus(updateRunCheckpoint(profile, runOwner.expectedId, null));
   runOwner = null;
 }
-const travelerNames: Record<Traveler, string> = {
-  musician: 'Concertina musician',
-  engineer: 'Octopus engineer',
-};
 const rewardMessages = new WeakMap<Run, string>();
 let homecoming: string[] = [];
 function victoryMessage(run: Run): string {
@@ -148,14 +141,10 @@ function victoryMessage(run: Run): string {
   const difficulty = homeDifficulties.find(
     (d) => d === (run.world === 'tone' ? run.config.variant : run.config.difficulty),
   );
-  const unlocks = [];
-  if (difficulty && !homeRewards(progress)[run.world][difficulty])
-    unlocks.push(rewardNames[run.world][difficulty]);
-  if (run.world === 'tide' && !hasSkyrailWin(progress, profile))
-    unlocks.push(travelerNames.engineer);
-  const message = unlocks.length
-    ? unlocks.map((name) => name + ' unlocked.').join(' ') + ' Something new is waiting at home…'
-    : '';
+  const message =
+    difficulty && !homeRewards(progress)[run.world][difficulty]
+      ? rewardNames[run.world][difficulty] + ' unlocked. Something new is waiting at home…'
+      : '';
   rewardMessages.set(run, message);
   return message;
 }
@@ -213,7 +202,6 @@ function home(world?: Challenge, initialPractice = false) {
   resetView('home');
   if (initialPractice) setPageLocation('practice', true);
   const rewards = homeRewards(progress);
-  const engineerUnlocked = hasSkyrailWin(progress, profile);
   const hasGameChoice = profile.challenges.length > 1;
   const subject = profile.id === 'vi' ? profile.label : profile.romanization;
   const guideLabel = profile.id === 'vi' ? 'Vietnamese tone guide' : 'New to ' + subject + '?';
@@ -225,7 +213,7 @@ function home(world?: Challenge, initialPractice = false) {
       </p>
     </aside>
     <section class="home-welcome" aria-labelledby="welcome-heading">
-      <h1 id="welcome-heading" tabindex="-1">Practice <em>${escape(subject)}</em></h1>
+      <h1 id="welcome-heading" tabindex="-1">Practice ${escape(subject)}</h1>
       <a class="home-guide-card" href="${siteURL(pages.sounds.path).href}" data-page="sounds">
         <span>
           <strong>${escape(guideLabel)}</strong>
@@ -234,79 +222,77 @@ function home(world?: Challenge, initialPractice = false) {
         <span class="home-guide-arrow" aria-hidden="true">→</span>
       </a>
     </section>
+    ${
+      hasGameChoice
+        ? /* HTML */ `<section class="mode-picker" aria-labelledby="mode-heading">
+            <div class="mode-picker-heading">
+              <h2 id="mode-heading">Choose a game</h2>
+              <p><kbd>←</kbd> <kbd>→</kbd> choose · <kbd>Enter</kbd> start</p>
+            </div>
+            <div class="mode-cards">
+              <button
+                type="button"
+                class="mode-card"
+                data-mode-card
+                data-destination="tone"
+                aria-describedby="tone-mode-description"
+              >
+                <strong>Tone Tower</strong
+                ><span id="tone-mode-description"
+                  >Identify the correct tones to climb the tower.</span
+                >
+              </button>
+              <button
+                type="button"
+                class="mode-card"
+                data-mode-card
+                data-destination="rail"
+                aria-describedby="rail-mode-description"
+              >
+                <strong>Skyrail</strong
+                ><span id="rail-mode-description"
+                  >Type the correct ${profile.romanization} spelling before the time runs out.</span
+                >
+              </button>
+            </div>
+          </section>`
+        : ''
+    }
     <section class="play-frame home-world" aria-label="Choose an adventure">
       <div class="home-map-layout">
-        <div class="port-map">
-          <div class="stage">
-            <canvas
-              class="map-canvas"
-              width="480"
-              height="320"
-              aria-label="${hasGameChoice ? 'Harbor with Tone Tower and Skyrail' : 'Harbor at the foot of Tone Tower'}"
-            ></canvas>
-            <div class="home-reward-interactions" aria-label="Friends at home">
-              ${(
-                [
-                  ['tone', 'easy', 'Visit the tower butterflies'],
-                  ['tone', 'normal', 'Pet the rooftop cat'],
-                  ['tone', 'extreme', 'Wake the spire dragon'],
-                  ['tide', 'easy', 'Visit the station butterflies'],
-                  ['tide', 'normal', 'Pet the station cat'],
-                  ['tide', 'hard', 'Talk to the moon heron'],
-                  ['tide', 'extreme', 'Wake the golden dragon'],
-                ] as const
+        <div class="stage">
+          <canvas
+            class="map-canvas"
+            width="480"
+            height="400"
+            aria-label="${hasGameChoice ? 'Tone Tower and Skyrail above the clouds' : 'Tone Tower above the clouds'}"
+          ></canvas>
+          <div class="home-reward-interactions" aria-label="Friends at home">
+            ${(
+              [
+                ['tone', 'easy', 'Visit the tower butterflies'],
+                ['tone', 'normal', 'Pet the rooftop cat'],
+                ['tone', 'extreme', 'Wake the spire dragon'],
+                ['tide', 'easy', 'Visit the station butterflies'],
+                ['tide', 'normal', 'Pet the station cat'],
+                ['tide', 'hard', 'Talk to the moon heron'],
+                ['tide', 'extreme', 'Wake the golden dragon'],
+              ] as const
+            )
+              .filter(
+                ([world, difficulty]) =>
+                  profile.challenges.includes(world) && rewards[world][difficulty],
               )
-                .filter(
-                  ([world, difficulty]) =>
-                    profile.challenges.includes(world) && rewards[world][difficulty],
-                )
-                .map(
-                  ([world, difficulty, label]) =>
-                    `<button type="button" class="home-friend home-friend--${world}-${difficulty}" data-home-friend="${world}-${difficulty}" aria-label="${label}" title="${label}"></button>`,
-                )
-                .join('')}
-            </div>
-            <p id="home-reward-status" class="home-reward-status" role="status"></p>
+              .map(
+                ([world, difficulty, label]) =>
+                  `<button type="button" class="home-friend home-friend--${world}-${difficulty}" data-home-friend="${world}-${difficulty}" aria-label="${label}" title="${label}"></button>`,
+              )
+              .join('')}
           </div>
-          ${
-            hasGameChoice
-              ? /* HTML */ `<section class="mode-picker" aria-labelledby="mode-heading">
-                  <div class="mode-picker-heading">
-                    <h2 id="mode-heading">Choose a game</h2>
-                    <p><kbd>←</kbd> <kbd>→</kbd> choose · <kbd>Enter</kbd> start</p>
-                  </div>
-                  <div class="mode-cards">
-                    <button
-                      type="button"
-                      class="mode-card"
-                      data-mode-card
-                      data-destination="tone"
-                      aria-describedby="tone-mode-description"
-                    >
-                      <strong>Tone Tower</strong
-                      ><span id="tone-mode-description"
-                        >Identify tones to reach the golden bell.</span
-                      >
-                    </button>
-                    <button
-                      type="button"
-                      class="mode-card"
-                      data-mode-card
-                      data-destination="rail"
-                      aria-describedby="rail-mode-description"
-                    >
-                      <strong>Skyrail</strong
-                      ><span id="rail-mode-description"
-                        >Spell in ${profile.romanization} against the clock.</span
-                      >
-                    </button>
-                  </div>
-                </section>`
-              : ''
-          }
+          <p id="home-reward-status" class="home-reward-status" role="status"></p>
         </div>
         <div class="dock">
-          <div class="boarding-pass">
+          <div>
             <section id="saved-run" aria-labelledby="saved-run-title" hidden>
               <h2 id="saved-run-title">Unfinished run</h2>
               <p id="saved-run-details" class="small"></p>
@@ -316,30 +302,11 @@ function home(world?: Challenge, initialPractice = false) {
               </div>
             </section>
             <p id="saved-run-status" class="small" role="status" hidden></p>
-            <div class="ticket-heading">
-              <h2 id="destination-title"></h2>
-              <p class="journey-length" id="journey-length"></p>
-            </div>
+            <h2 id="destination-title"></h2>
             <div class="setup-tabs" role="group" aria-label="Game or practice">
               <button type="button" id="setup-game" aria-pressed="true">Play game</button>
               <button type="button" id="setup-practice" aria-pressed="false">Practice</button>
             </div>
-            <div id="map-variants" class="title-variants"></div>
-            ${
-              engineerUnlocked
-                ? /* HTML */ ` <div class="traveler-picker">
-                    <span id="traveler-label">Traveler</span>
-                    <div class="answer-variants" role="group" aria-labelledby="traveler-label">
-                      ${(['musician', 'engineer'] as const)
-                        .map(
-                          (traveler) => `<button type="button" data-traveler="${traveler}"
-                          aria-pressed="${progress.settings.traveler === traveler}">${travelerNames[traveler]}</button>`,
-                        )
-                        .join('')}
-                    </div>
-                  </div>`
-                : ''
-            }
             <div class="map-entry">
               <div id="setup-error" class="error" role="alert" tabindex="-1"></div>
               <button id="start-adventure" class="primary" type="button">
@@ -348,6 +315,7 @@ function home(world?: Challenge, initialPractice = false) {
               </button>
               <div id="setup-status" class="small" role="status"></div>
             </div>
+            <div id="map-variants" class="title-variants"></div>
           </div>
         </div>
       </div>
@@ -363,44 +331,24 @@ function home(world?: Challenge, initialPractice = false) {
   const canvas = required(app, '.map-canvas');
   worldAnimation = animateWorld(canvas, {
     scene: 'hub',
-    height: 320,
-    hasRail: profile.challenges.includes('tide'),
-    traveler: progress.settings.traveler,
-    engineerUnlocked,
+    height: 400,
     progress: best('tone'),
     rewards,
     count: 2,
-    destination: mapDestination,
-    onHomeFriends: (positions) => {
+    actor: mapActor,
+    onHomeFriends: (positions: Record<string, { x: number; y: number; direction?: number }>) => {
       queryAll(app, '[data-home-friend]').forEach((button) => {
         const key = button.dataset.homeFriend ?? '';
         const position = positions[key];
         if (!position) return;
         const cat = key.endsWith('-normal');
+        button.style.left =
+          ((position.x + (cat ? 9 * (position.direction ?? 1) : 0)) / 480) * 100 + '%';
         const offset = cat ? 9 : key.endsWith('-easy') ? 0 : 7;
-        const view = hasGameChoice ? { top: 0, zoom: 1 } : towerQuayView;
-        const x = position.x + (cat ? 9 * (position.direction ?? 1) : 0);
-        button.style.left = ((x * view.zoom) / 480) * 100 + '%';
-        button.style.top = (((position.y - offset - view.top) * view.zoom) / 320) * 100 + '%';
+        button.style.top = ((position.y + 56 - offset) / 400) * 100 + '%';
       });
     },
   });
-  const travelerButtons = queryAll(app, '[data-traveler]');
-  for (const button of travelerButtons) {
-    button.onclick = () => {
-      const traveler = button.dataset.traveler;
-      if (
-        (traveler !== 'musician' && traveler !== 'engineer') ||
-        traveler === progress.settings.traveler
-      )
-        return;
-      progress.settings.traveler = traveler;
-      persist();
-      worldAnimation?.update({ traveler });
-      for (const choice of travelerButtons)
-        choice.setAttribute('aria-pressed', String(choice === button));
-    };
-  }
   const dialogueTurns = new Map<string, number>();
   const friends = required(app, '.home-reward-interactions');
   const pauseFriends = () =>
@@ -422,7 +370,7 @@ function home(world?: Challenge, initialPractice = false) {
     };
   });
   function select(value: string) {
-    if (value !== 'tone' && value !== 'rail') return;
+    if (value !== 'rail' && value !== 'tone') return;
     if (!profile.challenges.includes(value === 'rail' ? 'tide' : 'tone')) return;
     mapDestination = value;
     const rail = value === 'rail',
@@ -433,14 +381,9 @@ function home(world?: Challenge, initialPractice = false) {
       b.setAttribute('aria-pressed', String(b.dataset.destination === value)),
     );
     required(app, '#destination-title').textContent = challenges[challenge].title;
-    required(app, '#journey-length').textContent = practiceMode
-      ? 'Untimed practice · Unlimited attempts'
-      : challenges[challenge].length +
-        (rail ? ' spans · Timed spelling' : ' floors · Untimed listening');
     const variants = required(app, '#map-variants');
     const selectedDifficulty = rail ? progress.settings.tideDifficulty : variant;
-    variants.innerHTML = /* HTML */ `<span class="setup-label">Difficulty</span>
-      <div
+    variants.innerHTML = /* HTML */ `<div
         class="difficulty-options"
         role="group"
         aria-label="${rail ? 'Skyrail difficulty' : 'Tower difficulty'}"
@@ -454,8 +397,7 @@ function home(world?: Challenge, initialPractice = false) {
       </div>
       ${
         rail
-          ? /* HTML */ `<span class="setup-label">Answer style</span>
-              <div class="answer-variants" role="group" aria-label="Answer style">
+          ? /* HTML */ `<div class="answer-variants" role="group" aria-label="Answer style">
                 ${challenges.tide.variants
                   .map(
                     (v) =>
@@ -474,10 +416,7 @@ function home(world?: Challenge, initialPractice = false) {
                       : profile.example.parts.map((part) => profile.withoutTones(part)).join(' ')
                   }
                 </span>
-              </div>
-              <button type="button" class="text-button" id="try-sea-route">
-                Try the ${SEA_ROUTE_SPANS}-span sea route →
-              </button>`
+              </div>`
           : ''
       }`;
     queryAll(variants, '[data-variant]').forEach(
@@ -531,10 +470,8 @@ function home(world?: Challenge, initialPractice = false) {
         : 'Enter Tone Tower';
     const status = required(app, '#setup-status');
     const error = required(app, '#setup-error');
-    const seaRoute = query(variants, '#try-sea-route');
     const updateAvailability = () => {
       enter.disabled = libraryUnavailable();
-      if (seaRoute) seaRoute.disabled = enter.disabled;
       required(app, '.content-preview').hidden = !enter.disabled;
     };
     updateAvailability();
@@ -549,15 +486,13 @@ function home(world?: Challenge, initialPractice = false) {
             difficulty: progress.settings.tideDifficulty,
             practice: false,
           });
-    const start = () => loadAndLaunch(launch);
-    async function loadAndLaunch(action: () => void) {
+    const start = async () => {
       if (library.catalog) {
-        action();
+        launch();
         return;
       }
       const current = () => enter.isConnected && enter.onclick === start;
       enter.disabled = true;
-      if (seaRoute) seaRoute.disabled = true;
       error.textContent = '';
       status.textContent = 'Loading the recording library…';
       try {
@@ -571,25 +506,17 @@ function home(world?: Challenge, initialPractice = false) {
           updateAvailability();
         }
       }
-      if (current() && !libraryUnavailable() && !dialog.open) action();
-    }
+      if (current() && !libraryUnavailable() && !dialog.open) launch();
+    };
     enter.onclick = start;
-    if (seaRoute)
-      seaRoute.onclick = () =>
-        loadAndLaunch(() =>
-          begin({
-            ...defaultPractice('tide', profile),
-            variant: progress.settings.tideVariant,
-            difficulty: progress.settings.tideDifficulty,
-            format: 'rehearsal',
-            length: SEA_ROUTE_SPANS,
-            timer: 'stage',
-            content: 'mixed',
-            target: 'highlighted',
-          }),
-        );
     selectedWorld = challenge;
-    worldAnimation?.update({ destination: value });
+    // Walking is decorative: settings and Start are ready as soon as a mode is selected.
+    worldAnimation?.update({
+      destination: value,
+      onTravel: (moving: boolean) => {
+        if (!moving) mapActor = { ...destinations[value === 'rail' ? 'rail' : 'tone'] };
+      },
+    });
   }
   queryAll(app, '[data-destination]').forEach(
     (b) =>
@@ -688,7 +615,6 @@ function enterGame(
       },
       recoveryWarning,
       victoryMessage,
-      traveler: () => progress.settings.traveler,
       onRetry: begin,
       onHome: home,
       onPractice: (run, mode) => begin(practiceForRun(run, mode)),
@@ -727,22 +653,17 @@ function finish(run: Run) {
   }
 }
 function showResults(run: Run) {
-  const seaRoute = isSeaRoute(run.config);
   resetView('results');
   app.dataset.world = run.world;
   app.innerHTML = /* HTML */ `<section class="results-view">
-    <h1 tabindex="-1">
-      ${seaRoute ? (run.cleared === run.goal ? 'Rib-Cage Station reached' : 'Sea route ended') : 'Practice complete'}
-    </h1>
+    <h1 tabindex="-1">Practice complete</h1>
     <div class="result-metrics">
       <div><strong>${run.cleared}</strong><span>Correct answers</span></div>
       <div><strong>${run.mistakes}</strong><span>Missed answers</span></div>
     </div>
     ${recoveryWarning() ? `<p class="small" role="status">${escape(recoveryWarning())}</p>` : ''}
     <div class="results-actions">
-      <button id="retry" class="primary" type="button">
-        ${seaRoute ? 'Ride the route again' : 'Practice again'}
-      </button>
+      <button id="retry" class="primary" type="button">Practice again</button>
       <button id="result-home" class="text-button" type="button">Back to Home</button>
     </div>
   </section>`;

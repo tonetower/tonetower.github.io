@@ -323,13 +323,11 @@ export interface ChallengeRecord {
   best: number;
   fewest: number | null;
 }
-export type Traveler = 'musician' | 'engineer';
 export type HomeRewards = Record<Challenge, Record<Difficulty, boolean>>;
 export interface Progress {
   version: number;
   settings: {
     script: string;
-    traveler: Traveler;
     toneVariant: string;
     tideVariant: string;
     tideDifficulty: string;
@@ -356,8 +354,6 @@ export interface Point {
 }
 export interface GameScene {
   scene: Destination;
-  traveler: Traveler;
-  seaRoute: boolean;
   ending: Run['status'] | null;
   progress: number;
   count: number;
@@ -384,8 +380,8 @@ export interface WorldState extends Partial<Omit<GameScene, 'scene'>> {
   count: number;
   destination?: Destination;
   height?: number;
-  hasRail?: boolean;
-  engineerUnlocked?: boolean;
+  actor?: Point;
+  onTravel?: (moving: boolean) => void;
   rewards?: HomeRewards;
   friendsPaused?: boolean;
   rewardInteraction?: string;
