@@ -241,7 +241,9 @@ test('analytics uses canonical routes and no privacy dialog', async ({ page }) =
   await page.locator('#about').click();
   await expect.poll(() => requests).toHaveLength(2);
   await expect(page.locator('[data-privacy]')).toHaveCount(0);
-  await expect(page.locator('.about-page')).not.toContainText(/Umami|Privacy and analytics/);
+  await expect(
+    page.getByRole('checkbox', { name: 'Link my visits for game statistics' }),
+  ).not.toBeChecked();
   expect(requests[1].url).toBe('/cantonese/about/');
   await page.goto('https://tonetower.github.io/');
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -283,7 +285,7 @@ test('playing sends a start and a first answer without identifying the prompt', 
     .poll(() => requests.filter((e) => e.name).map((e) => [e.name, e.data]))
     .toEqual([
       ['game_started', { language: 'yue', mode: 'tower', difficulty: expect.any(String) }],
-      ['game_played', { language: 'yue', mode: 'tower' }],
+      ['game_played', { language: 'yue', mode: 'tower', difficulty: 'normal' }],
     ]);
 });
 
@@ -308,4 +310,38 @@ test('server disable response stops subsequent events', async ({ page }) => {
   await expect(page.locator('.about-page h1')).toBeVisible();
   expect(await page.evaluate(() => window.delivery)).toHaveLength(1);
   expect(requests).toHaveLength(1);
+});
+
+test('linked visits use one random browser ID only after opt-in and stop on withdrawal', async ({
+  page,
+}) => {
+  const requests = await analyticsSite(page);
+  const stored = () => page.evaluate(() => localStorage.getItem('tone-tower:linked-player-v1'));
+  const toggle = page.getByRole('checkbox', { name: 'Link my visits for game statistics' });
+  await page.goto('https://tonetower.github.io/cantonese/about/');
+  await expect.poll(() => requests.length).toBe(1);
+  expect(requests[0]).not.toHaveProperty('id');
+  expect(await stored()).toBeNull();
+  await toggle.check();
+  const id = await stored();
+  expect(id).toMatch(/^[a-f0-9-]{36}$/);
+  await page.goto('https://tonetower.github.io/mandarin/about/');
+  await expect(toggle).toBeChecked();
+  await expect.poll(() => requests[1]?.id).toBe(id);
+  await toggle.uncheck();
+  expect(await stored()).toBeNull();
+  await page.goto('https://tonetower.github.io/');
+  await expect.poll(() => requests.length).toBe(3);
+  expect(requests[2]).not.toHaveProperty('id');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('unexpected storage data is never forwarded as an ID', async ({ page }) => {
+  const requests = await analyticsSite(page);
+  await page.addInitScript(() =>
+    localStorage.setItem('tone-tower:linked-player-v1', 'unexpected text'),
+  );
+  await page.goto('https://tonetower.github.io/');
+  await expect.poll(() => requests.length).toBe(1);
+  expect(requests[0]).not.toHaveProperty('id');
 });

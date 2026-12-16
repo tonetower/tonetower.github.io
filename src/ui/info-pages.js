@@ -140,6 +140,18 @@ export function aboutPageMarkup(profile) {
 
     <section class="info-section" aria-labelledby="project-heading">
       <h2 id="project-heading">Project and feedback</h2>
+      <p class="small" data-player-link hidden>
+        <label
+          ><input type="checkbox" aria-describedby="link-details" /> Link my visits for game
+          statistics</label
+        ><br />
+        <span id="link-details"
+          >Allow Tone Tower to store a random ID in this browser and send it to
+          <a href="https://umami.is/privacy">Umami</a> with visits and gameplay statistics across
+          languages. Uncheck to remove the ID and stop sending it.</span
+        >
+        <span role="status"></span>
+      </p>
       <p>
         Tone Tower is open source. You can find the code in the
         <a href="${site.repository}">GitHub repository</a>.
