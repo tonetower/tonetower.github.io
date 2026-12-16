@@ -104,6 +104,10 @@ export interface Catalog {
   availability?: Availability;
 }
 export interface ExerciseRow {
+  metadata?: Entry['metadata'];
+  realizedTones?: Tone[];
+  toneEvidence?: Recording['toneEvidence'];
+  speakerId?: string;
   id: string;
   text: string;
   syllables: Syllable[];
@@ -391,4 +395,26 @@ export interface WorldState extends Partial<Omit<GameScene, 'scene'>> {
   friendsPaused?: boolean;
   rewardInteraction?: string;
   onHomeFriends?: (positions: Record<string, Point & { direction?: number }>) => void;
+}
+
+export type Palette = typeof import('./world/pixel-world.ts').P;
+export interface WorldFrame
+  extends
+    Omit<WorldState, 'scene' | 'entry'>,
+    ReturnType<typeof import('./world/world-motion.ts').sceneMotion> {
+  scene: WorldState['scene'] | 'tower-entry' | 'tower-rest';
+  actor: Point;
+  entry: number;
+  time: number;
+  homeTime: number;
+  direction: number;
+  walking: boolean;
+  reduced: boolean;
+  elapsed: number;
+  journey:
+    | ReturnType<ReturnType<typeof import('./world/rail-journey.ts').createRailJourney>['tick']>
+    | null
+    | undefined;
+  towerCamera: number;
+  restTime?: number;
 }

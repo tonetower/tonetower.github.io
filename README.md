@@ -16,7 +16,7 @@ Feedback and contributions are welcome. GitHub issues and discussions are public
 
 ## Development
 
-Built with vanilla TypeScript, JavaScript canvas renderers, and Vite. Progress is stored separately for each language in the browser.
+Built with vanilla TypeScript, the Canvas API, and Vite. Progress is stored separately for each language in the browser.
 
 Use Node.js 22.12 or later.
 
@@ -58,7 +58,7 @@ data/audio/         Imported inventory, stable word IDs, queue, and corrections
 data/content/       Language content, listening decisions, and audio measurements
 ```
 
-Vite bundles browser code from `src/`. Shared contracts live in `src/types.ts`; strict checking runs through `npm run typecheck`. Runtime JSON is validated separately. Pure rules live in `src/game/game-core.ts`; `game-controller.ts` coordinates input, audio, countdowns, and the game view. Rendering and animation live in `src/world/`. Language profiles live under `src/languages/cantonese/` and `src/languages/mandarin/` and `src/languages/vietnamese/`, with a shared registry in `src/languages/profiles.ts`. The engine depends on the profile contract rather than concrete languages; tone symbols, typing helpers and writing-system metadata come from the selected profile. Progress and settings live in `src/persistence/progress.ts`. Only the current save format is supported; older formats start fresh.
+Vite bundles browser code from `src/`. Shared contracts live in `src/types.ts`. Run `npm run typecheck` to check the app, tools, tests, and test configuration in strict mode. Runtime JSON is validated separately. Pure rules live in `src/game/game-core.ts`; `game-controller.ts` coordinates input, audio, countdowns, and the game view. Rendering and animation live in `src/world/`. Language profiles live under `src/languages/cantonese/` and `src/languages/mandarin/` and `src/languages/vietnamese/`, with a shared registry in `src/languages/profiles.ts`. The engine depends on the profile contract rather than concrete languages; tone symbols, typing helpers and writing-system metadata come from the selected profile. Progress and settings live in `src/persistence/progress.ts`. Only the current save format is supported; older formats start fresh.
 
 Versioned recording metadata lives in `data/audio/`: `content.json` is the imported inventory, `words.json` stores stable word identities, and `corrections.json` stores manual corrections. The selected queue and durable rejection reasons are versioned alongside them. API caches, raw discovery results, and CSV exports stay in the ignored `.audio-import-cache/` directory. `catalogs/` and `dist/` are generated and ignored by Git. See [the catalog reference](docs/AUDIO-CATALOG.md) before editing content.
 

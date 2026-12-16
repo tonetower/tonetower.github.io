@@ -1,11 +1,11 @@
 import type { WorldState, Point } from '../types.ts';
-import { homeFriendPositions } from './home-rewards.js';
-import { drawFinale } from './world-finale.js';
-import { P } from './pixel-world.js';
+import { homeFriendPositions } from './home-rewards.ts';
+import { drawFinale } from './world-finale.ts';
+import { P } from './pixel-world.ts';
 import { createRailJourney } from './rail-journey.ts';
 import { createTowerJourney } from './tower-journey.ts';
-import { HEART_PREVIEW_SECONDS, sceneMotion } from './world-motion.js';
-import { drawWorld, destinations } from './pixel-world.js';
+import { HEART_PREVIEW_SECONDS, sceneMotion } from './world-motion.ts';
+import { drawWorld, destinations } from './pixel-world.ts';
 // Preserve scene dimensions when a run restarts on the same mounted canvas.
 const canvasSizes = new WeakMap<HTMLCanvasElement, { width: number; height: number }>();
 
@@ -153,7 +153,7 @@ export function animateWorld(canvas: HTMLCanvasElement, initial: Partial<WorldSt
         sceneContent?.toggleAttribute('inert', moving);
       }
     }
-    const snapshot = {
+    const snapshot: import('../types.ts').WorldFrame = {
       ...state,
       scene: entering ? 'tower-entry' : state.scene,
       entry: Math.min(1, entry / 1.65),
@@ -197,7 +197,14 @@ export function animateWorld(canvas: HTMLCanvasElement, initial: Partial<WorldSt
         ctx.beginPath();
         ctx.rect(0, 0, 480, 240);
         ctx.clip();
-        drawWorld(ctx, { ...snapshot, ...climb.previous, time, reduced: reduced.matches });
+        drawWorld(ctx, {
+          ...snapshot,
+          ...climb.previous,
+          entry: snapshot.entry,
+          actor,
+          time,
+          reduced: reduced.matches,
+        });
         ctx.restore();
       }
       ctx.save();

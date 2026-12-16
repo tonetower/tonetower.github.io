@@ -34,11 +34,11 @@ import {
   completeSavedRun,
 } from './persistence/progress.ts';
 import { createGameController } from './game/game-controller.ts';
-import { districts } from './world/worlds.js';
+import { districts } from './world/worlds.ts';
 import { animateWorld } from './world/world-runtime.ts';
-import { destinations } from './world/pixel-world.js';
-import { soundPageMarkup, aboutPageMarkup } from './ui/info-pages.js';
-import { bindMapNavigation } from './ui/map-navigation.js';
+import { destinations } from './world/pixel-world.ts';
+import { soundPageMarkup, aboutPageMarkup } from './ui/info-pages.ts';
+import { bindMapNavigation } from './ui/map-navigation.ts';
 import { bindHeaderMenu } from './ui/site-controls.ts';
 import { textLanguage } from './languages/text-language.ts';
 import { homeRewards, homeDifficulties, rewardNames, friendDialogue } from './ui/home-rewards.ts';
@@ -84,7 +84,7 @@ const heartPreview = (count: number) =>
 
 let worldAnimation: ReturnType<typeof animateWorld> | null = null,
   mapNavigationCleanup: (() => void) | null = null,
-  mapDestination = 'tone',
+  mapDestination: import('./types.ts').Destination = 'tone',
   mapActor = { ...destinations.tone };
 let progress = loadProgress(profile),
   controller: ReturnType<typeof createGameController> | null = null,
@@ -370,6 +370,7 @@ function home(world?: Challenge, initialPractice = false) {
     };
   });
   function select(value: string) {
+    if (value !== 'tone' && value !== 'rail') return;
     if (value !== 'rail' && value !== 'tone') return;
     if (!profile.challenges.includes(value === 'rail' ? 'tide' : 'tone')) return;
     mapDestination = value;

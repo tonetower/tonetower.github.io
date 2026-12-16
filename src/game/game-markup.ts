@@ -1,7 +1,7 @@
-import { toneCoverMarkup } from '../ui/tone-cover.js';
+import { toneCoverMarkup } from '../ui/tone-cover.ts';
 import type { Run, LanguageProfile, ControllerPhase } from '../types.ts';
 import { escape } from '../ui/dom.ts';
-import { doorSlots } from '../world/worlds.js';
+import { doorSlots } from '../world/worlds.ts';
 import { textLanguage } from '../languages/text-language.ts';
 import { toneDefinition, toneLabel, toneSymbolMarkup } from '../ui/tone-presentation.ts';
 import { challenges } from './game-core.ts';

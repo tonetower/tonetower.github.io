@@ -210,7 +210,7 @@ export function validateCatalog(
   return input as Catalog;
 }
 export function catalogRows(
-  catalog: Catalog,
+  catalog: unknown,
   profile: LanguageProfile,
   script = profile.defaultScript,
 ): ExerciseRow[] {
