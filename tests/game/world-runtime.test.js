@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { animateWorld } from '../../src/world/world-runtime.js';
+import { animateWorld } from '../../src/world/world-runtime.ts';
 
 for (const height of [240, 400]) {
   test(`restarting a mounted ${height}px scene preserves its artwork scale`, (t) => {

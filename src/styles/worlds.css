@@ -214,30 +214,66 @@
   align-items: center;
   justify-content: center;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   min-height: 0;
   border: 0;
   padding: 0;
   background: transparent;
   box-shadow: none;
-  color: var(--cream);
-  transition: background 0.15s;
+  color: #fff3d4;
+  text-shadow: 0 1px #182f37;
 }
-.tone-door:before {
+.tone-door::before {
   content: '';
   position: absolute;
-  inset: -3px;
+  inset: min(-3px, calc(50% - 22px));
 }
 .tone-door:is(:hover, :active):not(:disabled) {
   border: 0;
   box-shadow: none;
   background: transparent;
   translate: none;
+  color: #fff8df;
+}
+.tone-door::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  /* The four corners trace the inner edge of the stone frame. */
+  --cut: linear-gradient(#ffe3ac, #ffe3ac);
+  background:
+    var(--cut) left top / 8px 2px,
+    var(--cut) left top / 2px 6px,
+    var(--cut) right top / 8px 2px,
+    var(--cut) right top / 2px 6px,
+    var(--cut) left bottom / 8px 2px,
+    var(--cut) left bottom / 2px 6px,
+    var(--cut) right bottom / 8px 2px,
+    var(--cut) right bottom / 2px 6px;
+  background-repeat: no-repeat;
+}
+.tone-door:focus-visible {
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+}
+.tone-door:focus-visible::after,
+.tone-door:active:enabled::after {
+  opacity: 1;
 }
 @media (hover: hover) and (pointer: fine) {
-  .tone-door:hover:not(:disabled) {
-    box-shadow: inset 0 0 0 3px #a1b98a;
-    background: #a1b98a20;
+  .tone-door:hover:enabled::after {
+    opacity: 1;
+  }
+}
+@media (forced-colors: active) {
+  .tone-door:focus-visible {
+    outline-color: Highlight;
+  }
+  .tone-door {
+    color: ButtonText;
+    background: ButtonFace;
   }
 }
 .tone-door:disabled {
@@ -245,59 +281,76 @@
 }
 .world-scene[data-phase='listening'] .tone-door:disabled,
 .world-scene[data-moving] .tone-door {
-  opacity: 0.55;
+  opacity: 0.8;
 }
 .tone-door .tone-symbol {
-  --symbol-size: clamp(18px, 60cqw, 52px);
+  --symbol-size: min(52cqw, 46cqh, 48px);
   display: grid;
   place-items: center;
   flex: none;
   inline-size: var(--symbol-size);
   block-size: var(--symbol-size);
   font: 750 var(--symbol-size) / 1 monospace;
-  text-shadow: 2px 2px #172b38;
+  color: #ffe3ac;
+  text-shadow: 1px 2px #1c3439;
 }
 @media (min-width: 701px) {
   .tone-door .tone-symbol {
-    --symbol-size: clamp(18px, min(78cqw, 100cqh - 40px), 84px);
+    --symbol-size: min(61cqw, 56cqh - 8px, 64px);
+  }
+}
+@media (min-width: 701px) and (hover: hover) {
+  .tone-door .tone-symbol {
+    /* Leave the lower iron strap clear of the keyboard hint. */
+    margin-block-start: -7cqh;
   }
 }
 .tone-door .tone-mark {
-  filter: drop-shadow(2px 2px 0 #172b38);
+  filter: drop-shadow(1px 2px 0 #1c3439);
 }
-.tone-name {
+.tone-door .is-blank {
+  opacity: 1;
+  stroke-width: 4;
+}
+.tone-door .tone-name {
   font:
-    700 clamp(7px, 18cqw, 13px)/1.15 'Segoe UI',
+    700 clamp(8px, min(14cqw, 15cqh), 14px)/1.1 'Segoe UI',
     'Noto Sans',
     sans-serif;
-  color: var(--cream);
-  text-shadow: 1px 1px #172b38;
+  color: inherit;
+  max-inline-size: 94%;
+  text-shadow: 0 1px #182f37;
   text-wrap: balance;
 }
 .door-key {
-  font: 10px monospace;
-  border: 1px solid #647b7c;
-  background: #19293d;
-  padding: 1px 4px;
-  margin: 2px 0 0;
+  font: 700 clamp(9px, 10cqh, 12px)/1 monospace;
+  border: 0;
+  color: #b6e5d6;
+  padding: 0;
+  margin: 0;
   white-space: nowrap;
 }
-.tone-door.is-correct {
-  color: #c9efba;
+/* The four-way room is three floors high. Leave two lines for longer labels
+   even in its shortest door, including Vietnamese accents and answer feedback. */
+@container (height < 49px) {
+  .tone-door .tone-symbol {
+    --symbol-size: 40cqh;
+    text-shadow: 1px 1px #1c3439;
+  }
+  .tone-door .tone-name {
+    font-size: clamp(7px, 21cqh, 9px);
+    line-height: 1.05;
+  }
 }
-.tone-door.is-correct .tone-symbol,
-.tone-door.is-correct .door-key {
-  animation: door-label-out 0.35s 0.2s both;
+@container (width < 58px) {
+  .tone-door .tone-name {
+    display: grid;
+    place-items: center;
+    min-block-size: 2lh;
+  }
 }
-.tone-door.is-correct.has-heart-drop > * {
-  animation: none;
-  opacity: var(--heart-door-label-opacity, 1);
-}
-.tone-door.is-wrong {
-  box-shadow: inset 0 0 0 3px var(--red);
-}
-.tone-door.is-answer {
-  box-shadow: inset 0 0 0 2px #a1b98a;
+.tone-door.is-correct > * {
+  opacity: var(--door-label-opacity, 0);
 }
 .game-panel {
   grid-row: 4;
@@ -480,11 +533,6 @@
 }
 [data-outcome='retry'] #input-status {
   color: var(--cream);
-}
-@keyframes door-label-out {
-  to {
-    opacity: 0;
-  }
 }
 @media (max-width: 700px) {
   .game-layout {
@@ -770,6 +818,27 @@ body.keyboard-open #app[data-world='tide'] .world-canvas {
   background: #315e46;
 }
 
+#app[data-world='tone'] .game-layout {
+  --tower-panel: #25353a;
+  --tower-prompt: #2a3c40;
+  --tower-rule: #a28c6d;
+  border-color: #d2bd99;
+  box-shadow: 0 0 0 5px #51584c;
+  background: var(--tower-panel);
+}
+#app[data-world='tone'] :is(.game-panel, .run-conclusion, #pause-run) {
+  background: var(--tower-panel);
+  border-color: var(--tower-rule);
+}
+#app[data-world='tone'] :is(.scene-question, .scene-review-action) {
+  background: var(--tower-prompt);
+  border-color: var(--tower-rule);
+}
+#app[data-world='tone'] :is(#replay-word, #pause-run) {
+  border-color: #bcaa85;
+  color: #ffe8bd;
+}
+
 #app[data-world='tone'] .scene-content {
   transform: translateY(var(--tower-offset, 0%));
 }
@@ -803,26 +872,16 @@ html {
   scrollbar-gutter: stable;
 }
 
-/* Learning feedback uses a filled sign and a check, so colour is never the only cue. */
+/* The gate itself shows its status. The label names the result in the same position. */
 .world-scene[data-phase='review'] .tone-door:not(.is-answer):not(.is-wrong) {
-  opacity: 0.5;
-}
-.tone-door.is-answer {
-  background: #f4d8a1ed;
-  color: #172b38;
-  box-shadow: inset 0 0 0 2px #fff0cb;
-}
-.tone-door.is-answer .tone-symbol {
-  color: #172b38;
-  text-shadow: none;
-  filter: none;
+  opacity: 0.78;
 }
 .world-scene[data-phase='review'] .door-key {
-  display: none;
+  visibility: hidden;
 }
-.tone-door.is-wrong {
-  background: #422e3970;
-  box-shadow: inset 0 0 0 3px var(--red);
+.tone-door:is(.is-answer, .is-wrong) .tone-name {
+  font-weight: 750;
+  letter-spacing: 0;
 }
 .tower-interlude {
   grid-column: 1 / -1;
@@ -919,61 +978,35 @@ html {
   .tower-run-end .primary {
     font-size: 11px;
   }
-  .tone-door.is-wrong .tone-name {
-    font-size: 6px !important;
-    letter-spacing: 0;
-  }
 }
 
-.world-scene[data-phase='review'] .is-wrong .tone-symbol {
-  position: absolute;
-  top: 9%;
-}
-.world-scene[data-phase='review'] .is-wrong .tone-name {
-  position: absolute;
-  bottom: 4%;
-}
-
-/* Lantern-night refinement: a quieter frame, room for the landscape, and actions at hand. */
-.home-world {
-  border-color: #748787;
-  box-shadow:
-    0 0 0 5px #25394a,
-    0 22px 70px #0b17224d;
-}
-.home-world .stage {
-  aspect-ratio: 5/3;
-  background: #263f58;
-}
-.home-world .game-hud {
-  border-bottom: 1px solid #647b7c;
-}
-.home-world .dock {
-  border-top: 1px solid #647b7c;
-  padding: 25px 28px;
-  gap: 24px;
-  grid-template-columns: minmax(0, 1.4fr) minmax(220px, 1fr);
-}
-.home-world .dock h2 {
-  font-size: 27px;
-  margin: 8px 0 12px;
-}
-.home-world .map-entry {
-  justify-content: center;
-  align-items: flex-start;
-  display: flex;
-  flex-direction: column;
-}
 .home-world #start-adventure {
-  min-height: 49px;
-  padding: 12px 20px;
-  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 15px;
+}
+.home-world #start-adventure > [aria-hidden] {
+  font-size: 20px;
+  line-height: 1;
+}
+.home-world .setup-label {
+  width: 100%;
 }
 .game-layout {
-  border-color: #7e9290;
+  border-color: #617c82;
   box-shadow:
-    0 0 0 4px #293f4b,
-    0 15px 55px #0d1d2b40;
+    0 0 0 2px #243843,
+    0 14px 36px #07152155;
+}
+#app[data-world='tone'] .game-layout {
+  border-color: #9c8973;
+  box-shadow:
+    0 0 0 2px #494645,
+    0 14px 36px #07152155;
+}
+#app[data-world='tone'] :is(.scene-question, .game-panel) {
+  border-color: #8b716e;
 }
 .scene-question {
   border-bottom: 1px solid #647b7c;
@@ -1029,6 +1062,19 @@ html {
   box-shadow: 0 4px 20px #172b3855;
   animation: station-copy-in 0.6s 1s both;
 }
+
+#app[data-world='tide'] .game-layout[data-landing='true'] .rail-interlude {
+  left: 4%;
+  top: 8%;
+  width: min(260px, 92%);
+  padding: 10px 14px;
+  background: #14283bef;
+  border-left: 3px solid #d49a65;
+}
+
+#try-sea-route {
+  min-height: 44px;
+}
 .rail-interlude .eyebrow {
   font-size: 9px;
   color: var(--gold);
@@ -1054,7 +1100,7 @@ html {
   aspect-ratio: 2/1;
 }
 #app[data-world='tide'] .world-canvas {
-  image-rendering: auto;
+  image-rendering: pixelated;
 }
 #app[data-world='tide'] .scene-frame {
   max-height: 290px;
@@ -1309,6 +1355,25 @@ body.keyboard-open #app[data-world] .game-layout[data-terminal='true'] .world-ca
 .home-world .answer-variants {
   margin-top: 3px;
 }
+.home-world .home-map-layout .title-variants:has(+ .traveler-picker) {
+  min-height: 0;
+}
+.traveler-picker {
+  display: grid;
+  gap: 5px;
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid #526d79;
+  font-size: 12px;
+  color: var(--edge);
+}
+.traveler-picker button {
+  flex: 1 1 115px;
+  min-height: 44px;
+  padding: 6px 10px;
+  font-size: 12px;
+  line-height: 1.2;
+}
 
 /* Keep Continue beside the room without covering the revealed correct door. */
 .world-scene--tone[data-phase='review']:has(.scene-review-action) {
@@ -1413,19 +1478,6 @@ body.keyboard-open #app[data-world] .game-layout[data-terminal='true'] .world-ca
   }
 }
 
-.world-scene .tone-door.is-answer {
-  gap: 1px;
-}
-.world-scene .tone-door.is-answer .tone-name {
-  color: #172b38;
-  min-height: 0;
-  font-size: clamp(7px, 1.9vw, 11px);
-  font-weight: 750;
-  line-height: 1.15;
-  letter-spacing: 0;
-  text-shadow: none;
-  white-space: nowrap;
-}
 /* The written tone stays under a dust creature until a door is chosen. */
 .word-prompt[data-letters] .prompt-syllable {
   padding-top: 40px;
@@ -1532,5 +1584,711 @@ body.keyboard-open #app[data-world] .game-layout[data-terminal='true'] .world-ca
     line-height: 1.15;
     text-align: center;
     white-space: normal;
+  }
+}
+
+/* The harbor and route selector share a chart frame. Its neighboring ticket keeps
+   the final action after the settings, in the same order visually and by keyboard. */
+body:has(.home-world)::before,
+body.language-chooser::before {
+  background: radial-gradient(ellipse at 18% 0, #294c50, transparent 62%), #112931;
+}
+.home-welcome {
+  gap: 12px 24px;
+  margin: clamp(20px, 3.2vw, 40px) 0 clamp(16px, 2.4vw, 28px);
+}
+.home-welcome h1,
+.language-welcome h1 {
+  font:
+    600 clamp(2.6rem, 5vw, 4.5rem)/0.99 Georgia,
+    'Times New Roman',
+    serif;
+  letter-spacing: -0.055em;
+  color: #fff0cb;
+}
+.home-welcome h1 em {
+  font-weight: inherit;
+  color: #f3c687;
+}
+.home-guide-card {
+  width: auto;
+  padding: 5px 0 5px 16px;
+  gap: 20px;
+  min-height: 44px;
+  border: 0;
+  border-left: 2px solid #938663;
+  border-radius: 0;
+  background: transparent;
+  color: #a9c5be;
+  font-size: 12px;
+}
+.home-guide-card strong {
+  color: #f4e3bf;
+  font-size: 14px;
+}
+.home-guide-card:hover {
+  background: transparent;
+  border-color: #efbd79;
+}
+.home-guide-arrow {
+  color: #efbd79;
+  font-size: 23px;
+}
+.home-world.play-frame {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.home-map-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(335px, 1fr);
+  align-items: start;
+  gap: clamp(14px, 2.1vw, 28px);
+  background: transparent;
+}
+.port-map {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #62847f;
+  border-radius: 5px;
+  background: #19333a;
+  box-shadow: 0 5px 0 #0c2027;
+}
+.home-world .home-map-layout .port-map .stage {
+  width: 100%;
+  height: auto;
+  aspect-ratio: auto;
+  max-height: none;
+  background: #30656f;
+}
+.port-map .map-canvas {
+  width: 100%;
+  height: auto;
+}
+.port-map .mode-picker {
+  margin: 0;
+  padding: 14px 16px 16px;
+}
+.port-map .mode-picker-heading {
+  flex-flow: row wrap;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.port-map .mode-picker-heading h2 {
+  color: #efddbc;
+  font:
+    650 12px/1.3 DM,
+    sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.port-map .mode-picker-heading p {
+  color: #acc0b6;
+}
+.port-map kbd {
+  border-color: #55706e;
+  color: #c3d1c4;
+}
+.port-map .mode-cards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.port-map .mode-card {
+  --route-ink: #e7ba77;
+  display: grid;
+  grid-template: 'icon name' auto 'icon desc' auto / 58px minmax(0, 1fr);
+  align-content: center;
+  gap: 4px 10px;
+  padding: 12px 11px;
+  border: 1px solid #536e6c;
+  border-radius: 3px;
+  background: #213e43;
+  box-shadow: none;
+}
+.port-map .mode-card[data-destination='rail'] {
+  --route-ink: #8dd5c4;
+}
+.port-map .mode-card strong {
+  grid-area: name;
+  color: #f4e5c4;
+  font:
+    650 clamp(15px, 1.5vw, 20px)/1.08 DM,
+    sans-serif;
+  letter-spacing: -0.025em;
+}
+.port-map .mode-card > span:not(.mode-card-top) {
+  grid-area: desc;
+  color: #c0d0c8;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.port-map .mode-card::after {
+  grid-area: icon;
+  width: 100%;
+  aspect-ratio: 4/3;
+}
+.port-map .mode-card:hover {
+  border-color: #abc2ad;
+  background: #29494b;
+}
+.port-map .mode-card[aria-pressed='true'] {
+  border-color: var(--route-ink);
+  background: #304746;
+  box-shadow: inset 0 -3px var(--route-ink);
+}
+.port-map .mode-card[aria-pressed='true'] strong {
+  color: var(--route-ink);
+}
+
+.home-world .home-map-layout > .dock {
+  --ink: #213e42;
+  --cream: #244447;
+  --teal: #22625f;
+  --edge: #4c625d;
+  --gold: #8a501b;
+  --red: #a75743;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  display: block;
+  grid-row: auto;
+  overflow: hidden;
+  color: var(--ink);
+  color-scheme: light;
+  border: 1px solid #bbab84;
+  border-radius: 5px;
+  background: #f3e7c9;
+  box-shadow: 0 5px 0 #0c2027;
+}
+.boarding-pass {
+  --gutter: clamp(17px, 2.1vw, 32px);
+  padding: 0 var(--gutter);
+}
+.ticket-heading {
+  position: relative;
+  padding: clamp(19px, 2.2vw, 30px) 43px 16px 0;
+  border-bottom: 1px solid #aeaa8e;
+}
+.ticket-heading::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 29px;
+  height: 28px;
+  transform: translateY(-45%);
+  opacity: 0.8;
+  background: repeating-linear-gradient(
+    90deg,
+    #44605b 0 2px,
+    transparent 2px 3px,
+    #44605b 3px 4px,
+    transparent 4px 6px,
+    #44605b 6px 9px,
+    transparent 9px 11px
+  );
+}
+.home-world .home-map-layout #destination-title {
+  color: #203d40;
+  font:
+    600 clamp(32px, 3.3vw, 48px)/1.04 Georgia,
+    'Times New Roman',
+    serif;
+  letter-spacing: -0.055em;
+  margin: 0;
+}
+.boarding-pass .journey-length {
+  color: #4a615b;
+  font-size: 13px;
+  margin: 6px 0 0;
+}
+.home-world .setup-tabs {
+  margin: 14px 0 0;
+  padding: 3px;
+  gap: 2px;
+  border: 1px solid #aea98d;
+  border-radius: 4px;
+  background: #e5d9bb;
+}
+.home-world .setup-tabs button {
+  min-height: 38px;
+  border: 0;
+  border-radius: 2px;
+  color: #4c5c53;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 650;
+  box-shadow: none;
+}
+.home-world .setup-tabs button[aria-pressed='true'] {
+  color: #fff3d4;
+  background: #284c4e;
+}
+.home-world .home-map-layout .title-variants {
+  display: flex;
+  align-items: stretch;
+  min-height: 0;
+  margin: 13px 0 0;
+  gap: 7px;
+}
+.home-world .setup-label,
+.boarding-pass #traveler-label,
+.boarding-pass .practice-tones legend {
+  margin: 5px 0 1px;
+  color: #42584f;
+  font:
+    700 11px/1.3 DM,
+    sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.home-world .home-map-layout .difficulty-options {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+.home-world
+  .boarding-pass
+  :is(.difficulty-options, .answer-variants, .practice-tone-options)
+  button,
+.boarding-pass .practice-setup select {
+  border: 1px solid #a6a38b;
+  border-radius: 3px;
+  background: #fbf3dc;
+  color: #334d49;
+  box-shadow: none;
+}
+.home-world
+  .boarding-pass
+  :is(.difficulty-options, .answer-variants, .practice-tone-options)
+  button[aria-pressed='true'] {
+  border-color: #597066;
+  background: #d3ddc8;
+  color: #1d443e;
+  box-shadow: inset 0 -2px #597568;
+}
+.home-world
+  .boarding-pass
+  :is(.difficulty-options, .answer-variants, .practice-tone-options)
+  button:hover:not(:disabled) {
+  border-color: #4d7064;
+  background: #dce5ce;
+}
+.home-world .home-map-layout .difficulty-options button {
+  min-height: 48px;
+  padding: 5px 1px;
+  font-size: 12px;
+}
+.boarding-pass .difficulty-hearts {
+  gap: 2px;
+}
+.boarding-pass .difficulty-hearts svg {
+  width: 8px;
+  height: 9px;
+}
+.boarding-pass .difficulty-hearts path {
+  stroke: #8f4c38;
+  fill: #b65f46;
+}
+.boarding-pass .practice-setup :is(label, p),
+.boarding-pass .practice-tone-description {
+  color: #435c56;
+}
+.boarding-pass .practice-tones legend {
+  margin-bottom: 7px;
+}
+.boarding-pass .practice-tone-options--numbered .practice-tone-label {
+  color: #26443f;
+}
+.boarding-pass .practice-setup select {
+  font-weight: 600;
+}
+.boarding-pass .practice-setup option {
+  background: #fbf3dc;
+  color: #263d39;
+}
+.boarding-pass :is(.skyrail-example, .practice-example) {
+  width: 100%;
+  border-left: 2px solid #82988a;
+  background: #e7dfc7;
+  color: #354e46;
+}
+.boarding-pass #try-sea-route {
+  flex: 0 0 auto;
+  justify-self: start;
+  color: #245752;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.boarding-pass .answer-variants {
+  width: 100%;
+}
+.boarding-pass .traveler-picker {
+  padding-top: 10px;
+  border-color: #b1aa8d;
+}
+.boarding-pass .traveler-picker button {
+  color: var(--ink);
+}
+.home-world .home-map-layout .map-entry {
+  position: relative;
+  gap: 0;
+  padding: 17px var(--gutter);
+  margin: 18px calc(-1 * var(--gutter)) 0;
+  border-top: 1px dashed #a5997d;
+  background: #e9ddbd;
+}
+.home-world .home-map-layout .map-entry::before,
+.home-world .home-map-layout .map-entry::after {
+  content: '';
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #20373a;
+  top: -6px;
+}
+.home-world .home-map-layout .map-entry::before {
+  left: -6px;
+}
+.home-world .home-map-layout .map-entry::after {
+  right: -6px;
+}
+.home-world .home-map-layout #start-adventure,
+.boarding-pass #resume-run {
+  border: 1px solid #163b3e;
+  border-radius: 3px;
+  background: #215452;
+  color: #fff4d8;
+  box-shadow: 0 2px 0 #153f3d;
+  padding: 10px 15px;
+}
+.home-world .home-map-layout #start-adventure:hover:not(:disabled) {
+  background: #2f6862;
+}
+.boarding-pass .small,
+.boarding-pass .quiet {
+  color: #425b56;
+}
+.boarding-pass #saved-run {
+  margin: 0;
+  padding: 17px 0;
+}
+.boarding-pass #discard-run {
+  background: transparent;
+  border-color: #9b9e86;
+  box-shadow: none;
+}
+.boarding-pass #setup-error:not(:empty),
+.boarding-pass #setup-status:not(:empty) {
+  margin: 6px 0;
+}
+.boarding-pass #setup-error {
+  color: #8c302c;
+}
+.boarding-pass :is(button, input, select):focus-visible {
+  outline-color: #0c655c;
+}
+
+.language-welcome {
+  display: grid;
+  grid-template-areas: 'harbor' 'languages';
+  max-width: none;
+  padding-top: clamp(18px, 2.4vw, 34px);
+}
+.language-welcome::before,
+.language-welcome h1 {
+  grid-area: harbor;
+}
+.language-welcome::before {
+  aspect-ratio: 1.7;
+  margin: 0;
+  border: 1px solid #6c8880;
+  border-radius: 5px;
+  background:
+    linear-gradient(0deg, #0d2832e8 0%, #16313a4a 23%, transparent 52%),
+    #202c49 url('../../assets/ui/harbor-panorama.png') center top / cover no-repeat;
+  box-shadow: 0 4px #0e222a;
+}
+.language-welcome h1 {
+  z-index: 1;
+  align-self: end;
+  justify-self: start;
+  text-align: left;
+  margin: 0 clamp(18px, 3vw, 42px) clamp(12px, 1.8vw, 24px);
+  color: #fff2ca;
+  text-shadow: 0 2px 2px #172b35;
+}
+.language-cards {
+  grid-area: languages;
+  gap: clamp(10px, 1.4vw, 18px);
+  margin: clamp(14px, 2vw, 22px) 0 0;
+}
+.language-card {
+  --stamp: #37736b;
+  min-height: 127px;
+  padding: clamp(15px, 2vw, 24px);
+  border: 1px solid #bcad89;
+  border-left: 5px solid var(--stamp);
+  border-radius: 3px;
+  color: #233f40;
+  background: #f2e7ca;
+  box-shadow: 0 4px #0e222a;
+}
+.language-card--mandarin {
+  --stamp: #a45b40;
+}
+.language-card--vietnamese {
+  --stamp: #526785;
+}
+.language-card:hover {
+  background: #fff1d2;
+}
+.language-card .language-script {
+  font-size: clamp(1.6rem, 3vw, 2.45rem);
+  color: var(--stamp);
+  font-weight: 650;
+}
+.language-card h2 {
+  font:
+    650 16px/1.3 DM,
+    sans-serif;
+  letter-spacing: 0;
+  color: #263e40;
+}
+.language-card > [aria-hidden] {
+  width: 28px;
+  height: 28px;
+  border: 1px solid #a79879;
+  border-radius: 50%;
+  color: #3a554e;
+}
+
+@media (min-width: 821px) {
+  .language-welcome {
+    grid-template: 'harbor languages' auto / minmax(0, 1.8fr) minmax(250px, 1fr);
+    gap: clamp(14px, 2vw, 26px);
+  }
+  .language-welcome::before {
+    aspect-ratio: 1.5;
+    align-self: stretch;
+  }
+  .language-welcome h1 {
+    font-size: clamp(32px, 4vw, 58px);
+  }
+  .language-cards {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    margin: 0;
+  }
+  .language-card {
+    min-height: 100px;
+  }
+}
+@media (max-width: 600px) and (max-height: 700px) {
+  .language-chooser .site-header {
+    padding-block: 6px;
+  }
+  .language-welcome {
+    padding-top: 10px;
+  }
+}
+
+@media (max-width: 960px) {
+  .port-map .mode-card {
+    grid-template-columns: 39px minmax(0, 1fr);
+    gap: 3px 7px;
+    padding: 9px;
+  }
+}
+@media (max-width: 820px) {
+  .home-map-layout {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .port-map .mode-card {
+    grid-template-columns: 54px minmax(0, 1fr);
+  }
+  .home-world .home-map-layout > .dock {
+    grid-row: auto;
+  }
+  .boarding-pass {
+    --gutter: 19px;
+  }
+}
+@media (max-width: 600px) {
+  .home-welcome {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    margin: 14px 0;
+    gap: 8px;
+  }
+  .home-welcome h1 {
+    font-size: clamp(26px, 7.6vw, 39px);
+  }
+  .home-guide-card {
+    gap: 5px;
+    padding-left: 8px;
+    font-size: 10px;
+    line-height: 1.4;
+  }
+  .home-guide-card strong {
+    font-size: 11px;
+    line-height: 1.3;
+  }
+  .home-guide-arrow {
+    font-size: 16px;
+  }
+  .port-map .mode-picker {
+    padding: 10px;
+  }
+  .port-map .mode-picker-heading {
+    margin-bottom: 7px;
+  }
+  .port-map .mode-card {
+    grid-template: 'icon name' auto 'desc desc' auto / 34px minmax(0, 1fr);
+    padding: 8px;
+  }
+  .port-map .mode-card > span:not(.mode-card-top) {
+    font-size: 11px;
+  }
+  .port-map .mode-card strong {
+    font-size: 16px;
+  }
+  .home-world .setup-tabs button {
+    min-height: 44px;
+  }
+  .home-world .home-map-layout .title-variants {
+    margin-top: 10px;
+  }
+  .boarding-pass .ticket-heading {
+    padding-top: 16px;
+    padding-bottom: 12px;
+  }
+  .boarding-pass .practice-setup {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .language-welcome::before {
+    aspect-ratio: 1.5;
+  }
+  .language-welcome h1 {
+    margin: 17px;
+    font-size: clamp(30px, 9.2vw, 49px);
+  }
+  .language-cards {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+  .language-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    gap: 2px 10px;
+    min-height: 100px;
+    padding: 10px 15px;
+  }
+  .language-card .language-script {
+    grid-column: 1;
+    grid-row: 1;
+    font-size: 23px;
+  }
+  .language-card h2 {
+    grid-column: 1;
+    grid-row: 2;
+    font-size: 13px;
+  }
+  .language-card > [aria-hidden] {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
+}
+
+@media (min-width: 470px) and (max-width: 600px) {
+  .language-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .language-card {
+    padding-inline: 9px;
+  }
+  .language-card > [aria-hidden] {
+    grid-row: 2;
+    width: 22px;
+    height: 22px;
+  }
+  .language-card .language-script {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 469px) and (max-height: 600px) {
+  .language-card {
+    min-height: 84px;
+  }
+}
+
+@media (max-width: 820px), (max-height: 760px) {
+  /* On small screens the ticket tears across its short edge. The action and
+     destination share the ticket header, leaving the full form free to scroll. */
+  .boarding-pass {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: 'saved saved' 'message message' 'heading enter' 'tabs tabs' 'settings settings' 'traveler traveler';
+    column-gap: 12px;
+    padding-bottom: 16px;
+  }
+  .boarding-pass #saved-run {
+    grid-area: saved;
+  }
+  .boarding-pass #saved-run-status {
+    grid-area: message;
+  }
+  .boarding-pass .ticket-heading {
+    grid-area: heading;
+    align-self: stretch;
+    padding-right: 0;
+    border-bottom: 0;
+  }
+  .boarding-pass .ticket-heading::after {
+    display: none;
+  }
+  .boarding-pass .setup-tabs {
+    grid-area: tabs;
+    margin: 0;
+  }
+  .boarding-pass #map-variants {
+    grid-area: settings;
+  }
+  .boarding-pass .traveler-picker {
+    grid-area: traveler;
+  }
+  .home-world .home-map-layout .map-entry {
+    grid-area: enter;
+    align-self: stretch;
+    justify-content: center;
+    padding: 10px 0 10px 12px;
+    margin: 0;
+    border: 0;
+    border-left: 1px dashed #b6a887;
+    background: transparent;
+  }
+  .home-world .home-map-layout .map-entry::before,
+  .home-world .home-map-layout .map-entry::after {
+    display: none;
+  }
+  .home-world .home-map-layout #start-adventure {
+    gap: 5px;
+    font-size: 13px;
+    padding: 8px;
+  }
+  .home-world .home-map-layout #destination-title {
+    font-size: clamp(24px, 3.2vw, 36px);
+  }
+  .boarding-pass .journey-length {
+    font-size: 12px;
+  }
+}
+@media (max-width: 400px) {
+  .home-welcome h1 {
+    font-size: clamp(24px, 6.7vw, 27px);
   }
 }

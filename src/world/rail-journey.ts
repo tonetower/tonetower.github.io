@@ -1,32 +1,35 @@
+import type { ControllerPhase, FailureReason, WorldState } from '../types.ts';
 export const RAIL_SPAN = 180;
 export const RAIL_CROSSING_SECONDS = 0.85;
-const settled = (p) => ['correct', 'landing', 'review'].includes(p);
-const smooth = (p) => p * p * (3 - 2 * p);
+const crossed = (p: ControllerPhase | null) => p === 'correct' || p === 'landing';
+const settled = (p: ControllerPhase | null) => crossed(p) || p === 'review';
+const smooth = (p: number) => p * p * (3 - 2 * p);
 // Physical route state survives prompts. A missed car coasts until its rear wheel leaves support.
 export function createRailJourney(start = 0) {
+  const checkpoint = Math.floor(start / 20) * 20;
   let segment = Math.max(0, start),
     camera = segment * RAIL_SPAN,
-    phase = null,
-    reason = null,
+    phase: ControllerPhase | null = null,
+    reason: FailureReason | null = null,
     progress = start,
     celebration = 0,
     rescue = 0,
     elapsed = 0,
     from = camera,
-    station = null,
+    station = checkpoint > 0 ? checkpoint * RAIL_SPAN + 65 : null,
     region = Math.min(4, Math.floor(start / 20));
-  const repaired = new Set(),
-    failed = new Set();
+  const repaired = new Set<number>(),
+    failed = new Set<number>();
   return {
-    update(next) {
+    update(next: Pick<WorldState, 'phase' | 'reason' | 'progress'>) {
       if (next.phase !== phase) {
+        const arrived = crossed(next.phase ?? null);
+        // A restored answered prompt already includes its completed span in the saved count.
+        if (phase === null && arrived && segment > 0) segment--;
         from = camera;
         elapsed = 0;
         if (next.phase === 'landing') station = (segment + 1) * RAIL_SPAN + 65;
-        if (
-          (next.phase === 'correct' || next.phase === 'landing') &&
-          !['correct', 'landing'].includes(phase)
-        ) {
+        if (arrived && !crossed(phase)) {
           repaired.add(segment);
           celebration = 1.65;
         }
@@ -39,16 +42,17 @@ export function createRailJourney(start = 0) {
           for (const set of [repaired, failed])
             for (const i of set) if (i < segment - 16) set.delete(i);
         }
-        phase = next.phase;
-        reason = next.reason;
+        phase = next.phase ?? null;
+        reason = next.reason ?? null;
       }
       progress = next.progress ?? progress;
     },
-    tick(dt, { paused = false, reduced = false } = {}) {
+    tick(dt: number, { paused = false, reduced = false } = {}) {
+      const previousCamera = camera;
       if (!paused) {
         dt = Math.max(0, dt);
         elapsed += dt;
-        const crossing = ['correct', 'landing'].includes(phase),
+        const crossing = crossed(phase),
           missed = phase === 'review' && reason === 'timeout';
         const target =
           (segment + (crossing ? 1 : 0)) * RAIL_SPAN +
@@ -74,6 +78,7 @@ export function createRailJourney(start = 0) {
       }
       return {
         camera,
+        moving: camera - previousCamera > 0.1,
         segment,
         progress,
         repaired,

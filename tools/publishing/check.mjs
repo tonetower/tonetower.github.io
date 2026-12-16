@@ -100,6 +100,7 @@ export async function checkDistribution(root = path.resolve('dist'), { verifyGam
             if (file.endsWith('.js')) assert.match(mime, /^text\/javascript/);
             if (file.endsWith('.json')) assert.match(mime, /^application\/json/);
             if (file.endsWith('.mp3')) assert.match(mime, /^audio\/mpeg/);
+            if (file.endsWith('.webp')) assert.equal(mime, 'image/webp');
           }),
         );
       }

@@ -9,6 +9,7 @@ import {
   loadRunCheckpoint,
   updateRunCheckpoint,
   completeSavedRun,
+  hasSkyrailWin,
 } from '../../src/persistence/progress.ts';
 import { createRun, defaultPractice } from '../../src/game/game-core.ts';
 const PROGRESS_KEY = cantonese.storageKey;
@@ -43,6 +44,28 @@ test('current records and preferences round-trip through storage', () => {
   assert.equal(progress.records.tide.full.hard.best, 42);
   assert.deepEqual(progress, current);
   assert.deepEqual(loadProgress(cantonese, target), progress);
+});
+
+test('old Skyrail wins unlock the engineer and character selections stay language-scoped', () => {
+  const previous = emptyProgress(cantonese);
+  delete previous.settings.traveler;
+  previous.records.tide.full.hard = { runs: 2, wins: 1, best: 100, fewest: 3 };
+  const target = storage({ [PROGRESS_KEY]: previous });
+  const progress = loadProgress(cantonese, target);
+  assert.equal(hasSkyrailWin(progress, cantonese), true);
+  assert.equal(progress.settings.traveler, 'musician');
+  progress.settings.traveler = 'engineer';
+  assert.equal(saveProgress(cantonese, progress, target), true);
+  assert.equal(loadProgress(cantonese, target).settings.traveler, 'engineer');
+  assert.equal(loadProgress(mandarin, target).settings.traveler, 'musician');
+
+  // Distance covered and practice completions do not count as wins.
+  progress.records.tide.full.hard.wins = 0;
+  progress.practice.completed = 1;
+  assert.equal(saveProgress(cantonese, progress, target), true);
+  const locked = loadProgress(cantonese, target);
+  assert.equal(hasSkyrailWin(locked, cantonese), false);
+  assert.equal(locked.settings.traveler, 'musician');
 });
 
 test('challenge records save once and practice never changes official records', () => {

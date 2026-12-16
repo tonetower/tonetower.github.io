@@ -55,8 +55,16 @@ test('blocked playback and missing recordings reject cleanly and can be retried'
   await retry;
   const missing = p.play('missing');
   await Promise.resolve();
+  const first = p.current;
+  first.onerror();
+  await Promise.resolve();
+  assert.notEqual(p.current, first);
   p.current.onerror();
   await assert.rejects(missing, /Recording unavailable/);
+  assert.equal(p.cache.has('missing'), false);
+  const recovered = p.play('missing');
+  p.current.onended();
+  await recovered;
   p.stop();
 });
 
@@ -90,4 +98,33 @@ test('audio cache is bounded, releases evicted media, and protects the current r
   player.stop();
   await active;
   assert.equal(player.cache.size, 8);
+});
+
+test('a failed download retries once with fresh audio and respects cancellation', async () => {
+  const plays = [];
+  globalThis.Audio = class {
+    constructor(src) {
+      this.src = src;
+    }
+    load() {}
+    pause() {}
+    play() {
+      plays.push(this);
+      return Promise.resolve();
+    }
+  };
+  const p = new Player();
+  const playback = p.play('war');
+  p.current.onerror();
+  await Promise.resolve();
+  assert.equal(plays.length, 2);
+  assert.notEqual(plays[0], plays[1]);
+  assert.equal(plays[1].src, 'war');
+  plays[1].onended();
+  await playback;
+  const interrupted = p.play('interrupted');
+  p.current.onerror();
+  p.stop();
+  await interrupted;
+  assert.equal(plays.length, 3);
 });

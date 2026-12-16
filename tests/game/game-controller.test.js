@@ -3,7 +3,7 @@ import { test, afterEach, assert } from 'vitest';
 import { fakeTime } from '../helpers/fake-time.js';
 import { createCountdown, createGameController } from '../../src/game/game-controller.ts';
 import { drawWorld, P } from '../../src/world/pixel-world.js';
-import { createRailJourney } from '../../src/world/rail-journey.js';
+import { createRailJourney } from '../../src/world/rail-journey.ts';
 import { doorSlots } from '../../src/world/worlds.js';
 
 const words = [
@@ -296,6 +296,7 @@ test('an initial recording failure can be replaced before the clock starts', asy
   assert.strictEqual(h.controller.state.mistakes, 0);
   assert.strictEqual(h.app.querySelector('#countdown').textContent, '15s');
   assert.ok(h.app.querySelector('#replace-recording'));
+  assert.match(h.app.querySelector('#audio-status').textContent, /Replay to retry/);
   h.click('#replace-recording');
   assert.strictEqual(h.controller.state.attempts, 0);
   assert.strictEqual(h.controller.state.opened, 0);
@@ -717,7 +718,7 @@ test('Tower checkpoints name the next district, restore lives and wait for Conti
   assert.strictEqual(h.controller.state.lives, h.controller.state.maxLives);
   const landing = h.app.querySelector('.scene-question .tower-interlude');
   assert.match(landing.textContent, /Landing 20/i);
-  assert.match(landing.textContent, /Next: Rain Gallery · 3 doors/);
+  assert.match(landing.textContent, /Next: Sea Current Gallery · 3 doors/);
   assert.match(landing.textContent, /Lives refilled/);
   assert.strictEqual(h.app.querySelector('.world-scene .tower-interlude'), null);
   assert.strictEqual(h.app.querySelector('#continue-game').disabled, true);
@@ -938,7 +939,9 @@ test('Skyrail’s heart follows the repaired span’s signal and fills the meter
     journey: journey.tick(0),
   });
   assert.equal(pixel(346, 126), heartColor);
-  const empty = pixel(167, 145);
+  // The third heart is mounted over the passenger coach.
+  const thirdHeart = () => pixel(70, 138);
+  const empty = thirdHeart();
   journey.update({ phase: 'correct', progress: 1 });
   const render = (elapsed, dt, reduced = false) => {
     const frame = journey.tick(dt, { reduced });
@@ -947,19 +950,19 @@ test('Skyrail’s heart follows the repaired span’s signal and fills the meter
   };
   const before = render(0, 0);
   assert.equal(pixel(before, 126), heartColor);
-  assert.equal(pixel(167, 145), empty);
+  assert.equal(thirdHeart(), empty);
   const near = render(0.35, 0.35);
   assert.equal(pixel(near, 126), heartColor);
   const atSignal = render(0.9, 0.55);
   assert.notEqual(near, atSignal);
   assert.equal(pixel(atSignal, 126), heartColor);
-  assert.equal(pixel(167, 145), empty);
+  assert.equal(thirdHeart(), empty);
   render(1.45, 0.55);
   assert.notEqual(pixel(atSignal, 126), heartColor);
-  assert.notEqual(pixel(167, 145), empty);
+  assert.notEqual(thirdHeart(), empty);
   render(0, 0, true);
   assert.equal(pixel(atSignal, 126), heartColor);
-  assert.equal(pixel(167, 145), heartColor);
+  assert.equal(thirdHeart(), heartColor);
 });
 
 test('a Tower ending waits for an explicit action, including after pause and resume', async () => {
@@ -1009,12 +1012,14 @@ test('a full Tower victory stays in one scene and records without a second endin
     }
   }
   assert.strictEqual(h.controller.state.status, 'won');
-  assert.match(h.app.innerHTML, /The whole tower is alight/);
+  assert.match(h.app.innerHTML, /At the summit of Tone Tower/);
   assert.strictEqual(h.finished.length, 1);
   assert.strictEqual(h.controller.active, true);
   assert.strictEqual(h.app.querySelector('#continue-game'), null);
   assert.ok(h.app.querySelector('.run-conclusion'));
   h.time.advance(60000);
+  assert.match(h.app.innerHTML, /You rang the golden bell/);
+  assert.equal(h.requests.filter(({ path }) => path.endsWith('summit-chime.mp3')).length, 1);
   assert.strictEqual(h.finished.length, 1);
   assert.strictEqual(h.app.querySelector('#retry-run').disabled, false);
   h.controller.dispose();

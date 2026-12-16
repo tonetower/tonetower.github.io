@@ -4,7 +4,7 @@ import { escape } from '../ui/dom.ts';
 import { doorSlots } from '../world/worlds.js';
 import { textLanguage } from '../languages/text-language.ts';
 import { toneDefinition, toneLabel, toneSymbolMarkup } from '../ui/tone-presentation.ts';
-import { challenges } from './game-core.ts';
+import { challenges, isSeaRoute } from './game-core.ts';
 
 export const pauseButtonMarkup =
   '<button class="quiet" id="pause-run" type="button" aria-label="Pause game" aria-keyshortcuts="Escape" title="Pause game"></button>';
@@ -249,7 +249,7 @@ export function createGameMarkup(state: () => Presentation) {
             type="submit"
             ${!answering() ? 'disabled' : ''}
           >
-            ${run.config.practice ? 'Check spelling' : 'Build span'}
+            ${run.config.practice && !isSeaRoute(run.config) ? 'Check spelling' : 'Build span'}
             <span aria-hidden="true">→</span>
           </button>
         </div>
@@ -278,7 +278,9 @@ export function runConclusionMarkup(run: Run, ready: boolean, reward: string, re
   const title = won
     ? rail
       ? 'You reached the final station'
-      : 'The whole tower is alight.'
+      : ready
+        ? 'You rang the golden bell.'
+        : 'At the summit of Tone Tower'
     : rail
       ? 'Skyrail run ended.'
       : 'Tower run ended.';

@@ -109,6 +109,33 @@ test('common catalog separates dictionary spelling, heard tones, scripts and con
     ],
     references: [{ tone: 2, recordingId: 'voice', targetIndex: 0 }],
   };
+  for (const availability of [
+    { ready: 'false' },
+    { ready: true, mode: 'unknown' },
+    { ready: false, missing: [3] },
+  ])
+    assert.throws(() => catalogRows({ ...catalog, availability }, mandarin), /availability/);
+  assert.throws(
+    () =>
+      catalogRows(
+        { ...catalog, references: [{ recordingId: 'voice', targetIndex: 999 }] },
+        mandarin,
+      ),
+    /tone reference/,
+  );
+  assert.throws(
+    () =>
+      catalogRows(
+        {
+          ...catalog,
+          recordings: [
+            { ...catalog.recordings[0], toneEvidence: { status: ['reviewed'], basis: 'test' } },
+          ],
+        },
+        mandarin,
+      ),
+    /tone evidence/,
+  );
   const rows = catalogRows(catalog, mandarin);
   assert.deepEqual(
     rows[0].syllables.map((s) => s.tone),
@@ -339,4 +366,30 @@ test('Vietnamese records keep named tone confusions apart from other languages',
   assert.deepEqual(loadProgress(vietnamese, storage).confusions, { '["hỏi","ngã"]': 1 });
   assert.deepEqual(loadProgress(cantonese, storage).confusions, {});
   assert.equal(loadProgress(vietnamese, storage).settings.script, 'latin');
+});
+
+test('Skyrail checks only the stages a practice run reaches', () => {
+  const syllable = { transcription: 'ni3', tone: 3 };
+  const single = [{ id: 'single', syllables: [syllable] }];
+  const multi = [{ id: 'multi', syllables: [syllable, syllable] }];
+  const config = { ...defaultPractice('tide', mandarin), target: 'stage', content: 'mixed' };
+  for (const [settings, words, valid] of [
+    [{ length: 10 }, single, true],
+    [{ length: 20 }, single, true],
+    [{ length: 50 }, single, false],
+    [{ length: 'endless' }, multi, false],
+    [{ format: 'rehearsal', start: 21 }, multi, true],
+    [{ format: 'rehearsal', start: 20 }, multi, false],
+    [{ length: 50 }, [...single, ...multi], true],
+  ]) {
+    const input = { ...config, ...settings };
+    assert.equal(validatePractice(input, words, mandarin).valid, valid);
+    const start = () => createRun(input, words, { profile: mandarin });
+    if (valid) assert.doesNotThrow(start);
+    else assert.throws(start, /syllable recordings/);
+  }
+  assert.throws(
+    () => createRun({ challenge: 'tide' }, single, { profile: mandarin }),
+    /multi-syllable/,
+  );
 });

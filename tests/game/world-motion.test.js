@@ -130,35 +130,29 @@ test('the trackside signal shows GO only for success, with a stopped red deadlin
 import { drawFinale } from '../../src/world/world-finale.js';
 test('both epilogues render finite geometry through arrival and reduced motion', () => {
   let draws = 0;
+  let transforms = 0;
   const ctx = {
+    save() {
+      transforms++;
+    },
+    restore() {
+      transforms--;
+    },
+    translate(x, y) {
+      assert.ok(Number.isFinite(x) && Number.isFinite(y));
+    },
+    rotate(angle) {
+      assert.ok(Number.isFinite(angle));
+    },
     fillRect(x, y, w, h) {
       assert.ok([x, y, w, h].every(Number.isFinite));
       assert.ok(w >= 0 && h >= 0);
       draws++;
     },
   };
-  const palette = {
-    sky: '#263f58',
-    far: '#385669',
-    cloud: '#66848b',
-    mist: '#8fa49a',
-    stone: '#647b7c',
-    edge: '#a1aaa0',
-    shade: '#405b65',
-    deep: '#293f4b',
-    grass: '#6d947d',
-    leaf: '#a1b98a',
-    cream: '#f4d8a1',
-    gold: '#d7a65c',
-    wood: '#9a6853',
-    red: '#d77c72',
-    water: '#6aabaa',
-    teal: '#83c5bc',
-    glass: '#b5dbcf',
-    dark: '#172b38',
-  };
   for (const scene of ['tone', 'rail'])
     for (const elapsed of [0, 0.5, 1.2, 2.6, 4, 6, 12, 60])
-      for (const reduced of [false, true]) drawFinale(ctx, { scene, elapsed, reduced }, palette);
+      for (const reduced of [false, true]) drawFinale(ctx, { scene, elapsed, reduced });
   assert.ok(draws > 0);
+  assert.equal(transforms, 0);
 });

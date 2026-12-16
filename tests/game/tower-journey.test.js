@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { createTowerJourney, TOWER_FLOOR_HEIGHT as H } from '../../src/world/tower-journey.js';
+import { createTowerJourney, TOWER_FLOOR_HEIGHT as H } from '../../src/world/tower-journey.ts';
 
 test('a cleared door stays in its room until the next recording, then the camera climbs once', () => {
   const j = createTowerJourney();
