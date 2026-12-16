@@ -2,6 +2,19 @@ import type { Run, RunSnapshot } from './types.ts';
 
 const website = 'c89ff4a2-9cbe-46ea-b422-e618252db175';
 const preference = 'tone-tower:analytics-disabled';
+const playerKey = 'tone-tower:linked-player-v1';
+
+function linkedPlayer() {
+  try {
+    const id = localStorage.getItem(playerKey);
+    return id && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id)
+      ? id
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 type EventName =
   | 'game_started'
   | 'game_played'
@@ -10,7 +23,8 @@ type EventName =
   | 'game_resumed'
   | 'practice_started'
   | 'audio_error';
-type Track = (name: EventName, data: Record<string, string>) => void;
+type Metrics = Record<string, string | number>;
+type Track = (name: EventName, data: Metrics) => void;
 
 function privacySignal() {
   return (
@@ -47,11 +61,12 @@ export function createAnalytics() {
 
   // Start the request immediately, even when a link is about to replace the document.
   // Leave salt unset for Umami's default monthly rotation. Never retry an ambiguous POST.
-  async function send(name?: EventName, data?: Record<string, string>) {
+  async function send(name?: EventName, data?: Metrics) {
     if (!production || !current || serverDisabled || privacySignal() || optedOut()) return;
     try {
       const payload = {
         website,
+        id: linkedPlayer(),
         hostname: location.hostname,
         screen: window.screen.width + 'x' + window.screen.height,
         language: navigator.language,
@@ -92,10 +107,36 @@ export function createAnalytics() {
     });
   }
 
-  return { page, track: send };
+  function bindPlayerLink(container: ParentNode) {
+    if (!production) return;
+    const field = container.querySelector<HTMLElement>('[data-player-link]');
+    const toggle = field?.querySelector('input');
+    const status = field?.querySelector('[role="status"]');
+    if (!field || !toggle || !status) return;
+    const unavailable = () => privacySignal() || optedOut() || serverDisabled;
+    toggle.checked = !!linkedPlayer();
+    if (unavailable() && !toggle.checked) return;
+    field.hidden = false;
+    toggle.onchange = () => {
+      try {
+        if (!toggle.checked) localStorage.removeItem(playerKey);
+        else if (!unavailable())
+          localStorage.setItem(playerKey, linkedPlayer() ?? crypto.randomUUID());
+        toggle.checked = !!linkedPlayer();
+        status.textContent = toggle.checked ? 'Future visits can be linked.' : 'Linking is off.';
+      } catch {
+        toggle.checked = !!linkedPlayer();
+        status.textContent = 'Could not save your choice in this browser.';
+      }
+    };
+  }
+  return { page, track: send, bindPlayerLink };
 }
 
-type Summary = Pick<RunSnapshot, 'config' | 'cleared' | 'status'>;
+type Summary = Pick<
+  RunSnapshot,
+  'config' | 'cleared' | 'status' | 'attempts' | 'mistakes' | 'assisted' | 'guesses' | 'lives'
+>;
 function mode({ config }: Summary) {
   const game = config.challenge === 'tone' ? 'tower' : 'skyrail';
   return config.practice ? 'practice-' + game : game;
@@ -117,45 +158,61 @@ function progress({ cleared }: Summary) {
 export function gameAnalytics(language: string, track: Track) {
   let started = 0,
     played = false;
+
+  function details(run: Summary): Metrics {
+    const { config } = run;
+    const tower = config.challenge === 'tone';
+    return {
+      language,
+      mode: mode(run),
+      difficulty: config.practice ? 'practice' : tower ? config.variant : config.difficulty,
+      ...(tower ? {} : { spelling: config.variant === 'full' ? 'with-tones' : 'without-tones' }),
+      ...(config.practice ? { type: config.reviewPrompts ? 'review' : config.format } : {}),
+    };
+  }
+
+  // A Skyrail retry can increment guesses without resolving a prompt.
+  // Use only scored prompts in the accuracy denominator.
+  function summary(run: Summary): Metrics {
+    return {
+      ...details(run),
+      progress: progress(run),
+      attempts: run.attempts,
+      correct: run.cleared,
+      mistakes: run.mistakes,
+      ...(run.attempts ? { accuracyPercent: Math.round((100 * run.cleared) / run.attempts) } : {}),
+      assisted: run.assisted,
+      ...(run.config.challenge === 'tide' ? { wrongGuesses: run.guesses } : {}),
+      ...(run.lives === null ? {} : { livesLeft: run.lives }),
+    };
+  }
+
   return {
     start(run: Run, resumed: boolean) {
       started = performance.now();
       played = run.cleared > 0 || run.guesses > 0 || Object.keys(run.confusions).length > 0;
-      const base = { language, mode: mode(run) };
-      const { config } = run;
-      if (resumed) track('game_resumed', base);
-      else if (config.practice)
+      if (resumed) track('game_resumed', { ...details(run), progress: progress(run) });
+      else if (run.config.practice)
         track('practice_started', {
-          ...base,
-          type: config.reviewPrompts ? 'review' : config.format,
+          ...details(run),
+          length: run.config.length,
+          timer: run.config.timer,
         });
-      else
-        track('game_started', {
-          ...base,
-          difficulty: run.world === 'tone' ? config.variant : config.difficulty,
-        });
+      else track('game_started', details(run));
     },
     answer(run: Run) {
       if (played) return;
       played = true;
-      track('game_played', { language, mode: mode(run) });
+      track('game_played', details(run));
     },
     abandon(run: Summary) {
-      if (run.status === 'playing')
-        track('game_abandoned', { language, mode: mode(run), progress: progress(run) });
+      if (run.status === 'playing') track('game_abandoned', summary(run));
     },
     finish(run: Run) {
       const minutes = (performance.now() - started) / 60000;
       track('game_finished', {
-        language,
-        mode: mode(run),
+        ...summary(run),
         outcome: run.status,
-        progress: progress(run),
-        difficulty: run.config.practice
-          ? 'practice'
-          : run.world === 'tone'
-            ? run.config.variant
-            : run.config.difficulty,
         duration: minutes < 1 ? '<1m' : minutes < 5 ? '1-5m' : minutes < 15 ? '5-15m' : '15m+',
       });
     },

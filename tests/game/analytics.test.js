@@ -6,6 +6,10 @@ function run() {
     config: { challenge: 'tone', variant: 'hard', practice: false },
     world: 'tone',
     cleared: 0,
+    attempts: 0,
+    mistakes: 0,
+    assisted: 0,
+    lives: 3,
     guesses: 0,
     confusions: {},
     status: 'playing',
@@ -14,14 +18,14 @@ function run() {
   };
 }
 
-test('retries count separately, and only coarse gameplay summaries are sent', () => {
+test('retries count separately, and only game statistics are sent', () => {
   const send = vi.fn(),
     stats = gameAnalytics('yue', send),
     game = run();
   stats.start(game, false);
   stats.answer(game);
   stats.answer(game);
-  game.cleared = 33;
+  Object.assign(game, { cleared: 33, attempts: 36, mistakes: 3, assisted: 2, lives: 0 });
   game.status = 'lost';
   stats.finish(game);
   stats.abandon(game);
@@ -43,6 +47,12 @@ test('retries count separately, and only coarse gameplay summaries are sent', ()
     duration: '<1m',
     outcome: 'lost',
     progress: '25-49',
+    attempts: 36,
+    correct: 33,
+    mistakes: 3,
+    accuracyPercent: 92,
+    assisted: 2,
+    livesLeft: 0,
   });
   expect(JSON.stringify(send.mock.calls)).not.toMatch(/secret|private/);
 });
@@ -64,13 +74,55 @@ test('practice and a first answer after a timeout-only resume', () => {
   const send = vi.fn(),
     stats = gameAnalytics('cmn', send),
     game = run();
-  game.config = { challenge: 'tide', practice: true, format: 'drill' };
+  game.config = {
+    challenge: 'tide',
+    practice: true,
+    format: 'drill',
+    variant: 'full',
+    timer: 'off',
+    length: 20,
+  };
   stats.start(game, false);
   stats.start({ ...game, attempts: 1 }, true);
   stats.answer(game);
+  const base = {
+    language: 'cmn',
+    mode: 'practice-skyrail',
+    type: 'drill',
+    spelling: 'with-tones',
+    difficulty: 'practice',
+  };
   expect(send.mock.calls).toEqual([
-    ['practice_started', { language: 'cmn', mode: 'practice-skyrail', type: 'drill' }],
-    ['game_resumed', { language: 'cmn', mode: 'practice-skyrail' }],
-    ['game_played', { language: 'cmn', mode: 'practice-skyrail' }],
+    ['practice_started', { ...base, length: 20, timer: 'off' }],
+    ['game_resumed', { ...base, progress: '0' }],
+    ['game_played', base],
+  ]);
+});
+
+test('exits report difficulty and retries without counting wrong guesses as scored prompts', () => {
+  const send = vi.fn(),
+    stats = gameAnalytics('yue', send),
+    game = run();
+  game.config = { challenge: 'tide', difficulty: 'extreme', variant: 'spelling', practice: false };
+  game.guesses = 3;
+  stats.abandon(game);
+  expect(send.mock.calls[0][1]).not.toHaveProperty('accuracyPercent');
+  Object.assign(game, { attempts: 4, cleared: 3, mistakes: 1, lives: null });
+  stats.abandon(game);
+  expect(send.mock.calls[1]).toEqual([
+    'game_abandoned',
+    {
+      language: 'yue',
+      mode: 'skyrail',
+      difficulty: 'extreme',
+      spelling: 'without-tones',
+      attempts: 4,
+      correct: 3,
+      mistakes: 1,
+      accuracyPercent: 75,
+      progress: '1-9',
+      wrongGuesses: 3,
+      assisted: 0,
+    },
   ]);
 });
