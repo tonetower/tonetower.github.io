@@ -11,6 +11,24 @@ export function pixelBrush(ctx) {
   };
 }
 
+export function pixelLine(r, x, y, toX, toY, color, width = 1) {
+  const dx = toX - x;
+  const dy = toY - y;
+  const length = Math.max(1, Math.ceil(Math.abs(dx)), Math.ceil(Math.abs(dy)));
+  if (Math.round(y) === Math.round(toY)) {
+    r(Math.min(x, toX), y, Math.abs(dx) + width, width, color);
+    return;
+  }
+  if (Math.round(x) === Math.round(toX)) {
+    r(x, Math.min(y, toY), width, Math.abs(dy) + width, color);
+    return;
+  }
+  for (let i = 0; i <= length; i++) {
+    const distance = i / length;
+    r(x + dx * distance, y + dy * distance, width, width, color);
+  }
+}
+
 export function drawGlow(ctx, x, y, P, size = 1) {
   const r = pixelBrush(ctx);
   // Stepped octagons avoid square light patches while retaining the pixel grid.
@@ -26,6 +44,90 @@ export function drawGlow(ctx, x, y, P, size = 1) {
   r(x - 6 * size, y - 4 * size, 12 * size, 8 * size, 'rgba(255,207,128,.045)');
   r(x - 4 * size, y - 6 * size, 8 * size, 12 * size, 'rgba(255,207,128,.045)');
   r(x - 3 * size, y - 3 * size, 6 * size, 6 * size, 'rgba(255,224,160,.07)');
+}
+
+export const RAIL_GAP_WIDTH = 58;
+const deckHeight = 207;
+const leafLength = RAIL_GAP_WIDTH / 2;
+
+function drawHinge(r, x, P, locked) {
+  r(x - 3, deckHeight + 7, 7, 12, P.deep);
+  r(x - 2, deckHeight + 8, 5, 9, '#527173');
+  r(x - 2, deckHeight + 8, 2, 8, '#82a499');
+  r(x - 3, deckHeight + 10, 7, 3, P.brick);
+  r(x - 2, deckHeight + 10, 5, 1, P.stone);
+  r(x - 1, deckHeight + 11, 3, 2, locked ? '#a8ccaa' : '#674f4f');
+}
+
+export function drawGapHinges(ctx, x, P) {
+  const r = pixelBrush(ctx);
+  for (const [pivot, side] of [
+    [x, 1],
+    [x + RAIL_GAP_WIDTH, -1],
+  ]) {
+    pixelLine(r, pivot, deckHeight + 8, pivot + side * 7, deckHeight + 27, P.deep, 3);
+    pixelLine(r, pivot + side, deckHeight + 9, pivot + side * 7, deckHeight + 25, '#698a85');
+    drawHinge(r, pivot, P, false);
+  }
+}
+
+function drawBridgeLeaf(r, x, side, angle, P) {
+  const cosine = Math.cos(angle);
+  const sine = Math.sin(angle);
+  const point = (dx, dy) => [
+    x + side * (dx * cosine - dy * sine),
+    deckHeight + dx * sine + dy * cosine,
+  ];
+  const beam = (fromX, fromY, toX, toY, color, width = 1) =>
+    pixelLine(r, ...point(fromX, fromY), ...point(toX, toY), color, width);
+  // The brace tapers to the center joint so both halves can fold beneath the trestle.
+  beam(0, 16, leafLength - 1, 7, P.deep, 3);
+  beam(0, 16, leafLength - 2, 7, '#658783');
+  for (const [i, offset] of [2, 11, 20].entries()) {
+    beam(offset, 3, offset + 7, 14 - i * 3, P.deep, 3);
+    beam(offset, 3, offset + 7, 13 - i * 3, '#769790');
+    const [px, py] = point(offset, 5);
+    r(px, py, 2, 2, P.stone);
+  }
+  beam(0, 2, leafLength - 1, 2, P.deep, 5);
+  beam(0, 4, leafLength - 1, 4, P.wood, 2);
+  beam(0, 2, leafLength - 1, 2, P.brick);
+  beam(0, 0, leafLength - 1, 0, P.edge, 2);
+  for (const offset of [3, 12, 21]) {
+    const [px, py] = point(offset, 3);
+    r(px, py, 2, 1, P.cream);
+  }
+}
+
+export function drawRepairSpan(ctx, x, P, { age = 1, reduced = false } = {}) {
+  const r = pixelBrush(ctx);
+  // The nearer leaf leads. Both seat before the locomotive's first wheel reaches them.
+  const settled = reduced || age >= 0.28;
+  for (const [pivot, side, delay] of [
+    [x, 1, 0],
+    [x + RAIL_GAP_WIDTH, -1, 0.035],
+  ]) {
+    const lift = settled ? 1 : Math.min(1, Math.max(0, (age - delay) / 0.245));
+    drawBridgeLeaf(r, pivot, side, 1.32 * (1 - lift) ** 2, P);
+    drawHinge(r, pivot, P, settled);
+  }
+  if (settled) {
+    r(x + leafLength - 4, deckHeight + 2, 9, 5, '#95785e');
+    r(x + leafLength - 3, deckHeight + 3, 7, 2, '#aac9a0');
+    r(x + leafLength - 2, deckHeight, 6, 2, P.cream);
+  }
+  if (reduced || age >= 0.57) return;
+  for (let i = 0; i < 12; i++) {
+    const phase = Math.max(0, (age - (i % 4) * 0.012) / 0.57);
+    const distance = (i - 5.5) * (3 + phase * 4);
+    const y = deckHeight + 25 - Math.sin(phase * Math.PI) * (7 + ((i * 7) % 15));
+    r(x + leafLength + distance, y, i % 3 ? 2 : 3, 1, i % 3 ? '#a6c5bc8c' : '#e5dcbaac');
+  }
+  if (settled && age < 0.41) {
+    const reach = 2 + (age - 0.28) * 28;
+    r(x + leafLength - reach, deckHeight - 4, reach * 2, 1, '#ffe1a9b9');
+    r(x + leafLength, deckHeight - 6, 1, 5, '#fff1c4cd');
+  }
 }
 
 export function drawCloud(ctx, x, y, w, P) {
@@ -99,61 +201,6 @@ export function drawTree(ctx, x, y, P, grand = false) {
   r(x + 6, y + 5, 2, 1, P.glass);
 }
 
-export function drawSprout(
-  ctx,
-  x,
-  y,
-  P,
-  { time = 0, walking = false, reduced = false, direction = 1, hurt = false, seated = false } = {},
-) {
-  const r = pixelBrush(ctx),
-    t = reduced ? 0 : time;
-  const frame = walking && !reduced ? Math.floor(t * 10) % 6 : 0;
-  const stride = walking && !reduced ? [-2, -1, 0, 2, 1, 0][frame] : 0;
-  const bob =
-    walking && !reduced ? [0, -1, -1, 0, -1, -1][frame] : Math.floor(t * 1.5) % 4 === 2 ? -1 : 0;
-  x = Math.round(x);
-  y = Math.round(y);
-  // Feet stay grounded while the body bobs; shadow stays still.
-  if (!seated) {
-    r(x - 7, y + 4, 14, 2, 'rgba(12,22,37,.35)');
-    r(x - 5 - stride, y + 1, 4, 3, P.dark);
-    r(x + 2 + stride, y + 1, 4, 3, P.dark);
-    r(x - 5 - stride, y + 1, 3, 1, P.gold);
-    r(x + 2 + stride, y + 1, 3, 1, P.gold);
-  }
-  const by = y + bob;
-  // Little travel coat, satchel and scarf make the explorer readable at map scale.
-  r(x - 5, by - 6, 10, 8, P.dark);
-  r(x - 4, by - 6, 8, 7, P.water);
-  r(x - 3, by - 5, 3, 5, P.teal);
-  r(x + 3 * direction, by - 5, 4, 6, P.wood);
-  r(x + 4 * direction, by - 5, 2, 1, P.gold);
-  r(x - 7, by - 5 + stride / 2, 3, 4, P.gold);
-  r(x + 5, by - 5 - stride / 2, 3, 4, P.gold);
-  r(x - 6, by - 17, 12, 12, P.dark);
-  r(x - 8, by - 14, 16, 7, P.dark);
-  r(x - 5, by - 17, 10, 2, P.gold);
-  r(x - 6, by - 14, 12, 8, P.gold);
-  r(x - 5, by - 15, 10, 8, P.cream);
-  r(x - 7, by - 12, 2, 3, P.cream);
-  r(x + 6, by - 12, 1, 3, P.gold);
-  const blink = !reduced && !walking && t % 4.7 > 4.53;
-  r(x - 3 + direction, by - 12, 1, blink || hurt ? 1 : 2, P.dark);
-  r(x + 2 + direction, by - 12, 1, blink || hurt ? 1 : 2, P.dark);
-  r(x - 5, by - 10, 2, 1, P.red);
-  r(x + 4, by - 10, 2, 1, P.red);
-  r(x, by - 8, 2, 1, P.brick);
-  r(x - 5, by - 6, 10, 2, P.red);
-  r(x - 7 - (walking ? Math.abs(stride) : 0), by - 5, 4, 2, P.red);
-  const sway = reduced ? 0 : [0, 1, 0, -1][Math.floor(t * (walking ? 5 : 2)) % 4];
-  r(x, by - 22, 2, 5, P.grass);
-  r(x - 5 + sway, by - 24, 5, 3, P.grass);
-  r(x - 4 + sway, by - 25, 3, 2, P.leaf);
-  r(x + 2 + sway, by - 26, 5, 3, P.grass);
-  r(x + 3 + sway, by - 27, 4, 2, P.leaf);
-}
-
 export function drawRoof(ctx, x, y, w, P) {
   const r = pixelBrush(ctx);
   // A curved tile silhouette, upturned corners and carved brackets beneath the eaves.
@@ -182,68 +229,5 @@ export function drawRoof(ctx, x, y, w, P) {
   for (const bx of [x + 7, x + w - 12]) {
     r(bx, y + 14, 5, 2, P.wood);
     r(bx + 1, y + 16, 3, 2, P.gold);
-  }
-}
-
-export function drawIsland(ctx, x, y, w, h, P, seed = 0) {
-  const r = pixelBrush(ctx);
-  // Broken rock faces taper unevenly into the mist instead of forming a box.
-  for (let col = 0; col < w; col += 4) {
-    const ridge = Math.sin((col / w) * Math.PI);
-    const depth = Math.min(h, 8 + ridge * (h - 12) + ((col * 7 + seed * 13) % 11));
-    r(x + col, y + 4, Math.min(4, w - col), depth, col < w * 0.38 ? P.shade : P.deep);
-    if (col > 8 && col < w - 8 && col % 12 === 0) {
-      r(x + col, y + 9, 2, Math.max(2, depth * 0.4), P.stone);
-      r(x + col + 2, y + 14, 2, Math.max(2, depth * 0.6 - 9), P.deep);
-    }
-  }
-  r(x, y, w, 3, P.grass);
-  r(x + 3, y, w - 6, 1, P.leaf);
-  r(x + 4, y + 4, w - 8, 3, P.stone);
-  for (let k = 0; k < w - 12; k += 19) {
-    const xx = x + 7 + k;
-    r(xx, y - 2, 2, 3, P.grass);
-    r(xx + 2, y - 1, 3, 1, P.leaf);
-    if (k % 3 === 0) {
-      r(xx + 3, y + 4, 2, 13, P.grass);
-      r(xx + 1, y + 12, 5, 2, P.leaf);
-    }
-  }
-}
-
-export function drawGarden(ctx, x, y, P, seed = 0) {
-  const r = pixelBrush(ctx);
-  // Small, sparse ground clusters leave the traversal route readable.
-  r(x, y - 4, 2, 5, P.grass);
-  r(x - 3, y - 2, 3, 2, P.grass);
-  r(x + 3, y - 3, 2, 3, P.leaf);
-  if (seed % 3 === 0) {
-    r(x + 1, y - 7, 1, 5, P.grass);
-    r(x, y - 7, 3, 2, P.cream);
-    r(x + 1, y - 8, 1, 4, P.gold);
-  } else {
-    r(x + 6, y - 2, 6, 3, P.shade);
-    r(x + 7, y - 3, 4, 2, P.stone);
-    r(x + 7, y - 3, 2, 1, P.edge);
-  }
-}
-
-export function drawRepairSpan(ctx, x, P, { age = 1, reduced = false } = {}) {
-  const r = pixelBrush(ctx);
-  // Five sleepers rise and settle in sequence, finishing before the car crosses.
-  for (let k = 0; k < 5; k++) {
-    const p = reduced ? 1 : Math.max(0, Math.min(1, (age - k * 0.025) / 0.12));
-    if (p === 0) continue;
-    const y = 207 + Math.round((1 - p) * (1 - p) * 19);
-    r(x + k * 12, y + 2, 5, 10, P.deep);
-    r(x + k * 12, y + 2, 4, 9, P.wood);
-    r(x + k * 12, y + 2, 1, 8, P.brick);
-    r(x + k * 12, y, Math.min(12, 58 - k * 12), 2, P.edge);
-    r(x + k * 12, y + 8, Math.min(12, 58 - k * 12), 2, P.stone);
-    r(x + k * 12 + 1, y + 1, 2, 1, P.cream);
-    if (!reduced && p > 0.6 && age < 0.7) {
-      const lift = Math.max(0, age - k * 0.025 - 0.1) * 27;
-      r(x + k * 12 + 2, 204 - lift, 1, 2, P.cream);
-    }
   }
 }

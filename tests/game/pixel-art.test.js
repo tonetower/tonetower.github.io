@@ -1,6 +1,9 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { drawSprout, drawRepairSpan } from '../../src/world/pixel-art.js';
+import { createRailJourney } from '../../src/world/rail-journey.ts';
+import { drawRepairSpan } from '../../src/world/pixel-art.js';
+import { harborPose } from '../../src/world/harbor-journey.ts';
+import { drawTraveler } from '../../src/world/traveler.js';
 import { drawWorld, P } from '../../src/world/pixel-world.js';
 
 function recordingContext() {
@@ -31,8 +34,7 @@ test('pixel geometry stays on the integer grid across animated scene samples', (
       drawWorld(ctx, {
         scene,
         time,
-        actor: { x: 237.4, y: 206.3 },
-        walking: true,
+        harbor: harborPose(Math.min(time / 1.85, 1), 1, time < 1.85),
         count: 6,
         selected: 0,
         result: 'success',
@@ -57,14 +59,24 @@ test('pixel geometry stays on the integer grid across animated scene samples', (
 });
 
 test('reduced motion keeps ambient artwork and the explorer still as time changes', () => {
-  for (const scene of ['hub', 'tone', 'tower-rest', 'rail']) {
+  const views = [
+    ['hub', 0],
+    ['tone', 0],
+    ['tower-rest', 20],
+    ['tower-rest', 40],
+    ['tower-rest', 60],
+    ['tower-rest', 80],
+    ['rail', 0],
+  ];
+  for (const [scene, progress] of views) {
     const samples = [0, 1.7, 4.6].map((time) => {
       const ctx = recordingContext();
       drawWorld(ctx, {
         scene,
         time,
+        restTime: time,
+        progress,
         reduced: true,
-        actor: { x: 237, y: 206 },
         count: 2,
         rewards: {
           tone: { easy: true, normal: true, hard: true, extreme: true },
@@ -82,7 +94,7 @@ test('reduced motion keeps ambient artwork and the explorer still as time change
 test('walking and facing have distinct poses without moving the ground shadow', () => {
   const draw = (time, direction = 1) => {
     const ctx = recordingContext();
-    drawSprout(ctx, 100, 200, P, { time, walking: true, direction });
+    drawTraveler(ctx, 100, 200, { time, walking: true, direction });
     return ctx.pixels;
   };
   const a = draw(0),
@@ -100,6 +112,10 @@ test('bridge construction settles and reduced motion shows the completed span im
     return ctx.pixels;
   };
   assert.notDeepEqual(draw(0.06), draw(1));
+  const centerRail = (pixels) =>
+    pixels.findLast(([x, y, w, h]) => x <= 229 && x + w > 229 && y <= 207 && y + h > 207)?.[4];
+  assert.equal(centerRail(draw(0.06)), undefined);
+  assert.equal(centerRail(draw(0.28)), P.cream);
   assert.deepEqual(draw(1), draw(8));
   assert.deepEqual(draw(0, true), draw(1));
 });
@@ -112,17 +128,67 @@ function scenePixel(state, x, y) {
   )?.[4];
 }
 
-test('tower plants stay behind door frames and the floor gauge', () => {
-  assert.equal(scenePixel({ scene: 'tone', count: 3, floor: 20 }, 60, 204), P.wood);
+test('stone door frames leave the floor gauge in front of the room', () => {
+  assert.equal(scenePixel({ scene: 'tone', count: 3, floor: 20 }, 47, 178), P.edge);
   assert.equal(scenePixel({ scene: 'tone', floor: 0 }, 28, 47), P.dark);
 });
 
-test('Skyrail leaves open air above a track gap instead of growing a tree there', () => {
-  const color = scenePixel({ scene: 'rail', progress: 0 }, 296, 196);
-  assert.notEqual(color, P.grass);
-  assert.notEqual(color, P.leaf);
+test('the two leaves slide apart to reveal a staircase and a lit exit', () => {
+  const state = { scene: 'tone', result: 'success', selected: 0 };
+  assert.equal(scenePixel({ ...state, open: 0 }, 140, 111), '#315952');
+  assert.equal(scenePixel({ ...state, open: 0.5 }, 140, 111), P.dark);
+  for (const x of [105, 179]) {
+    assert.equal(scenePixel({ ...state, open: 0.5 }, x, 111), '#315952');
+    assert.equal(scenePixel({ ...state, open: 1 }, x, 111), P.dark);
+  }
+  assert.equal(scenePixel({ ...state, open: 1 }, 140, 178), P.edge);
+  assert.equal(scenePixel({ ...state, open: 1 }, 180, 140), P.cream);
 });
 
-test('rest landing furniture and plants have a solid balcony floor beneath them', () => {
-  assert.equal(scenePixel({ scene: 'tower-rest', progress: 20 }, 320, 212), P.shade);
+test('a mistake marks the choice and solution without opening either door', () => {
+  const state = { scene: 'tone', result: 'wrong', selected: 0, answer: 1, open: 1 };
+  assert.equal(scenePixel(state, 140, 111), '#713e46');
+  assert.equal(scenePixel(state, 334, 111), '#446851');
+});
+
+test('the sea shows through a missing span until the crossing is repaired', () => {
+  const journey = createRailJourney();
+  journey.update({ phase: 'answering', progress: 0 });
+  const state = { scene: 'rail', progress: 0, journey: journey.tick(0) };
+  const sea = scenePixel(state, 296, 196);
+  assert.ok(sea);
+  assert.equal(scenePixel(state, 299, 207), sea);
+  assert.notEqual(scenePixel(state, 260, 207), sea);
+  journey.update({ phase: 'correct', progress: 1 });
+  // Hold the camera still while the bridge settles to compare the same point.
+  const repaired = { ...state, journey: journey.tick(0, { paused: true }) };
+  assert.equal(scenePixel(repaired, 299, 207), '#ffe8b8');
+});
+
+test('upper lookouts have solid sandstone under the traveler', () => {
+  for (const [progress, x, sandstone] of [
+    [40, 260, '#f8dab0'],
+    [60, 299, '#f8dab0'],
+    [80, 260, '#d9bea2'],
+  ])
+    assert.equal(scenePixel({ scene: 'tower-rest', progress }, x, 190), sandstone);
+});
+
+test('the locomotive and station stay aligned when the next prompt opens', () => {
+  const journey = createRailJourney(19);
+  journey.update({ phase: 'answering', progress: 19 });
+  journey.update({ phase: 'landing', progress: 20 });
+  const arrived = {
+    scene: 'rail',
+    phase: 'landing',
+    progress: 20,
+    journey: journey.tick(0, { reduced: true }),
+  };
+  journey.update({ phase: 'listening', progress: 20 });
+  const next = { ...arrived, phase: 'listening', journey: journey.tick(0, { reduced: true }) };
+  for (const state of [arrived, next]) {
+    // The headlamp stays on the running line and the edge of the berth stays beside it.
+    assert.equal(scenePixel(state, 224, 158), P.cream);
+    assert.equal(scenePixel(state, 248, 199), '#c69976');
+  }
 });

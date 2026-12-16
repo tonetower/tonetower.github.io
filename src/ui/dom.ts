@@ -22,6 +22,7 @@ export type SelectorElement<S extends string> = S extends '#transcription-answer
                         | '#check-answer'
                         | '#reveal-answer'
                         | '#start-adventure'
+                        | '#try-sea-route'
                         | '#retry-run'
                         | '#resume-game'
                         | '#resume-run'

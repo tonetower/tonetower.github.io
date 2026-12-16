@@ -6,6 +6,7 @@ import path from 'node:path';
 import { publicationFiles, publish } from '../../tools/publishing/build.mjs';
 import { syncWordRegistry } from '../../tools/catalog/catalog.mjs';
 import { checkDistribution } from '../../tools/publishing/check.mjs';
+import { summitChime } from '../../src/audio/summit-chime.ts';
 
 test('publication follows runtime dependencies, includes credits, and excludes local work files', async (t) => {
   const root = await mkdtemp(path.join(tmpdir(), 'soundbound-publish-'));
@@ -59,6 +60,8 @@ test('publication follows runtime dependencies, includes credits, and excludes l
   );
   await put('assets/fonts/game.ttf', Buffer.alloc(5000));
   await put('assets/brand/share-card.png', 'share card');
+  await put(summitChime, Buffer.alloc(100));
+  await put('assets/world/concept-board.webp', Buffer.alloc(100));
   await put('favicon.ico', 'icon');
   await put('assets/fonts/game-LICENSE.txt', 'Font licence');
   await put('LICENSE', 'Code licence');
@@ -85,6 +88,7 @@ test('publication follows runtime dependencies, includes credits, and excludes l
     '.nojekyll',
     'LICENSE',
     'THIRD_PARTY_NOTICES.md',
+    summitChime,
   ])
     assert.ok(files.includes(name), name);
   for (const name of [
@@ -93,6 +97,7 @@ test('publication follows runtime dependencies, includes credits, and excludes l
     'data/audio/words.json',
     'unused.js',
     '.preview/profile/cache',
+    'assets/world/concept-board.webp',
   ])
     assert.ok(!files.includes(name), name);
   assert.ok(!(await readdir(path.join(root, 'dist'))).includes('stale-file.txt'));

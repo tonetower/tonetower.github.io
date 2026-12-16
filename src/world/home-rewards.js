@@ -13,13 +13,13 @@ export function homeFriendPositions(s = {}) {
     };
   }
   return {
-    'tone-easy': { x: 145, y: 185 },
-    'tone-normal': patrol(116, 168, 97),
-    'tide-easy': { x: 337, y: 178 },
-    'tide-normal': patrol(302, 360, 140, 4),
-    'tide-hard': { x: 414, y: 105 },
-    'tone-extreme': { x: 144, y: 13 },
-    'tide-extreme': { x: 428, y: 190 },
+    'tone-easy': { x: 99, y: 177 },
+    'tone-normal': patrol(83, 117, 111),
+    'tide-easy': { x: 328, y: 177 },
+    'tide-normal': patrol(321, 354, 118, 4),
+    'tide-hard': { x: 400, y: 93 },
+    'tone-extreme': { x: 94, y: 72 },
+    'tide-extreme': { x: 438, y: 193 },
   };
 }
 
@@ -135,19 +135,22 @@ export function drawHomeRewards(ctx, s, P, layer = 'ornaments') {
   }
   if (layer === 'gardens') {
     if (rewards.tone.easy) {
-      flowers(101, 205);
-      flowers(164, 205);
+      flowers(74, 194);
+      flowers(110, 196);
       butterflies('tone-easy');
     }
     if (rewards.tide.easy) {
-      flowers(297, 196, true);
-      flowers(357, 196, true);
+      flowers(295, 198, true);
+      flowers(359, 197, true);
       butterflies('tide-easy');
     }
     return;
   }
   if (rewards.tone.hard) {
     r(192, 67, 2, 62, P.gold);
+    r(145, 127, 51, 3, P.wood);
+    r(145, 127, 51, 1, P.gold);
+    for (let i = 0; i < 13; i++) r(147 + i * 2, 142 - i, 3, 2, P.wood);
     r(194, 70, 19, 36, P.red);
     r(197, 73, 13, 26, P.wood);
     for (let row = 0; row < 7; row++) {
@@ -185,6 +188,10 @@ export function drawHomeRewards(ctx, s, P, layer = 'ornaments') {
   }
   if (rewards.tone.normal) cat('tone-normal');
   if (rewards.tide.normal) cat('tide-normal', true);
-  if (rewards.tone.extreme) dragon(144, 13, 'tone-extreme');
-  if (rewards.tide.extreme) dragon(428, 190, 'tide-extreme', true);
+  for (const [key, earned, gold] of [
+    ['tone-extreme', rewards.tone.extreme, false],
+    ['tide-extreme', rewards.tide.extreme, true],
+  ]) {
+    if (earned) dragon(friends[key].x, friends[key].y, key, gold);
+  }
 }

@@ -1,14 +1,16 @@
+import type { WorldState } from '../types.ts';
 import { homeFriendPositions } from './home-rewards.js';
 import { drawFinale } from './world-finale.js';
-import { P } from './pixel-world.js';
-import { createRailJourney } from './rail-journey.js';
-import { createTowerJourney } from './tower-journey.js';
-import { HEART_PREVIEW_SECONDS, sceneMotion } from './world-motion.js';
-import { drawWorld, destinations } from './pixel-world.js';
+import { createRailJourney } from './rail-journey.ts';
+import { createTowerJourney } from './tower-journey.ts';
+import { FINALE_REVEAL_SECONDS, HEART_PREVIEW_SECONDS, sceneMotion } from './world-motion.js';
+import { drawWorld } from './pixel-world.js';
+import { createHarborJourney } from './harbor-journey.ts';
+import { drawVaultFloorJoint } from './stone-tower.js';
 // Preserve scene dimensions when a run restarts on the same mounted canvas.
-const canvasSizes = new WeakMap();
+const canvasSizes = new WeakMap<HTMLCanvasElement, { width: number; height: number }>();
 
-export function animateWorld(canvas, initial = {}) {
+export function animateWorld(canvas: HTMLCanvasElement, initial: Partial<WorldState> = {}) {
   if (
     !canvas ||
     typeof canvas.getContext !== 'function' ||
@@ -28,7 +30,8 @@ export function animateWorld(canvas, initial = {}) {
   canvas.height = logicalHeight * 2;
   ctx.setTransform(2, 0, 0, 2, 0, 0);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let state = { scene: 'hub', progress: 0, count: 2, actor: { ...destinations.tone }, ...initial },
+  const harbor = createHarborJourney(initial.destination);
+  let state: WorldState = { scene: 'hub', progress: 0, count: 2, ...initial },
     time = 0,
     homeTime = 0,
     last = 0,
@@ -36,13 +39,9 @@ export function animateWorld(canvas, initial = {}) {
     entry = 0,
     id = 0,
     disposed = false,
-    actor = { ...(initial.actor || destinations.tone) },
-    direction = 1,
-    target = null,
-    waypoints = [],
-    journey = null;
-  let tower = null;
-  function update(next) {
+    journey: ReturnType<typeof createRailJourney> | null = null;
+  let tower: ReturnType<typeof createTowerJourney> | null = null;
+  function update(next: Partial<WorldState>) {
     if (next.rewardInteraction !== undefined) effect = 0;
     if (next.scene === 'rail' && !journey) journey = createRailJourney(next.progress || 0);
     if (journey && (next.scene === 'rail' || state.scene === 'rail'))
@@ -51,32 +50,17 @@ export function animateWorld(canvas, initial = {}) {
     if (tower && next.scene === 'tone') tower.update({ ...state, ...next });
     if (next.phase !== undefined && next.phase !== state.phase) {
       effect = 0;
-      if (state.heartDrop) scene?.style.removeProperty('--heart-door-label-opacity');
+      if (state.scene === 'tone') scene?.style.removeProperty('--door-label-opacity');
     }
     if (next.scene !== undefined && next.scene !== state.scene) {
       entry = 0;
       effect = 0;
     }
-    if (next.destination && next.destination !== state.destination) {
-      target = destinations[next.destination];
-      if (Math.hypot(actor.x - target.x, actor.y - target.y) < 2) {
-        target = null;
-        waypoints = [];
-        next.onTravel?.(false);
-      } else {
-        waypoints = [{ x: 237, y: 206 }, { ...target }];
-        next.onTravel?.(true);
-      }
-    }
+    if (next.destination && next.destination !== state.destination)
+      harbor.sail(next.destination, reduced.matches);
     state = { ...state, ...next };
-    if (reduced.matches && target) {
-      actor = { ...target };
-      target = null;
-      waypoints = [];
-      state.onTravel?.(false);
-    }
   }
-  function frame(now) {
+  const frame = (now: number) => {
     if (disposed) return;
     if (!canvas.isConnected) {
       dispose();
@@ -91,30 +75,16 @@ export function animateWorld(canvas, initial = {}) {
       }
       effect += dt;
       entry += dt;
-      if (target) {
-        const p = waypoints[0],
-          dx = p.x - actor.x,
-          dy = p.y - actor.y,
-          dist = Math.hypot(dx, dy),
-          step = 120 * dt;
-        if (Math.abs(dx) > 1) direction = dx < 0 ? -1 : 1;
-        if (dist <= step || reduced.matches) {
-          actor = { ...p };
-          waypoints.shift();
-          if (!waypoints.length) {
-            target = null;
-            state.onTravel?.(false);
-          }
-        } else {
-          actor.x += (dx / dist) * step;
-          actor.y += (dy / dist) * step;
-        }
-      }
     }
-    const motion = sceneMotion(state, effect, reduced.matches);
-    if (state.scene === 'tone' && state.heartDrop) {
-      const opacity = reduced.matches ? 0 : Math.max(0, 1 - effect / HEART_PREVIEW_SECONDS);
-      scene?.style.setProperty('--heart-door-label-opacity', String(opacity));
+    const motion = sceneMotion(
+      { phase: state.phase, reason: state.reason },
+      effect,
+      reduced.matches,
+    );
+    if (state.scene === 'tone' && motion.result === 'success') {
+      const previewOpacity = state.heartDrop ? Math.max(0, 1 - effect / HEART_PREVIEW_SECONDS) : 1;
+      const opacity = Math.min(previewOpacity, Math.max(0, 1 - 2.5 * motion.open));
+      scene?.style.setProperty('--door-label-opacity', String(opacity));
     }
     const rail =
       state.scene === 'rail'
@@ -148,9 +118,7 @@ export function animateWorld(canvas, initial = {}) {
       entry: Math.min(1, entry / 1.65),
       time,
       homeTime,
-      actor,
-      direction,
-      walking: Boolean(target),
+      harbor: state.scene === 'hub' ? harbor.tick(state.paused ? 0 : dt, reduced.matches) : null,
       reduced: reduced.matches,
       ...motion,
       fall: rail?.fall ?? motion.fall,
@@ -162,11 +130,12 @@ export function animateWorld(canvas, initial = {}) {
     if (state.scene === 'hub') state.onHomeFriends?.(homeFriendPositions(snapshot));
     const resting =
       state.scene === 'tone' && state.phase === 'landing' && (reduced.matches || effect >= 1.25);
-    if (state.ending === 'won' && (effect > 1.2 || reduced.matches)) {
+    if (state.ending === 'won' && (effect > FINALE_REVEAL_SECONDS || reduced.matches)) {
       canvas.parentElement?.style.setProperty('--tower-offset', '0%');
-      drawFinale(ctx, { ...snapshot, scene: state.scene, elapsed: Math.max(0, effect - 1.2) }, P);
-      if (!reduced.matches && effect < 1.9) {
-        ctx.fillStyle = 'rgba(25,41,61,' + (1 - (effect - 1.2) / 0.7) + ')';
+      const elapsed = Math.max(0, effect - FINALE_REVEAL_SECONDS);
+      drawFinale(ctx, { ...snapshot, scene: state.scene, elapsed });
+      if (!reduced.matches && elapsed < 0.7) {
+        ctx.fillStyle = 'rgba(25,41,61,' + (1 - elapsed / 0.7) + ')';
         ctx.fillRect(0, 0, 480, 240);
       }
     } else if (resting) {
@@ -196,10 +165,11 @@ export function animateWorld(canvas, initial = {}) {
       ctx.clip();
       drawWorld(ctx, snapshot);
       ctx.restore();
+      if (climb.previous?.scene === 'tone') drawVaultFloorJoint(ctx, climb.offset + 240);
     } else drawWorld(ctx, snapshot);
     if (entering) ctx.restore();
     id = requestAnimationFrame(frame);
-  }
+  };
   function dispose() {
     disposed = true;
     cancelAnimationFrame(id);

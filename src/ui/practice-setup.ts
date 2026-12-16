@@ -1,7 +1,8 @@
-import type { LanguageProfile, ExerciseConfig } from '../types.ts';
+import type { LanguageProfile, ExerciseConfig, Progress, Challenge } from '../types.ts';
 import { requireProfile } from '../languages/profile.ts';
 import { toneDefinition, toneLabel, toneSymbolMarkup } from './tone-presentation.ts';
-import { escape } from './dom.ts';
+import { defaultPractice } from '../game/game-core.ts';
+import { escape, query, queryAll } from './dom.ts';
 import { textLanguage } from '../languages/text-language.ts';
 
 export function practiceSetupMarkup(
@@ -121,4 +122,90 @@ export function practiceSetupMarkup(
       </select></label
     >
   </div>`;
+}
+
+export function practiceConfigsFor(profile: LanguageProfile, progress: Progress) {
+  return Object.fromEntries(
+    (['tone', 'tide'] as const).map((challenge): [Challenge, ExerciseConfig] => {
+      const saved = progress.settings.practice[challenge];
+      return [
+        challenge,
+        {
+          ...defaultPractice(challenge, profile),
+          ...saved,
+          challenge,
+          format: 'drill',
+          start: 1,
+          spellingFocus: saved.spellingFocus || 'full',
+          content: challenge === 'tide' ? 'mixed' : profile.practiceToneContent,
+          target:
+            challenge === 'tide'
+              ? saved.singleSyllableOnly === true
+                ? 'highlighted'
+                : 'whole'
+              : 'highlighted',
+          lives: 'unlimited',
+          timer: 'off',
+          focusIds: [],
+        },
+      ];
+    }),
+  );
+}
+export function bindPracticeSetup(
+  variants: HTMLElement,
+  config: ExerciseConfig,
+  profile: LanguageProfile,
+  script: string,
+  save: () => void,
+) {
+  variants.innerHTML = practiceSetupMarkup(config, profile, script);
+  queryAll(variants, '[data-practice-tone]').forEach(
+    (button) =>
+      (button.onclick = () => {
+        const tone = profile.tones.find((t) => String(t) === button.dataset.practiceTone);
+        if (tone === undefined) return;
+        config.tones = config.tones.includes(tone)
+          ? config.tones.filter((t) => t !== tone)
+          : [...config.tones, tone].sort(
+              (a, b) => profile.tones.indexOf(a) - profile.tones.indexOf(b),
+            );
+        if (config.choices > config.tones.length)
+          config.choices = profile.choiceCounts.filter((n) => n <= config.tones.length).at(-1) ?? 2;
+        save();
+        query(variants, '[data-practice-tone="' + tone + '"]')!.focus({ preventScroll: true });
+      }),
+  );
+  queryAll(variants, '[data-practice-setting]').forEach(
+    (input) =>
+      (input.onchange = () => {
+        const key = input.dataset.practiceSetting;
+        if (key === 'variant' && input instanceof HTMLInputElement)
+          config.variant = input.checked ? 'full' : 'spelling';
+        else if (key === 'target' && input instanceof HTMLInputElement) {
+          config.target = input.checked ? 'highlighted' : 'whole';
+          config.singleSyllableOnly = input.checked;
+        } else if (key === 'length')
+          config.length = input.value === 'endless' ? 'endless' : Number(input.value);
+        else if (key === 'choices') config.choices = Number(input.value);
+        else if (
+          key === 'spellingFocus' &&
+          (input.value === 'initials' || input.value === 'finals' || input.value === 'full')
+        )
+          config.spellingFocus = input.value;
+        save();
+        query(variants, '[data-practice-setting="' + key + '"]')!.focus({ preventScroll: true });
+      }),
+  );
+}
+export function practiceDrill(config: ExerciseConfig): ExerciseConfig {
+  return {
+    ...config,
+    variant: config.challenge === 'tone' ? 'normal' : config.variant,
+    practice: true,
+    format: 'drill',
+    start: 1,
+    lives: 'unlimited',
+    timer: 'off',
+  };
 }

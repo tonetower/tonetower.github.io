@@ -22,7 +22,7 @@ export class Player implements AudioPlayer {
   preload(paths: string[]) {
     for (const path of paths) {
       let audio = this.cache.get(path);
-      if (!audio) {
+      if (!audio || audio.error) {
         audio = new Audio(typeof document === 'undefined' ? path : siteURL(path).href);
         audio.preload = 'auto';
         audio.load();
@@ -45,10 +45,26 @@ export class Player implements AudioPlayer {
   }
   async play(path: string): Promise<void> {
     this.stop();
-    this.preload([path]);
     const token = this.token;
-    const audio = this.cache.get(path)!;
-    this.current = audio;
+    for (let attempt = 0; ; attempt++) {
+      this.preload([path]);
+      const audio = this.cache.get(path)!;
+      this.current = audio;
+      try {
+        await this.playClip(audio, token);
+        return;
+      } catch (error) {
+        if (token !== this.token) return;
+        // A failed media element can reject every Replay without fetching again.
+        this.cache.delete(path);
+        this.current = null;
+        audio.pause();
+        if (attempt > 0 || (error instanceof Error && error.name === 'NotAllowedError'))
+          throw error;
+      }
+    }
+  }
+  private playClip(audio: HTMLAudioElement, token: number): Promise<void> {
     return new Promise<void>((resolve, reject) => {
       let timer: ReturnType<typeof setTimeout>;
       let settled = false;

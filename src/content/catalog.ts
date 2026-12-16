@@ -33,6 +33,15 @@ export function validateCatalog(
     !['entries', 'pronunciations', 'recordings', 'references'].every((k) => Array.isArray(value[k]))
   )
     throw Error('Unsupported language recording catalog.');
+  if (value.availability !== undefined) {
+    const { ready, mode, missing } = object(value.availability);
+    if (
+      typeof ready !== 'boolean' ||
+      (mode !== undefined && mode !== 'beta' && mode !== 'reviewed') ||
+      (missing !== undefined && (!Array.isArray(missing) || !missing.every(text)))
+    )
+      throw Error('Invalid catalog availability.');
+  }
   const rows = (key: string) => {
     const list = value[key];
     if (!Array.isArray(list)) throw Error('Missing catalog ' + key);
@@ -155,7 +164,8 @@ export function validateCatalog(
     if (r.toneEvidence !== undefined) {
       const evidence = object(r.toneEvidence);
       if (
-        !['assumed', 'reviewed', 'corrected'].includes(String(evidence.status)) ||
+        typeof evidence.status !== 'string' ||
+        !['assumed', 'reviewed', 'corrected'].includes(evidence.status) ||
         !text(evidence.basis)
       )
         throw Error('Invalid tone evidence for ' + r.id);
@@ -186,6 +196,7 @@ export function validateCatalog(
       !Number.isInteger(ref.targetIndex) ||
       Number(ref.targetIndex) < 0 ||
       !Array.isArray(r.realizedTones) ||
+      Number(ref.targetIndex) >= r.realizedTones.length ||
       r.realizedTones[Number(ref.targetIndex)] !== ref.tone ||
       seen.has(ref.tone) ||
       (Array.isArray(r.toneTargets) && !r.toneTargets.includes(ref.targetIndex))
@@ -201,7 +212,10 @@ export function catalogRows(
   profile: LanguageProfile,
   script = profile.defaultScript,
 ): ExerciseRow[] {
-  validateCatalog(catalog, profile);
+  return rowsFromValidatedCatalog(validateCatalog(catalog, profile), script);
+}
+
+export function rowsFromValidatedCatalog(catalog: Catalog, script: string): ExerciseRow[] {
   const entries = new Map(catalog.entries.map((entry) => [entry.id, entry]));
   const pronunciations = new Map(catalog.pronunciations.map((p) => [p.id, p]));
   return catalog.recordings.map((recording) => {

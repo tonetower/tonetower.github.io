@@ -17,8 +17,10 @@ import type {
   AudioPlayer,
   Tone,
   ControllerPhase,
+  GameScene,
   FailureReason,
   RunCheckpoint,
+  Traveler,
 } from '../types.ts';
 type Timer = ReturnType<typeof setTimeout>;
 interface CountdownOptions {
@@ -48,6 +50,7 @@ interface ControllerOptions {
   onAudioError?: () => void;
   recoveryWarning?: () => string;
   victoryMessage?: (run: Run) => string;
+  traveler?: () => Traveler;
   onRetry?: (config: RunInput) => void;
   onHome?: () => void;
   onPractice?: (run: Run, mode: 'combination' | 'mistakes') => void;
@@ -59,9 +62,11 @@ interface ControllerOptions {
 }
 import { recordingIssueUrl } from '../ui/recording-report.ts';
 import { requireProfile } from '../languages/profile.ts';
-import { createRun } from './game-core.ts';
+import { createRun, isSeaRoute } from './game-core.ts';
 import { worldScene, districts } from '../world/worlds.js';
-import { animateWorld } from '../world/world-runtime.js';
+import { animateWorld } from '../world/world-runtime.ts';
+import { summitChime } from '../audio/summit-chime.ts';
+import { FINALE_REVEAL_SECONDS, SUMMIT_BELL_SECONDS } from '../world/world-motion.js';
 import { RAIL_CARS } from '../world/skyrail-world.js';
 
 // One authoritative clock drives both the deadline and the approaching rail gap.
@@ -156,6 +161,7 @@ export function createGameController({
   onAudioError = () => {},
   recoveryWarning = () => '',
   victoryMessage = () => '',
+  traveler = () => 'musician',
   onRetry = () => {},
   onHome = () => {},
   onPractice = () => {},
@@ -352,6 +358,7 @@ export function createGameController({
     >`;
   }
   function reviewActions() {
+    if (phase === 'landing') return '';
     const practiceComplete = isTide() && run.config.practice && run.status !== 'playing';
     if (!practiceComplete && (phase !== 'review' || run.status !== 'playing')) return '';
     const label = practiceComplete
@@ -367,6 +374,12 @@ export function createGameController({
   }
   function railInterlude() {
     if (!isTide() || phase !== 'landing' || terminal()) return '';
+    if (isSeaRoute(run.config))
+      return /* HTML */ `<section class="rail-interlude" aria-labelledby="landing-title">
+        <h2 id="landing-title" tabindex="-1">Rib-Cage Station</h2>
+        <p>All ${run.goal} spans crossed.</p>
+        ${towerContinue('See results')}
+      </section>`;
     const whole =
       run.config.target === 'whole' || (run.config.target === 'stage' && run.opened >= 40);
     return (
@@ -418,38 +431,44 @@ export function createGameController({
   }
   function towerEnding() {
     if (!towerTerminal() || terminal()) return '';
-    const won = run.status === 'won',
-      practice = run.config.practice && run.status === 'complete';
+    const practice = run.config.practice && run.status === 'complete';
     return (
       '<section class="tower-run-end" aria-labelledby="tower-end-title"><span class="eyebrow">' +
-      (practice ? 'PRACTICE TONES' : won ? '100 FLOORS · THE SUMMIT IS YOURS' : 'RUN ENDED') +
+      (practice ? 'PRACTICE TONES' : 'RUN ENDED') +
       '</span><h2 id="tower-end-title">' +
-      (practice ? 'Practice complete.' : won ? 'The whole tower is alight.' : 'Tower run ended.') +
+      (practice ? 'Practice complete.' : 'Tower run ended.') +
       '</h2><p>' +
-      (won
-        ? 'Take one last step into the open sky.'
-        : run.cleared + ' ' + (practice ? 'correct answers' : 'floors lit') + '.') +
+      run.cleared +
+      ' ' +
+      (practice ? 'correct answers' : 'floors lit') +
+      '.' +
       '</p><div class="results-actions">' +
       recordingReport() +
-      towerContinue(
-        practice ? 'See practice results' : won ? 'Step onto the summit' : 'Finish this climb',
-      ) +
+      towerContinue(practice ? 'See practice results' : 'Finish this climb') +
       '</div></section>'
     );
   }
   function unlockTowerStop() {
     cancelAuto();
+    const summit = !run.config.practice && run.status === 'won';
+    if (summit) player.preload?.([summitChime]);
     const own = generation,
       delay =
         run.config.practice || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
           ? 0
-          : phase === 'landing'
-            ? 2400
-            : 2800;
+          : summit
+            ? (FINALE_REVEAL_SECONDS + SUMMIT_BELL_SECONDS) * 1000
+            : phase === 'landing'
+              ? 2400
+              : 2800;
     auto = later(() => {
       auto = null;
       if (active && !paused && own === generation) {
         towerReady = true;
+        if (summit && !doc.hidden) {
+          // A missed sound effect must never send a learner through recording recovery.
+          void player.play(summitChime).catch(() => {});
+        }
         render({ focus: terminal() && doc?.activeElement === q('#run-end-title') });
       }
     }, delay);
@@ -521,8 +540,10 @@ export function createGameController({
       sceneAnimator?.dispose();
       sceneAnimator = animateScene(canvas);
     }
-    const sceneState = {
+    const sceneState: GameScene = {
       scene: isTide() ? 'rail' : 'tone',
+      traveler: traveler(),
+      seaRoute: isSeaRoute(run.config),
       ending: terminal() ? run.status : null,
       progress: run.opened,
       count: run.choices.length,
@@ -590,10 +611,10 @@ export function createGameController({
           : 'Correct.';
     const statusText = entryVisual
       ? 'Entering the tower…'
-      : phase === 'listening'
-        ? 'Listening…'
-        : audioFailed
-          ? 'Replay to retry the recording.'
+      : audioFailed
+        ? 'Replay to retry the recording.'
+        : phase === 'listening'
+          ? 'Listening…'
           : phase === 'correct' || phase === 'landing'
             ? success
             : '';
@@ -623,7 +644,7 @@ export function createGameController({
         <div class="feedback-zone"></div>
         <div class="game-actions">
           ${run.config.practice ? progressMarkup() : ''}
-          ${run.config.practice && run.status === 'playing' ? '<button class="quiet" id="finish-practice" type="button">Finish practice</button>' : ''}
+          ${run.config.practice && run.status === 'playing' ? `<button class="quiet" id="finish-practice" type="button">${isSeaRoute(run.config) ? 'End route' : 'Finish practice'}</button>` : ''}
         </div>
         <div id="audio-error" class="error" role="alert"></div>
         <p id="recovery-status" class="small" role="status" ${recovery ? '' : 'hidden'}>

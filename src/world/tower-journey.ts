@@ -1,3 +1,12 @@
+import type { WorldState } from '../types.ts';
+interface PreviousRoom extends Omit<WorldState, 'scene'> {
+  scene: 'tower-rest' | 'tone';
+  restTime: number;
+  result: 'success';
+  elapsed: number;
+  walk: number;
+  open: number;
+}
 export const TOWER_FLOOR_HEIGHT = 240;
 
 // A wrong door, replacement recording or replay never changes the physical floor.
@@ -5,17 +14,17 @@ export const TOWER_FLOOR_HEIGHT = 240;
 export function createTowerJourney(start = 0) {
   let floor = Math.max(0, Math.min(99, start)),
     camera = floor * TOWER_FLOOR_HEIGHT;
-  let state = null,
-    previous = null,
+  let state: WorldState | null = null,
+    previous: PreviousRoom | null = null,
     from = camera,
     elapsed = 0.65;
   return {
-    update(next) {
+    update(next: WorldState) {
       // The model awards progress before clock.pause() emits its final answering tick.
       // Follow the prompt's room, so that tick cannot move us before the door animation.
       const room = next.floor ?? next.progress ?? floor;
       const target = Math.max(floor, next.practice ? room : Math.min(99, room));
-      if (!['correct', 'landing', 'review'].includes(next.phase) && target > floor) {
+      if (!['correct', 'landing', 'review'].includes(next.phase ?? '') && target > floor) {
         previous = state
           ? {
               ...state,
@@ -23,6 +32,7 @@ export function createTowerJourney(start = 0) {
               restTime: 99,
               heartDrop: false,
               result: 'success',
+              elapsed: 1.65,
               walk: 1,
               open: 1,
             }
@@ -33,7 +43,7 @@ export function createTowerJourney(start = 0) {
       }
       state = { ...next };
     },
-    tick(dt, { paused = false, reduced = false } = {}) {
+    tick(dt: number, { paused = false, reduced = false } = {}) {
       if (!paused) {
         elapsed = reduced ? 0.65 : Math.min(0.65, elapsed + Math.max(0, dt));
         const p = elapsed / 0.65,

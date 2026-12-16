@@ -1,4 +1,4 @@
-import { drawGlow, drawSky, drawRoof, drawGarden } from './pixel-art.js';
+import { drawGlow } from './pixel-art.js';
 import { HEART_PREVIEW_SECONDS } from './world-motion.js';
 const districtColors = (P) => [P.grass, P.water, P.gold, P.leaf, '#b4b2dc'];
 const heart = ['11011', '11111', '01110', '00100'];
@@ -27,15 +27,18 @@ export function drawFloorGauge(ctx, s, P) {
   const r = pixels(ctx),
     cleared = Math.max(0, Math.min(100, s.progress || 0)),
     floor = Math.min(100, (s.floor ?? cleared) + 1),
-    colors = districtColors(P);
+    colors = districtColors(P),
+    limestone = '#dcb68d',
+    masonry = '#9d746c',
+    recess = '#493d50';
   // The complete silhouette stays visible: one window per floor, five districts of twenty.
   r(0, 16, 31, 208, P.dark);
   for (let tier = 0; tier < 5; tier++) {
     const width = 18 + tier * 2,
       x = 15 - width / 2,
       y = 31 + tier * 35;
-    r(x, y, width, 33, P.stone);
-    r(x + 2, y + 2, width - 4, 29, P.deep);
+    r(x, y, width, 33, masonry);
+    r(x + 2, y + 2, width - 4, 29, recess);
     for (let row = 0; row < 4; row++)
       for (let col = 0; col < 5; col++) {
         const index = (4 - tier) * 20 + (3 - row) * 5 + col,
@@ -45,13 +48,13 @@ export function drawFloorGauge(ctx, s, P) {
         if (index < cleared) r(wx, wy, 1, 1, P.cream);
         if (index === floor - 1 && cleared < 100) r(wx - 1, wy - 1, 4, 1, P.teal);
       }
-    r(x - 2, y - 3, width + 4, 2, P.teal);
-    r(x - 4, y - 1, width + 8, 2, P.gold);
+    r(x - 2, y - 3, width + 4, 2, limestone);
+    r(x - 4, y - 1, width + 8, 2, masonry);
   }
-  r(11, 24, 8, 5, P.stone);
+  r(11, 24, 8, 5, masonry);
   r(14, 18, 2, 6, P.gold);
-  r(2, 207, 26, 4, P.edge);
-  r(10, 199, 10, 8, P.wood);
+  r(2, 207, 26, 4, limestone);
+  r(10, 199, 10, 8, masonry);
   const currentY = 197 - ((floor - 1) / 99) * 166;
   r(28, currentY - 2, 3, 5, P.cream);
   r(25, currentY - 1, 3, 3, P.teal);
@@ -174,100 +177,4 @@ export function drawTowerHearts(ctx, s, P, { x = 94, y = 20, scale = 3, dropSour
           k % 2 ? P.cream : P.red,
         );
   }
-}
-
-export function drawDoorCreature(ctx, { x, y, w, h, elapsed = 0, reduced = false }, P) {
-  const r = pixels(ctx),
-    peek = reduced ? 1 : Math.min(1, Math.max(0, (elapsed - 0.2) / 0.35));
-  const cx = x + w / 2,
-    cy = y + h * 0.66 + (1 - peek) * 8,
-    bob = reduced ? 0 : Math.round(Math.sin(elapsed * 5));
-  // A shy dust creature: stepped fur, a lit face and ears that perk up as it peeks.
-  r(cx - 11, cy + 8, 23, 2, P.dark);
-  r(cx - 10, cy - 8 + bob, 21, 13, P.dark);
-  r(cx - 7, cy - 13 + bob, 15, 21, P.dark);
-  r(cx - 9, cy - 7 + bob, 19, 11, '#706186');
-  r(cx - 6, cy - 12 + bob, 13, 18, '#9690b9');
-  r(cx - 8, cy - 17 + bob, 4, 8, P.dark);
-  r(cx + 5, cy - 16 + bob, 4, 8, P.dark);
-  r(cx - 7, cy - 16 + bob, 2, 7, '#b4b2dc');
-  r(cx + 6, cy - 15 + bob, 2, 6, '#b4b2dc');
-  r(cx - 5, cy - 11 + bob, 8, 2, '#b4b2dc');
-  r(cx - 6, cy - 7 + bob, 5, 5, P.cream);
-  r(cx + 3, cy - 7 + bob, 4, 5, P.cream);
-  r(cx - 4, cy - 5 + bob, 2, 3, P.dark);
-  r(cx + 3, cy - 5 + bob, 2, 3, P.dark);
-  r(cx - 8, cy - 1 + bob, 3, 2, P.red);
-  r(cx + 6, cy - 1 + bob, 3, 2, P.red);
-  r(cx - 1, cy + 1 + bob, 3, 2, P.dark);
-  r(cx - 7, cy + 6, 4, 3, '#706186');
-  r(cx + 4, cy + 6, 4, 3, '#706186');
-}
-
-export function drawRestLanding(ctx, s, P, sprite) {
-  const r = pixels(ctx),
-    colors = districtColors(P),
-    level = Math.min(4, Math.floor((s.progress || 0) / 20));
-  drawSky(ctx, { time: s.time, reduced: s.reduced, height: 240 }, P);
-  r(0, 0, 480, 15, P.stone);
-  r(0, 15, 480, 3, P.edge);
-  r(18, 18, 13, 208, P.stone);
-  r(449, 18, 13, 208, P.stone);
-  r(0, 224, 480, 16, P.stone);
-  r(0, 224, 480, 3, P.edge);
-  // The balcony needs an opaque walking surface beneath its plants and furniture.
-  r(31, 200, 418, 24, P.shade);
-  for (const y of [208, 216]) r(31, y, 418, 1, P.stone);
-  r(25, 196, 430, 4, P.edge);
-  for (let i = 0; i < 16; i++) r(29 + i * 28, 199, 3, 25, P.shade);
-  // Quiet reading space beside a lantern fountain and the open sky.
-  // An open balcony, rather than a blank backing panel, keeps the landing alive on phones.
-  r(36, 38, 408, 3, colors[level]);
-  r(73, 153, 61, 41, P.shade);
-  drawRoof(ctx, 73, 140, 61, P);
-  for (let k = 0; k < 4; k++) r(82 + k * 12, 164, 4, 12, P.gold);
-  for (const x of [49, 185, 426]) {
-    r(x, 204, 14, 16, P.wood);
-    r(x + 5, 178, 3, 26, P.grass);
-    r(x - 2, 185, 10, 4, P.leaf);
-    r(x + 7, 179, 9, 5, P.grass);
-  }
-  for (let k = 0; k < 5; k++) {
-    const lx = 70 + k * 74,
-      ly = 65 + (k % 2) * 14 + (s.reduced ? 0 : Math.sin((s.time || 0) * 0.7 + k) * 2);
-    r(lx, ly - 14, 1, 14, P.wood);
-    r(lx - 3, ly, 7, 9, P.gold);
-    r(lx - 1, ly + 1, 3, 6, P.cream);
-    r(lx, ly + 9, 1, 4, P.red);
-  }
-  // A little reading bench and an open book give the rest landing a purpose.
-  r(217, 200, 61, 5, P.wood);
-  r(219, 200, 57, 1, P.brick);
-  r(220, 205, 4, 15, P.deep);
-  r(271, 205, 4, 15, P.deep);
-  r(214, 192, 3, 10, P.wood);
-  r(278, 192, 3, 10, P.wood);
-  r(232, 193, 12, 6, P.cream);
-  r(245, 193, 12, 6, P.gold);
-  r(244, 194, 1, 6, P.wood);
-  for (let line = 0; line < 2; line++) {
-    r(234, 195 + line * 2, 7, 1, P.wood);
-    r(248, 195 + line * 2, 6, 1, P.wood);
-  }
-  drawGarden(ctx, 163, 219, P, 0);
-  drawGarden(ctx, 295, 219, P, 1);
-  r(343, 205, 69, 6, P.stone);
-  r(350, 196, 55, 9, P.water);
-  r(358, 191, 39, 5, P.glass);
-  r(373, 168, 8, 25, P.wood);
-  drawGlow(ctx, 377, 164, P, 2);
-  r(368, 157, 18, 12, P.gold);
-  r(372, 160, 10, 6, P.cream);
-  if (!s.reduced)
-    for (let k = 0; k < 5; k++)
-      r(355 + k * 10, 196 - (((s.restTime || 0) * 16 + k * 7) % 22), 2, 3, P.glass);
-  drawTowerHearts(ctx, s, P, { x: 326, y: 139, scale: 2 });
-  sprite(345, 218, false);
-  drawFloorGauge(ctx, { ...s, floor: Math.max(0, (s.progress || 1) - 1) }, P);
-  label(ctx, 'REST', 377, 122, P.cream, 9);
 }
