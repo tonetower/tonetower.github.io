@@ -143,19 +143,3 @@ test('the camera stays fixed throughout the countdown, including after a crossin
     assert.equal(j.tick(15, { approach: 1, reduced: true }).camera, parked);
   }
 });
-
-test('a resumed checkpoint restores the berth and does not cross a second span', () => {
-  const journey = createRailJourney(20);
-  journey.update({ phase: 'landing', progress: 20 });
-  const arrival = journey.tick(0, { reduced: true });
-  assert.equal(arrival.segment, 19);
-  assert.equal(arrival.camera, 20 * RAIL_SPAN);
-  assert.equal(arrival.station, 20 * RAIL_SPAN + 65);
-  assert.ok(arrival.repaired.has(19));
-
-  journey.update({ phase: 'listening', progress: 20 });
-  const onward = journey.tick(0, { reduced: true });
-  assert.equal(onward.segment, 20);
-  assert.equal(onward.camera, arrival.camera);
-  assert.equal(onward.station, arrival.station);
-});

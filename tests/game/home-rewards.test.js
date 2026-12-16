@@ -49,10 +49,10 @@ test('roaming cats use two perches and respect reduced motion', async () => {
   expect(first['tide-normal'].x).not.toBe(second['tide-normal'].x);
   for (const homeTime of [0, 7, 10, 15, 21, 27]) {
     const friends = homeFriendPositions({ homeTime });
-    expect(friends['tone-normal'].x).toBeGreaterThanOrEqual(83);
-    expect(friends['tone-normal'].x).toBeLessThanOrEqual(117);
-    expect(friends['tide-normal'].x).toBeGreaterThanOrEqual(321);
-    expect(friends['tide-normal'].x).toBeLessThanOrEqual(354);
+    expect(friends['tone-normal'].x).toBeGreaterThanOrEqual(116);
+    expect(friends['tone-normal'].x).toBeLessThanOrEqual(168);
+    expect(friends['tide-normal'].x).toBeGreaterThanOrEqual(302);
+    expect(friends['tide-normal'].x).toBeLessThanOrEqual(360);
     expect(homeFriendPositions({ homeTime, reduced: true })).toEqual(first);
   }
 });

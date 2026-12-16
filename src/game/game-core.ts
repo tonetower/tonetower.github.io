@@ -27,17 +27,6 @@ export const TIDE_VARIANTS = Object.freeze(['spelling', 'full']);
 export const RAIL_DIFFICULTIES = TONE_VARIANTS;
 const lastHeartChances: Readonly<Record<string, number>> = TOWER_LAST_HEART_CHANCES;
 export const RAIL_DEADLINES = Object.freeze([15, 13, 11, 9, 7]);
-export const SEA_ROUTE_SPANS = 3;
-
-export function isSeaRoute(config: ExerciseConfig): boolean {
-  return (
-    config.practice &&
-    config.challenge === 'tide' &&
-    config.format === 'rehearsal' &&
-    config.length === SEA_ROUTE_SPANS
-  );
-}
-
 export const challenges = Object.freeze({
   tone: Object.freeze({
     id: 'tone',
@@ -148,11 +137,7 @@ function stageCoverageErrors(config: ExerciseConfig, pool: ExerciseRow[]): strin
   if (config.challenge !== 'tide' || config.target !== 'stage' || config.content !== 'mixed')
     return [];
   const start = config.format === 'rehearsal' ? config.start - 1 : 0;
-  const end = isSeaRoute(config)
-    ? SEA_ROUTE_SPANS - 1
-    : config.format === 'rehearsal' || config.length === 'endless'
-      ? 99
-      : config.length - 1;
+  const end = config.format === 'rehearsal' || config.length === 'endless' ? 99 : config.length - 1;
   const errors = [];
   if (start < 20 && !pool.some((w) => w.syllables.length === 1))
     errors.push('This stage needs single-syllable recordings.');
@@ -193,9 +178,7 @@ export function validatePractice(
     (config.challenge !== 'tone' || config.format !== 'drill' || !config.reviewPrompts.length)
   )
     errors.push('Choose missed Tower questions for review.');
-  if (isSeaRoute(config)) {
-    if (config.start !== 1) errors.push('The sea route starts at the shipyard.');
-  } else if (![10, 20, 50, 'endless'].includes(config.length))
+  if (![10, 20, 50, 'endless'].includes(config.length))
     errors.push('Choose 10, 20, 50, or endless practice.');
   if (!Number.isInteger(config.start) || config.start < 1 || config.start > 100)
     errors.push('Start must be between 1 and 100.');
@@ -388,7 +371,6 @@ export function createRun(
     stages: Array.from({ length: 5 }, () => ({ attempts: 0, correct: 0, mistakes: 0 })),
     get goal() {
       if (reviewPrompts) return reviewPrompts.length - skippedReviews;
-      if (isSeaRoute(config)) return SEA_ROUTE_SPANS;
       return !config.practice || config.format === 'rehearsal' ? 100 - start : config.length;
     },
     get stage() {
@@ -581,8 +563,7 @@ export function createRun(
       if (complete) this.status = config.practice ? 'complete' : 'won';
       let recovered = 0;
       const landing =
-        (complete && isSeaRoute(config)) ||
-        (!(config.practice && config.format === 'drill') && !complete && this.opened % 20 === 0);
+        !(config.practice && config.format === 'drill') && !complete && this.opened % 20 === 0;
       let heartDrop = false;
       if (this.lives !== null && maxLives !== null && !complete) {
         if (landing) recovered = maxLives - this.lives;
