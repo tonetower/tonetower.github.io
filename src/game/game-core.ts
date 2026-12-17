@@ -6,9 +6,6 @@ import type {
   ExerciseRow,
   Run,
   Tone,
-  FailureReason,
-  PracticePrompt,
-  RunResult,
   RunSnapshot,
 } from '../types.ts';
 import { shuffle, buildChoices } from './logic.ts';

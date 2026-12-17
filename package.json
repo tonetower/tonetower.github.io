@@ -15,6 +15,7 @@
     "mandarin:tones": "node --import tsx tools/content/tone-examples.ts",
     "balance:hearts": "node --import tsx tools/balance/heart-report.ts",
     "catalog": "node --import tsx tools/catalog/build.ts",
+    "clean": "node --import tsx tools/publishing/clean.ts",
     "prestart": "npm run catalog",
     "start": "node --import tsx tools/server/serve.ts",
     "build": "node --import tsx tools/publishing/build.ts",

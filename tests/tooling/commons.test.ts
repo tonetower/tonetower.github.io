@@ -47,7 +47,7 @@ test('host pacing survives a restart, preserves metadata and isolates media cool
   const f = await fixture(t);
   await writeFile(f.file, JSON.stringify({ metadata: { saved: true }, retryAfter: 0 }));
   let requests = 0;
-  const fetch = async (url: string | URL, options: RequestInit) => {
+  const fetch = async (_url: string | URL, options: RequestInit) => {
     assert.equal(new Headers(options.headers).get('User-Agent'), COMMONS_USER_AGENT);
     assert.ok(COMMONS_USER_AGENT.includes('(https://github.com/tonetower/tonetower.github.io)'));
     return ++requests === 1 ? limited(429, '600') : ok();

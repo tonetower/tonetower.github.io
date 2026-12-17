@@ -12,13 +12,7 @@ export function pixelBrush(ctx: CanvasRenderingContext2D) {
   };
 }
 
-export function drawGlow(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  P: Palette,
-  size = 1,
-) {
+export function drawGlow(ctx: CanvasRenderingContext2D, x: number, y: number, size = 1) {
   const r = pixelBrush(ctx);
   // Stepped octagons avoid square light patches while retaining the pixel grid.
   for (const [dy, inset, height] of [
@@ -76,7 +70,7 @@ export function drawSky(
   }
   const mx = 408 - Math.round((camera * 0.012) % 120),
     my = 35;
-  drawGlow(ctx, mx, my, P, 2);
+  drawGlow(ctx, mx, my, 2);
   for (let y = -13; y <= 13; y++) {
     for (let x = -13; x <= 13; x++) {
       if (x * x + y * y <= 169 && (x - 5) * (x - 5) + (y + 4) * (y + 4) > 144)

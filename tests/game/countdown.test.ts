@@ -1,7 +1,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { fakeTime } from '../helpers/fake-time.ts';
-import { createCountdown } from '../../src/game/game-controller.ts';
+import { createCountdown } from '../../src/game/countdown.ts';
 test('countdown freezes the exact remaining time and expires once', () => {
   const time = fakeTime();
   let expired = 0;

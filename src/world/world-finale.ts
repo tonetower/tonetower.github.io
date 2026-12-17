@@ -28,7 +28,7 @@ export function drawFinale(ctx: CanvasRenderingContext2D, s: WorldFrame, P: Pale
   const roof = (x: number, y: number, w: number) => drawRoof(ctx, x, y, w, P);
   const lantern = (x: number, y: number, small = false) => {
     const a = small ? 2 : 3;
-    if (!small) drawGlow(ctx, x, y, P);
+    if (!small) drawGlow(ctx, x, y);
     r(x - a, y - a, 2 * a + 1, 2 * a + 3, P.gold);
     r(x - 1, y - a + 1, 2, 2 * a, P.cream);
     r(x, y + a + 3, 1, 3, P.red);

@@ -301,7 +301,6 @@ test('Mandarin practice renders five doors and accepts neutral-tone keyboard ans
   await expect(page.locator('.tone-door').first()).toBeEnabled();
   const clip = await page.evaluate(() => window.__audioPlays.at(-1) ?? '');
   const recording = catalog.recordings.find((r) => new URL(clip).pathname.endsWith('/' + r.audio));
-  const target = await page.locator('.is-target .prompt-character').innerText();
   // Single reference words and the first mother syllable share text; use the highlighted index.
   const index = await page
     .locator('.prompt-syllable')

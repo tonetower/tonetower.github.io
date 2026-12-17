@@ -163,7 +163,7 @@ export function drawTowerHearts(
     const cy =
       dropSource.y + (y + scale * 2 - dropSource.y) * progress - 18 * Math.sin(Math.PI * progress);
     const size = Math.round(4 + (scale - 4) * progress);
-    drawGlow(ctx, cx, cy, P, 1.25);
+    drawGlow(ctx, cx, cy, 1.25);
     drawHeart(cx - (size * 5) / 2, cy - size * 2, P.red, false, size);
   }
   if (drop && (s.reduced || !dropSource || elapsed >= heartPickup)) {
@@ -294,7 +294,7 @@ export function drawRestLanding(
   r(350, 196, 55, 9, P.water);
   r(358, 191, 39, 5, P.glass);
   r(373, 168, 8, 25, P.wood);
-  drawGlow(ctx, 377, 164, P, 2);
+  drawGlow(ctx, 377, 164, 2);
   r(368, 157, 18, 12, P.gold);
   r(372, 160, 10, 6, P.cream);
   if (!s.reduced)
