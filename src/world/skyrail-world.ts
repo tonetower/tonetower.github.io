@@ -1,5 +1,6 @@
 import type { WorldFrame, Palette } from '../types.ts';
 import {
+  pixelBrush,
   drawCloud,
   drawGlow,
   drawSky,
@@ -48,15 +49,7 @@ export function drawSkyrail(ctx: CanvasRenderingContext2D, s: WorldFrame, base: 
     },
     cam = j.camera,
     level = clamp(Math.floor((s.progress || 0) / 20), 0, 4);
-  const r = (x: number, y: number, w: number, h: number, c: string) => {
-    ctx.fillStyle = c;
-    ctx.fillRect(
-      Math.round(x),
-      Math.round(y),
-      Math.max(0, Math.round(w)),
-      Math.max(0, Math.round(h)),
-    );
-  };
+  const r = pixelBrush(ctx);
   const circle = (x: number, y: number, rad: number, c: string) => {
     for (let yy = -rad; yy <= rad; yy++)
       for (let xx = -rad; xx <= rad; xx++)
