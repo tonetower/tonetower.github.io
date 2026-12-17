@@ -2,6 +2,8 @@ import { defineConfig } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
 const browserTests = [
   'game-controller',
+  'controller-*',
+  'heart-animation',
   'map-navigation',
   'pixel-art',
   'tower-details',

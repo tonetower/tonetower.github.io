@@ -1,4 +1,4 @@
-import type { LanguageProfile, ExerciseConfig, ExerciseRow, Recording } from './types.ts';
+import type { LanguageProfile } from './types.ts';
 import { languages } from './languages/profiles.ts';
 export const site = {
   siteUrl: 'https://tonetower.github.io/',

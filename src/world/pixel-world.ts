@@ -1,4 +1,4 @@
-import type { WorldFrame, Palette } from '../types.ts';
+import type { WorldFrame } from '../types.ts';
 import {
   drawCloud,
   drawGlow,
@@ -117,7 +117,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, s: WorldFrame) {
   };
   const cloud = (x: number, y: number, w: number) => drawCloud(ctx, x, y, w, P);
   const lantern = (x: number, y: number, on = true) => {
-    if (on) drawGlow(ctx, x + 1, y + 14, P, 1.5);
+    if (on) drawGlow(ctx, x + 1, y + 14, 1.5);
     r(x, y, 2, 8, P.deep);
     r(x - 3, y + 8, 8, 2, P.dark);
     r(x - 2, y + 10, 6, 8, on ? P.gold : P.shade);
@@ -202,16 +202,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, s: WorldFrame) {
     r(x + w / 2 - 8, y + h - 13, 16, 15, P.deep);
     r(x + w / 2 - 5, y + h - 10, 10, 12, P.gold);
   }
-  function house(x: number, y: number, w: number, h: number) {
-    block(x, y + 12, w, h - 12, P.brick);
-    roof(x - 5, y, w + 10);
-    r(x + w / 2 - 7, y + h - 24, 14, 24, P.deep);
-    r(x + w / 2 - 5, y + h - 22, 10, 21, P.wood);
-    r(x + w / 2 + 2, y + h - 12, 2, 2, P.gold);
-    window(x + 7, y + 19, true);
-    window(x + w - 14, y + 19, true);
-  }
-  function station(x: number, y: number, scale = 1) {
+  function station(x: number, y: number) {
     block(x, y + 15, 94, 49, P.stone);
     roof(x - 8, y, 110);
     r(x + 29, y + 31, 32, 33, P.deep);
@@ -520,7 +511,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, s: WorldFrame) {
       roof(x - 5, y - 17, w + 10);
       r(x + 5, y + 3, w - 10, h - 7, success ? '#315e46' : bad ? '#492e38' : P.dark);
       if (success) {
-        drawGlow(ctx, x + w / 2, y + h * 0.7, P, 2);
+        drawGlow(ctx, x + w / 2, y + h * 0.7, 2);
         r(x + 9, y + 7, w - 18, h - 15, '#264f48');
         r(x + 14, y + 11, w - 28, h - 23, '#36695a');
         r(x + 20, y + 16, w - 40, h - 31, '#568b6b');

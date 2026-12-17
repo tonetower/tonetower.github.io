@@ -72,7 +72,7 @@ export function drawSkyrail(ctx: CanvasRenderingContext2D, s: WorldFrame, base: 
   const cloud = (x: number, y: number, w: number) => drawCloud(ctx, x, y, w, P);
   const tree = (x: number, y: number, grand = false) => drawTree(ctx, x, y, P, grand);
   const lamp = (x: number, y: number, lit = true) => {
-    if (lit) drawGlow(ctx, x + 1, y + 9, P, 1.5);
+    if (lit) drawGlow(ctx, x + 1, y + 9, 1.5);
     r(x, y, 2, 18, P.deep);
     r(x - 3, y + 3, 8, 2, P.gold);
     r(x - 2, y + 5, 6, 8, lit ? P.gold : P.shade);
@@ -413,7 +413,7 @@ export function drawSkyrail(ctx: CanvasRenderingContext2D, s: WorldFrame, base: 
   r(carX + half - 4, carY - 19, 5, 9, P.deep);
   r(carX + half - 3, carY - 18, 4, 6, P.gold);
   r(carX + half - 2, carY - 17, 3, 3, P.cream);
-  drawGlow(ctx, carX + half, carY - 15, P, 1.5);
+  drawGlow(ctx, carX + half, carY - 15, 1.5);
   for (let k = 0; k < 3; k++) {
     const age = s.reduced ? k * 8 : (t * 12 + k * 10) % 36;
     const puff = 3 + Math.floor(age / 9);

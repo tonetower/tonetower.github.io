@@ -1,6 +1,6 @@
 import { filterCredits, creditsPage, orderCredits } from './credits.ts';
 import { recordingIssueUrl } from './recording-report.ts';
-import { query, required, escape } from './dom.ts';
+import { required, escape } from './dom.ts';
 import type { LanguageProfile, ExerciseRow } from '../types.ts';
 interface Options {
   dialogBody: HTMLElement;

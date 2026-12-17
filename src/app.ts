@@ -1,13 +1,10 @@
+import { bindGameSetup } from './ui/game-setup.ts';
+import { homeMarkup, practiceResultsMarkup } from './ui/home-markup.ts';
+import { bindToneAudio } from './ui/guide-audio.ts';
+import { bindKeyboardViewport } from './ui/keyboard-viewport.ts';
 import { createRunRecovery } from './ui/run-recovery.ts';
 import { query, queryAll, required, escape, errorMessage } from './ui/dom.ts';
-import type {
-  LanguageProfile,
-  ExerciseRow,
-  Challenge,
-  RunInput,
-  Run,
-  RunCheckpoint,
-} from './types.ts';
+import type { Challenge, RunInput, Run, RunCheckpoint } from './types.ts';
 import { createAnalytics, gameAnalytics } from './analytics.ts';
 import { siteRoot, siteURL, localizeAssets } from './site-root.ts';
 import { languages } from './languages/profiles.ts';
@@ -18,13 +15,7 @@ import { createCreditsDialog } from './ui/credits-dialog.ts';
 import { createLibrary } from './content/library.ts';
 import { rowsFromValidatedCatalog, referenceRows, validateCatalog } from './content/catalog.ts';
 import { Player } from './audio/audio.ts';
-import {
-  challenges,
-  defaultPractice,
-  practiceForRun,
-  RAIL_DIFFICULTIES,
-  TONE_VARIANTS,
-} from './game/game-core.ts';
+import { challenges, practiceForRun } from './game/game-core.ts';
 import {
   loadProgress,
   saveProgress,
@@ -34,7 +25,6 @@ import {
   completeSavedRun,
 } from './persistence/progress.ts';
 import { createGameController } from './game/game-controller.ts';
-import { districts } from './world/worlds.ts';
 import { animateWorld } from './world/world-runtime.ts';
 import { destinations } from './world/pixel-world.ts';
 import { soundPageMarkup, aboutPageMarkup } from './ui/info-pages.ts';
@@ -65,23 +55,6 @@ const guideCatalog = guideSource
   ? validateCatalog(JSON.parse(guideSource.textContent), profile)
   : null;
 const player = new Player();
-const titleCase = (value: string) => value[0].toUpperCase() + value.slice(1);
-const variantName = (world: Challenge, variant: string) =>
-  world === 'tone' ? titleCase(variant) : variant === 'full' ? 'With tones' : 'Without tones';
-const difficultyName = (d: string) => titleCase(d || 'normal');
-const heartPreview = (count: number) =>
-  '<span class="difficulty-hearts" role="img" aria-label="' +
-  count +
-  ' ' +
-  (count === 1 ? 'life' : 'lives') +
-  '">' +
-  Array.from(
-    { length: count },
-    () =>
-      '<svg viewBox="0 0 20 22" aria-hidden="true"><path d="M1 5L5 1h4l1 3 1-3h4l4 4v7L10 21 1 12Z"/></svg>',
-  ).join('') +
-  '</span>';
-
 let worldAnimation: ReturnType<typeof animateWorld> | null = null,
   mapNavigationCleanup: (() => void) | null = null,
   mapDestination: import('./types.ts').Destination = 'tone',
@@ -190,136 +163,17 @@ function screenError(message: string) {
   }
 }
 
-let selectedWorld = profile.challenges[0];
 function home(world?: Challenge, initialPractice = false) {
   progress = loadProgress(profile);
   let practiceMode = initialPractice;
   const practiceConfigs = practiceConfigsFor(profile, progress);
   if (world === 'tone' || world === 'tide') {
-    selectedWorld = world;
     mapDestination = world === 'tide' ? 'rail' : 'tone';
-  } else world = selectedWorld;
+  }
   resetView('home');
   if (initialPractice) setPageLocation('practice', true);
   const rewards = homeRewards(progress);
-  const hasGameChoice = profile.challenges.length > 1;
-  const subject = profile.id === 'vi' ? profile.label : profile.romanization;
-  const guideLabel = profile.id === 'vi' ? 'Vietnamese tone guide' : 'New to ' + subject + '?';
-  app.innerHTML = /* HTML */ ` <aside class="content-preview" role="status" hidden>
-      <strong>${escape(profile.label)} is taking shape.</strong>
-      <p>
-        We’re gathering enough recordings to open the games. Explore the
-        ${escape(profile.romanization)} guide while the collection grows.
-      </p>
-    </aside>
-    <section class="home-welcome" aria-labelledby="welcome-heading">
-      <h1 id="welcome-heading" tabindex="-1">Practice ${escape(subject)}</h1>
-      <a class="home-guide-card" href="${siteURL(pages.sounds.path).href}" data-page="sounds">
-        <span>
-          <strong>${escape(guideLabel)}</strong>
-          Open the guide
-        </span>
-        <span class="home-guide-arrow" aria-hidden="true">→</span>
-      </a>
-    </section>
-    ${
-      hasGameChoice
-        ? /* HTML */ `<section class="mode-picker" aria-labelledby="mode-heading">
-            <div class="mode-picker-heading">
-              <h2 id="mode-heading">Choose a game</h2>
-              <p><kbd>←</kbd> <kbd>→</kbd> choose · <kbd>Enter</kbd> start</p>
-            </div>
-            <div class="mode-cards">
-              <button
-                type="button"
-                class="mode-card"
-                data-mode-card
-                data-destination="tone"
-                aria-describedby="tone-mode-description"
-              >
-                <strong>Tone Tower</strong
-                ><span id="tone-mode-description"
-                  >Identify the correct tones to climb the tower.</span
-                >
-              </button>
-              <button
-                type="button"
-                class="mode-card"
-                data-mode-card
-                data-destination="rail"
-                aria-describedby="rail-mode-description"
-              >
-                <strong>Skyrail</strong
-                ><span id="rail-mode-description"
-                  >Type the correct ${profile.romanization} spelling before the time runs out.</span
-                >
-              </button>
-            </div>
-          </section>`
-        : ''
-    }
-    <section class="play-frame home-world" aria-label="Choose an adventure">
-      <div class="home-map-layout">
-        <div class="stage">
-          <canvas
-            class="map-canvas"
-            width="480"
-            height="400"
-            aria-label="${hasGameChoice ? 'Tone Tower and Skyrail above the clouds' : 'Tone Tower above the clouds'}"
-          ></canvas>
-          <div class="home-reward-interactions" aria-label="Friends at home">
-            ${(
-              [
-                ['tone', 'easy', 'Visit the tower butterflies'],
-                ['tone', 'normal', 'Pet the rooftop cat'],
-                ['tone', 'extreme', 'Wake the spire dragon'],
-                ['tide', 'easy', 'Visit the station butterflies'],
-                ['tide', 'normal', 'Pet the station cat'],
-                ['tide', 'hard', 'Talk to the moon heron'],
-                ['tide', 'extreme', 'Wake the golden dragon'],
-              ] as const
-            )
-              .filter(
-                ([world, difficulty]) =>
-                  profile.challenges.includes(world) && rewards[world][difficulty],
-              )
-              .map(
-                ([world, difficulty, label]) =>
-                  `<button type="button" class="home-friend home-friend--${world}-${difficulty}" data-home-friend="${world}-${difficulty}" aria-label="${label}" title="${label}"></button>`,
-              )
-              .join('')}
-          </div>
-          <p id="home-reward-status" class="home-reward-status" role="status"></p>
-        </div>
-        <div class="dock">
-          <div>
-            <section id="saved-run" aria-labelledby="saved-run-title" hidden>
-              <h2 id="saved-run-title">Unfinished run</h2>
-              <p id="saved-run-details" class="small"></p>
-              <div class="game-actions">
-                <button id="resume-run" class="primary" type="button">Resume run</button>
-                <button id="discard-run" class="quiet" type="button">Discard run</button>
-              </div>
-            </section>
-            <p id="saved-run-status" class="small" role="status" hidden></p>
-            <h2 id="destination-title"></h2>
-            <div class="setup-tabs" role="group" aria-label="Game or practice">
-              <button type="button" id="setup-game" aria-pressed="true">Play game</button>
-              <button type="button" id="setup-practice" aria-pressed="false">Practice</button>
-            </div>
-            <div class="map-entry">
-              <div id="setup-error" class="error" role="alert" tabindex="-1"></div>
-              <button id="start-adventure" class="primary" type="button">
-                <span id="start-adventure-label">Enter Tone Tower</span>
-                <span aria-hidden="true">→</span>
-              </button>
-              <div id="setup-status" class="small" role="status"></div>
-            </div>
-            <div id="map-variants" class="title-variants"></div>
-          </div>
-        </div>
-      </div>
-    </section>`;
+  app.innerHTML = homeMarkup(profile, rewards, siteURL(pages.sounds.path).href);
   const rewardStatus = required(app, '#home-reward-status');
   rewardStatus.textContent = homecoming
     .map((message) => message.replace(' Something new is waiting at home…', ' Welcome home.'))
@@ -371,75 +225,16 @@ function home(world?: Challenge, initialPractice = false) {
   });
   function select(value: string) {
     if (value !== 'tone' && value !== 'rail') return;
-    if (value !== 'rail' && value !== 'tone') return;
     if (!profile.challenges.includes(value === 'rail' ? 'tide' : 'tone')) return;
     mapDestination = value;
     const rail = value === 'rail',
       challenge = rail ? 'tide' : 'tone',
-      key = rail ? 'tideVariant' : 'toneVariant',
-      variant = progress.settings[key];
+      key = rail ? 'tideVariant' : 'toneVariant';
     queryAll(app, '[data-destination]').forEach((b) =>
       b.setAttribute('aria-pressed', String(b.dataset.destination === value)),
     );
     required(app, '#destination-title').textContent = challenges[challenge].title;
     const variants = required(app, '#map-variants');
-    const selectedDifficulty = rail ? progress.settings.tideDifficulty : variant;
-    variants.innerHTML = /* HTML */ `<div
-        class="difficulty-options"
-        role="group"
-        aria-label="${rail ? 'Skyrail difficulty' : 'Tower difficulty'}"
-      >
-        ${Object.entries(rail ? RAIL_DIFFICULTIES : TONE_VARIANTS)
-          .map(
-            ([difficulty, lives]) =>
-              `<button type="button" ${rail ? 'data-difficulty' : 'data-variant'}="${difficulty}" aria-pressed="${difficulty === selectedDifficulty}">${difficultyName(difficulty)}${heartPreview(lives)}</button>`,
-          )
-          .join('')}
-      </div>
-      ${
-        rail
-          ? /* HTML */ `<div class="answer-variants" role="group" aria-label="Answer style">
-                ${challenges.tide.variants
-                  .map(
-                    (v) =>
-                      `<button type="button" data-variant="${v}" aria-pressed="${v === variant}">${variantName('tide', v)}</button>`,
-                  )
-                  .join('')}
-              </div>
-              <div class="skyrail-example">
-                <span lang="${escape(textLanguage(profile, progress.settings.script))}"
-                  >${escape(profile.example.text)}</span
-                ><span>
-                  →
-                  ${
-                    variant === 'full'
-                      ? profile.format(profile.example.parts.join(' '))
-                      : profile.example.parts.map((part) => profile.withoutTones(part)).join(' ')
-                  }
-                </span>
-              </div>`
-          : ''
-      }`;
-    queryAll(variants, '[data-variant]').forEach(
-      (b) =>
-        (b.onclick = () => {
-          progress.settings[key] = b.dataset.variant ?? 'normal';
-          persist();
-          select(value);
-          query(app, '[data-variant="' + b.dataset.variant + '"]')!.focus({ preventScroll: true });
-        }),
-    );
-    queryAll(variants, '[data-difficulty]').forEach(
-      (b) =>
-        (b.onclick = () => {
-          progress.settings.tideDifficulty = b.dataset.difficulty ?? 'normal';
-          persist();
-          select(value);
-          query(app, '[data-difficulty="' + b.dataset.difficulty + '"]')!.focus({
-            preventScroll: true,
-          });
-        }),
-    );
     const config = practiceConfigs[challenge];
     setPageLocation(practiceMode ? 'practice' : 'home');
     required(app, '#setup-game').setAttribute('aria-pressed', String(!practiceMode));
@@ -457,6 +252,11 @@ function home(world?: Challenge, initialPractice = false) {
     if (practiceMode) {
       bindPracticeSetup(variants, config, profile, progress.settings.script, () => {
         progress.settings.practice[challenge] = { ...config };
+        persist();
+        select(value);
+      });
+    } else {
+      bindGameSetup(variants, challenge, profile, progress.settings, () => {
         persist();
         select(value);
       });
@@ -510,12 +310,11 @@ function home(world?: Challenge, initialPractice = false) {
       if (current() && !libraryUnavailable() && !dialog.open) launch();
     };
     enter.onclick = start;
-    selectedWorld = challenge;
     // Walking is decorative: settings and Start are ready as soon as a mode is selected.
     worldAnimation?.update({
       destination: value,
       onTravel: (moving: boolean) => {
-        if (!moving) mapActor = { ...destinations[value === 'rail' ? 'rail' : 'tone'] };
+        if (!moving) mapActor = { ...destinations[value] };
       },
     });
   }
@@ -656,18 +455,7 @@ function finish(run: Run) {
 function showResults(run: Run) {
   resetView('results');
   app.dataset.world = run.world;
-  app.innerHTML = /* HTML */ `<section class="results-view">
-    <h1 tabindex="-1">Practice complete</h1>
-    <div class="result-metrics">
-      <div><strong>${run.cleared}</strong><span>Correct answers</span></div>
-      <div><strong>${run.mistakes}</strong><span>Missed answers</span></div>
-    </div>
-    ${recoveryWarning() ? `<p class="small" role="status">${escape(recoveryWarning())}</p>` : ''}
-    <div class="results-actions">
-      <button id="retry" class="primary" type="button">Practice again</button>
-      <button id="result-home" class="text-button" type="button">Back to Home</button>
-    </div>
-  </section>`;
+  app.innerHTML = practiceResultsMarkup(run, recoveryWarning());
   required(app, '#retry').onclick = () => begin(run.config);
   required(app, '#result-home').onclick = () => home(run.world);
   focusTitle();
@@ -683,58 +471,6 @@ function openDialog(html: string, opener = document.activeElement) {
   if (!dialog.open) dialog.showModal();
   query(dialogBody, 'h2')?.setAttribute('tabindex', '-1');
   query(dialogBody, 'h2')?.focus();
-}
-function bindToneAudio(
-  container: HTMLElement,
-  recordings: ExerciseRow[],
-  references: ExerciseRow[],
-) {
-  let request = 0;
-  queryAll(container, '[data-guide-tone],[data-guide-word]').forEach(
-    (button) =>
-      (button.onclick = async () => {
-        const current = ++request;
-        const anchor = button.dataset.guideWord
-          ? recordings.find((word) => word.id === button.dataset.guideWord)
-          : references.find((word) => String(word.tone) === button.dataset.guideTone);
-        const status =
-          button.closest('.guide-example-block')?.querySelector('[role="status"]') ||
-          required(container, '#guide-status');
-        if (!anchor) {
-          if (status) status.textContent = 'This recording is unavailable.';
-          return;
-        }
-        queryAll(container, '[data-guide-tone],[data-guide-word]').forEach((other) =>
-          other.removeAttribute('data-playing'),
-        );
-        queryAll(container, '.guide-example-status').forEach((other) => {
-          other.textContent = '';
-        });
-        const toneStatus = query(container, '#guide-status');
-        if (toneStatus && toneStatus !== status)
-          toneStatus.textContent =
-            'Choose a tone to listen. Replay and compare as often as you like.';
-        button.dataset.playing = 'true';
-        if (status)
-          status.textContent = 'Playing ' + profile.format(anchor.transcription ?? '') + '…';
-        try {
-          await player.play(anchor.audio);
-          if (current === request && status?.isConnected)
-            status.textContent = button.dataset.guideWord
-              ? profile.format(anchor.transcription ?? '') + ' · ' + anchor.text
-              : profile.format(anchor.transcription ?? '') +
-                ' · ' +
-                (profile.toneDefinitions.find((t) => t.value === anchor.tone)?.description ?? '');
-        } catch {
-          if (current === request && status?.isConnected) {
-            analytics.track('audio_error', { language: profile.id, category: 'guide-playback' });
-            status.textContent = 'The recording could not play. Select it to try again.';
-          }
-        } finally {
-          if (current === request) button.removeAttribute('data-playing');
-        }
-      }),
-  );
 }
 function runHistoryId() {
   const state: unknown = history.state;
@@ -821,7 +557,9 @@ function showInfo(page: string) {
       profile,
       progress.settings.script,
     );
-    bindToneAudio(app, recordings, references);
+    bindToneAudio(app, profile, player, recordings, references, () =>
+      analytics.track('audio_error', { language: profile.id, category: 'guide-playback' }),
+    );
   } else {
     app.innerHTML = aboutPageMarkup(profile);
     analytics.bindPlayerLink(app);
@@ -950,28 +688,4 @@ const reloadId = initialPage === 'home' ? runHistoryId() : null;
 if (reloadId) void restoreReload(reloadId);
 else navigate(initialPage, { replace: true, focus: false });
 
-function updateKeyboardViewport() {
-  const viewport = window.visualViewport;
-  if (!viewport) return;
-  const input = query(app, '#transcription-answer');
-  const keyboardOpen =
-    screen === 'game' &&
-    app.dataset.world === 'tide' &&
-    viewport.width <= 700 &&
-    (Math.max(window.innerHeight, document.documentElement.clientHeight) - viewport.height > 110 ||
-      viewport.height < 540);
-  document.body.classList.toggle('keyboard-open', keyboardOpen);
-  document.documentElement.style.setProperty('--visual-height', viewport.height + 'px');
-
-  const scene = keyboardOpen && query(app, '.scene-frame');
-  if (!scene || !input || input !== document.activeElement) return;
-  const top = viewport.offsetTop + 8;
-  const bottom = viewport.offsetTop + viewport.height - 8;
-  const sceneTop = scene.getBoundingClientRect().top;
-  const inputBottom = input.getBoundingClientRect().bottom;
-  const scroll = Math.min(sceneTop - top, Math.max(0, inputBottom - bottom));
-  if (scroll) window.scrollBy({ top: scroll, behavior: 'instant' });
-}
-window.visualViewport?.addEventListener('resize', updateKeyboardViewport);
-document.addEventListener('focusin', updateKeyboardViewport);
-document.addEventListener('focusout', () => setTimeout(updateKeyboardViewport, 0));
+bindKeyboardViewport(app);

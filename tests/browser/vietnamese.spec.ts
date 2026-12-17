@@ -192,7 +192,7 @@ test('six doors show tone marks and names, and every cover leaves once a door is
   }
 
   // A whole word is asked.
-  const { text, gloss, parts, index, tone } = await current(page);
+  const { text, gloss, parts, tone } = await current(page);
   expect(parts.length).toBeGreaterThan(1);
   expect((await shown(page)).normalize('NFD')).toBe(toneless(text));
   await expect(page.locator('.tone-cover')).toHaveCount(parts.length);
