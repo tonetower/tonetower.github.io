@@ -1,13 +1,8 @@
-import { toneLabel } from '../ui/tone-presentation.ts';
-import {
-  createGameMarkup,
-  doorArrowKeys,
-  endingWord,
-  pauseButtonMarkup,
-  runConclusionMarkup,
-} from './game-markup.ts';
+import { renderGameView, setGameOutcome } from './game-view.ts';
+import { recordingIssueUrl } from '../ui/recording-report.ts';
+import { createGameMarkup, doorArrowKeys, endingWord, interruptionMarkup } from './game-markup.ts';
 import { textLanguage } from '../languages/text-language.ts';
-import { query, queryAll, required, escape, errorMessage } from '../ui/dom.ts';
+import { query, queryAll } from '../ui/dom.ts';
 import type {
   Run,
   RunInput,
@@ -21,14 +16,11 @@ import type {
   FailureReason,
   RunCheckpoint,
 } from '../types.ts';
-type Timer = number | ReturnType<typeof setTimeout>;
-interface CountdownOptions {
-  now?: () => number;
-  setTimeout?: (callback: () => void, delay: number) => Timer;
-  clearTimeout?: (timer: Timer) => void;
-  onTick?: (left: number, total: number) => void;
-  onExpire?: () => void;
-}
+import { createCountdown, type CountdownOptions, type Timer } from './countdown.ts';
+import { requireProfile } from '../languages/profile.ts';
+import { createRun } from './game-core.ts';
+import { animateWorld } from '../world/world-runtime.ts';
+
 interface ExitConfirmation {
   title: string;
   message: string;
@@ -58,91 +50,6 @@ interface ControllerOptions {
     heartRandom?: () => number;
   };
 }
-import { recordingIssueUrl } from '../ui/recording-report.ts';
-import { requireProfile } from '../languages/profile.ts';
-import { createRun } from './game-core.ts';
-import { worldScene, districts } from '../world/worlds.ts';
-import { animateWorld } from '../world/world-runtime.ts';
-import { RAIL_CARS } from '../world/skyrail-world.ts';
-
-// One authoritative clock drives both the deadline and the approaching rail gap.
-// Playback and rendering never create a second, competing deadline.
-export function createCountdown({
-  now = () => Date.now(),
-  setTimeout: later = globalThis.setTimeout,
-  clearTimeout: cancel = globalThis.clearTimeout,
-  onTick = () => {},
-  onExpire = () => {},
-}: CountdownOptions = {}) {
-  let left = 0,
-    total = 0,
-    deadline = 0,
-    handle: Timer | null = null,
-    running = false,
-    expired = false;
-  const remaining = () => (running ? Math.max(0, deadline - now()) : left);
-  function clearHandle() {
-    if (handle !== null) cancel(handle);
-    handle = null;
-  }
-  function tick() {
-    handle = null;
-    if (!running) return;
-    left = remaining();
-    onTick(left, total);
-    if (left <= 0) {
-      running = false;
-      if (!expired) {
-        expired = true;
-        onExpire();
-      }
-      return;
-    }
-    handle = later(tick, Math.min(50, left));
-  }
-  return {
-    start(ms: number, endsAt = now() + ms) {
-      clearHandle();
-      total = left = Math.max(0, ms);
-      deadline = endsAt;
-      expired = false;
-      running = total > 0;
-      if (running) tick();
-      else onTick(left, total);
-    },
-    pause() {
-      left = remaining();
-      running = false;
-      clearHandle();
-      onTick(left, total);
-    },
-    resume() {
-      if (running || expired || !total) return;
-      deadline = now() + left;
-      running = true;
-      tick();
-    },
-    clear() {
-      clearHandle();
-      running = false;
-      left = total = 0;
-      expired = false;
-    },
-    get remaining() {
-      return remaining();
-    },
-    get total() {
-      return total;
-    },
-    get deadline() {
-      return total ? deadline : null;
-    },
-    get running() {
-      return running;
-    },
-  };
-}
-
 export function createGameController({
   profile,
   app,
@@ -197,7 +104,7 @@ export function createGameController({
   const terminal = () => !run.config.practice && run.status !== 'playing';
   const manualPause = () => !terminal() && (isTide() || run.timeLimit() > 0);
   const answering = () =>
-    active && !paused && phase === 'answering' && audioReady && !audioFailed && !doc?.hidden;
+    active && !paused && phase === 'answering' && audioReady && !audioFailed && !doc.hidden;
   const choosingTone = () =>
     active &&
     !isTide() &&
@@ -248,7 +155,7 @@ export function createGameController({
     attached = true;
     doc.addEventListener('keydown', keydown, true);
     doc.addEventListener('keyup', keyup, true);
-    doc?.addEventListener('visibilitychange', visibility);
+    doc.addEventListener('visibilitychange', visibility);
     app.addEventListener('pointerdown', keepTypingFocus);
   }
   function detach() {
@@ -256,7 +163,7 @@ export function createGameController({
     attached = false;
     doc.removeEventListener('keydown', keydown, true);
     doc.removeEventListener('keyup', keyup, true);
-    doc?.removeEventListener('visibilitychange', visibility);
+    doc.removeEventListener('visibilitychange', visibility);
     app.removeEventListener('pointerdown', keepTypingFocus);
   }
   function visibility() {
@@ -273,7 +180,7 @@ export function createGameController({
     if (
       event.button === 0 &&
       isTide() &&
-      doc?.activeElement === q('#transcription-answer') &&
+      doc.activeElement === q('#transcription-answer') &&
       event.target instanceof Element &&
       event.target.closest('button, a[href]')
     )
@@ -301,143 +208,19 @@ export function createGameController({
               : phase;
   }
   let unveiling = false;
-  const said = (value: unknown) => {
-    const tone = profile.tones.find((tone) => tone === value);
-    return tone === undefined ? String(value) : toneLabel(profile, tone);
-  };
-  const { controlsMarkup, progressMarkup, promptMarkup, toneButtons, typedForm, answerLabel } =
-    createGameMarkup(() => ({
-      run,
-      phase,
-      profile,
-      paused,
-      inputValue,
-      message,
-      answering,
-      choosingTone,
-      script,
-      unveiling,
-    }));
-  function railFeedback() {
-    const review = phase === 'review';
-    const text = audioFailed
-      ? timedPrompt()
-        ? 'Recording unavailable. The clock is still running. Replay to retry.'
-        : 'Recording unavailable. Replay to retry.'
-      : review
-        ? (run.lastFailure === 'timeout' ? 'Time’s up. The answer is ' : 'The answer is ') +
-          run.targets.map((i) => profile.format(run.word.syllables[i].transcription)).join(' ')
-        : '';
-    return (
-      '<div class="game-feedback rail-feedback' +
-      (review && !audioFailed ? ' sr-only' : '') +
-      '" role="status" data-feedback="' +
-      (audioFailed || review ? 'error' : 'neutral') +
-      '"><span id="rail-message">' +
-      escape(text) +
-      '</span>' +
-      (audioFailed && !timedPrompt()
-        ? '<button class="primary rail-continue" id="replace-recording" type="button">Replace word →</button>'
-        : '') +
-      '</div>'
-    );
-  }
-  function recordingReport() {
-    if (phase !== 'review') return '';
-    return /* HTML */ `<a
-      class="recording-report text-button"
-      href="${escape(recordingIssueUrl(run.word, profile, run.config))}"
-      target="_blank"
-      rel="noopener"
-      >Report recording <span aria-hidden="true">↗</span></a
-    >`;
-  }
-  function reviewActions() {
-    const practiceComplete = isTide() && run.config.practice && run.status !== 'playing';
-    if (!practiceComplete && (phase !== 'review' || run.status !== 'playing')) return '';
-    const label = practiceComplete
-      ? 'See results'
-      : run.config.practice
-        ? 'Next recording'
-        : isTide()
-          ? 'Catch the next car'
-          : 'Try the next sound';
-    return /* HTML */ `${recordingReport()}<button class="primary" id="continue-game" type="button">
-        ${label} <kbd>Enter</kbd> →
-      </button>`;
-  }
-  function railInterlude() {
-    if (!isTide() || phase !== 'landing' || terminal()) return '';
-    const whole =
-      run.config.target === 'whole' || (run.config.target === 'stage' && run.opened >= 40);
-    return (
-      '<section class="rail-interlude"><span class="eyebrow">' +
-      escape(districts.tide[run.stage].name) +
-      '</span><h2>Checkpoint reached.</h2><p>' +
-      RAIL_CARS[run.stage] +
-      ' car · ' +
-      (run.timeLimit() ? Math.round(run.timeLimit() / 1000) + 's per word' : 'untimed') +
-      '<br>Next: type ' +
-      (whole ? 'the whole word' : 'the highlighted syllable') +
-      '.' +
-      (run.lives === null ? '' : ' All lives restored.') +
-      '</p>' +
-      towerContinue('Depart when ready') +
-      '</section>'
-    );
-  }
-  const towerTerminal = () => !isTide() && run.status !== 'playing';
-  const towerStop = () => !isTide() && (phase === 'landing' || terminal() || towerTerminal());
-  function towerContinue(label: string) {
-    return (
-      '<button class="primary" id="continue-game" type="button" ' +
-      (!towerReady ? 'disabled' : '') +
-      '>' +
-      label +
-      ' →</button>'
-    );
-  }
-  function towerInterlude() {
-    const available =
-        run.config.practice && run.config.format === 'drill'
-          ? run.config.choices
-          : Math.min(run.config.tones.length, profile.stageChoices[run.stage]),
-      nextChoices = profile.choiceCounts.filter((n) => n <= available).at(-1);
-    return /* HTML */ `<section class="tower-interlude" aria-labelledby="landing-title">
-      <div>
-        <span class="eyebrow">LANDING ${run.opened}</span>
-        <h2 id="landing-title" tabindex="-1">
-          ${run.lives === null ? 'Checkpoint reached.' : 'Lives refilled.'}
-        </h2>
-        <p>
-          ${run.lives === null ? 'Unlimited lives.' : run.lives + ' of ' + run.maxLives + ' lives.'}
-          Next: ${escape(districts.tone[run.stage].name)} · ${nextChoices} doors.
-        </p>
-      </div>
-      ${towerContinue('Continue when ready')}
-    </section>`;
-  }
-  function towerEnding() {
-    if (!towerTerminal() || terminal()) return '';
-    const won = run.status === 'won',
-      practice = run.config.practice && run.status === 'complete';
-    return (
-      '<section class="tower-run-end" aria-labelledby="tower-end-title"><span class="eyebrow">' +
-      (practice ? 'PRACTICE TONES' : won ? '100 FLOORS · THE SUMMIT IS YOURS' : 'RUN ENDED') +
-      '</span><h2 id="tower-end-title">' +
-      (practice ? 'Practice complete.' : won ? 'The whole tower is alight.' : 'Tower run ended.') +
-      '</h2><p>' +
-      (won
-        ? 'Take one last step into the open sky.'
-        : run.cleared + ' ' + (practice ? 'correct answers' : 'floors lit') + '.') +
-      '</p><div class="results-actions">' +
-      recordingReport() +
-      towerContinue(
-        practice ? 'See practice results' : won ? 'Step onto the summit' : 'Finish this climb',
-      ) +
-      '</div></section>'
-    );
-  }
+  const { layout, answerLabel } = createGameMarkup(() => ({
+    run,
+    phase,
+    profile,
+    paused,
+    inputValue,
+    message,
+    answering,
+    choosingTone,
+    script,
+    unveiling,
+  }));
+  const towerStop = () => !isTide() && (phase === 'landing' || run.status !== 'playing');
   function unlockTowerStop() {
     cancelAuto();
     const own = generation,
@@ -451,68 +234,9 @@ export function createGameController({
       auto = null;
       if (active && !paused && own === generation) {
         towerReady = true;
-        render({ focus: terminal() && doc?.activeElement === q('#run-end-title') });
+        render({ focus: terminal() && doc.activeElement === q('#run-end-title') });
       }
     }, delay);
-  }
-  function towerFeedback() {
-    const review = phase === 'review';
-    const text = audioFailed
-      ? 'Recording unavailable. Replay to retry, or replace this word.'
-      : review
-        ? (run.lastFailure === 'timeout'
-            ? 'Time’s up'
-            : towerTerminal()
-              ? 'Not quite'
-              : 'You chose ' + said(run.lastAnswer)) +
-          '. The correct tone is ' +
-          said(run.word.tone) +
-          '.'
-        : '';
-    const action =
-      audioFailed && !timedPrompt()
-        ? '<button class="primary tower-continue" id="replace-recording" type="button">Replace word →</button>'
-        : '';
-    return (
-      '<div class="game-feedback tower-feedback' +
-      (review && !audioFailed ? ' sr-only' : '') +
-      '" role="status" data-feedback="' +
-      (audioFailed || review ? 'error' : 'neutral') +
-      '"><span id="tower-message">' +
-      escape(text) +
-      '</span>' +
-      action +
-      '</div>'
-    );
-  }
-  function pauseMarkup() {
-    if (!paused) return '';
-    return /* HTML */ `<section
-      class="pause-overlay"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="pause-title"
-    >
-      <div class="pause-card">
-        <p class="eyebrow">Paused</p>
-        <h2 id="pause-title">${escape(exitConfirmation?.title ?? 'Run paused.')}</h2>
-        <p>
-          ${escape(exitConfirmation?.message ?? (timedPrompt() ? 'The clock is still running.' : 'Resume when you’re ready.'))}
-        </p>
-        ${exitConfirmation && timedPrompt() ? '<p>The clock is still running.</p>' : ''}
-        <div class="game-actions">
-          <button class="primary" id="resume-game" type="button">
-            Resume <span aria-hidden="true">→</span></button
-          >${run.config.practice && !exitConfirmation ? '<button class="secondary" id="finish-paused-practice" type="button">Finish practice</button>' : ''}<button
-            class="quiet"
-            id="end-run"
-            type="button"
-          >
-            ${escape(exitConfirmation?.action ?? 'End run & return')}
-          </button>
-        </div>
-      </div>
-    </section>`;
   }
   function syncScene() {
     const scene = q('.world-scene')!;
@@ -567,21 +291,6 @@ export function createGameController({
     if (!active) return;
     const previousFocus = doc.activeElement instanceof HTMLElement ? doc.activeElement : null;
     const focusedInGame = previousFocus && app.contains(previousFocus);
-    const previousFrame = q('.scene-frame')!,
-      previousScene = q('.world-scene')!;
-    const sceneKey = run.config.challenge;
-    const keepScene =
-      previousFrame &&
-      previousScene &&
-      previousScene.dataset.sceneKey === sceneKey &&
-      typeof previousFrame.replaceWith === 'function';
-    app.dataset.view = 'game';
-    app.dataset.world = run.config.challenge;
-    app.dataset.practice = String(run.config.practice);
-    app.dataset.outcome = presentation();
-    const showScenePause = manualPause() && phase === 'landing';
-    const inTowerLanding = !isTide() && phase === 'landing';
-    const actions = reviewActions();
     const recovered = outcome?.recovered ?? 0;
     const success =
       outcome?.kind === 'correct' && outcome.heartDrop
@@ -598,90 +307,19 @@ export function createGameController({
           : phase === 'correct' || phase === 'landing'
             ? success
             : '';
-    const recovery = recoveryWarning();
-    const markup = /* HTML */ `<div
-      class="game-layout"
-      tabindex="-1"
-      data-outcome="${presentation()}"
-      data-terminal="${terminal()}"
-      data-landing="${phase === 'landing'}"
-    >
-      ${controlsMarkup(showScenePause)}
-      <div class="scene-question" tabindex="-1">
-        ${
-          inTowerLanding
-            ? towerInterlude()
-            : /* HTML */ ` ${promptMarkup(['review', 'correct', 'landing'].includes(phase), manualPause() && !showScenePause)}
-              ${isTide() ? railFeedback() : towerFeedback()} ${towerEnding()}`
-        }
-      </div>
-      <div class="scene-frame">
-        ${worldScene(run.config.challenge, { position: position(), phase: paused ? 'paused' : phase, content: isTide() ? railInterlude() : toneButtons() + (actions ? `<div class="scene-review-action">${actions}</div>` : ''), count: run.choices.length })}
-      </div>
-      ${isTide() ? /* HTML */ `<div class="typing-slot">${typedForm(actions)}</div>` : ''}
-      <div class="game-panel">
-        ${terminal() ? runConclusionMarkup(run, towerReady, run.status === 'won' ? victoryMessage(run) : '', recordingReport()) : ''}
-        <div class="feedback-zone"></div>
-        <div class="game-actions">
-          ${run.config.practice ? progressMarkup() : ''}
-          ${run.config.practice && run.status === 'playing' ? '<button class="quiet" id="finish-practice" type="button">Finish practice</button>' : ''}
-        </div>
-        <div id="audio-error" class="error" role="alert"></div>
-        <p id="recovery-status" class="small" role="status" ${recovery ? '' : 'hidden'}>
-          ${escape(recovery)}
-        </p>
-        ${!isTide() && !inTowerLanding && !terminal() ? `<p class="small keyboard">${phase === 'listening' || phase === 'answering' ? 'Choose a tone with the keys shown on its door. ' : ''}Replay with <kbd>Space</kbd> or <kbd>R</kbd>.</p>` : ''}
-      </div>
-      <p id="audio-status" class="game-message sr-only" role="status"></p>
-      ${pauseMarkup()}
-    </div>`;
-    // Keep the live input and canvas mounted: mobile keyboards and travel survive a word change.
-    const keepMounted = keepScene && typeof doc?.createElement === 'function';
-    if (keepMounted) {
-      const next = doc.createElement('div');
-      next.innerHTML = markup;
-      for (const selector of ['.game-controls', '.scene-question', '.game-panel'])
-        q(selector)!.replaceWith(required(next, selector));
-      if (isTide()) {
-        const input = q('#transcription-answer')!,
-          fresh = required(next, '#transcription-answer');
-        input.value = inputValue;
-        input.disabled = fresh.disabled;
-        input.removeAttribute('aria-invalid');
-        input.placeholder = fresh.placeholder;
-        q('#check-answer')!.disabled = required(next, '#check-answer').disabled;
-        q('#typed-form > label')!.textContent = required(next, '#typed-form > label').textContent;
-        q('#input-status')!.textContent = required(next, '#input-status').textContent;
-        q('.rail-review-actions')!.innerHTML = required(next, '.rail-review-actions').innerHTML;
-      }
-      previousScene.querySelector<HTMLElement>('.scene-content')!.innerHTML =
-        next.querySelector<HTMLElement>('.scene-content')!.innerHTML;
-      previousScene.querySelector<HTMLElement>('.world-sr-only')!.textContent =
-        next.querySelector<HTMLElement>('.world-sr-only')!.textContent;
-      previousScene.dataset.count = String(run.choices.length);
-      q('.game-layout')!.dataset.landing = String(phase === 'landing');
-      q('.game-layout')!.dataset.terminal = String(terminal());
-      q('.game-layout')!.dataset.outcome = presentation();
-      previousScene.dataset.phase = paused ? 'paused' : phase;
-      q('.pause-overlay')?.remove();
-      const overlay = query(next, '.pause-overlay');
-      if (overlay) q('.game-layout')!.append(overlay);
-    } else app.innerHTML = markup;
-    if (keepScene && !keepMounted) {
-      const nextFrame = q('.scene-frame')!,
-        nextScene = q('.world-scene')!;
-      previousScene.dataset.phase = nextScene.dataset.phase;
-      previousScene.dataset.count = String(run.choices.length);
-      previousScene.querySelector<HTMLElement>('.world-sr-only')!.textContent =
-        nextScene.querySelector<HTMLElement>('.world-sr-only')!.textContent;
-      previousScene.querySelector<HTMLElement>('.scene-content')!.innerHTML =
-        nextScene.querySelector<HTMLElement>('.scene-content')!.innerHTML;
-      nextFrame.replaceWith(previousFrame);
-    }
-    const mounted = q('.world-scene')!;
-    if (mounted) mounted.dataset.sceneKey = sceneKey;
-    const status = required(app, '#audio-status');
-    if (status.textContent !== statusText) status.textContent = statusText;
+    const markup = layout({
+      audioFailed,
+      timedPrompt: timedPrompt(),
+      terminal: terminal(),
+      towerReady,
+      exitConfirmation,
+      manualPause: manualPause(),
+      position: position(),
+      presentation: presentation(),
+      recovery: recoveryWarning(),
+      victoryMessage,
+    });
+    renderGameView(app, markup, run.config.challenge, run.config.practice, statusText);
     bind();
     updateClock(clock.remaining, clock.total);
     syncScene();
@@ -742,8 +380,7 @@ export function createGameController({
       input.addEventListener('input', () => {
         captureInput();
         message = '';
-        app.dataset.outcome = presentation();
-        q('.game-layout')!.dataset.outcome = presentation();
+        setGameOutcome(app, presentation());
         q('#input-status')!.textContent = '';
         q('#transcription-answer')?.removeAttribute('aria-invalid');
         if (!input.composing) submit(true);
@@ -825,7 +462,7 @@ export function createGameController({
     }
   }
   async function playPrompt() {
-    if (!active || paused || doc?.hidden || expirePrompt()) return;
+    if (!active || paused || doc.hidden || expirePrompt()) return;
     const own = ++audioGeneration,
       current = generation,
       first = !audioReady;
@@ -849,8 +486,7 @@ export function createGameController({
         if (clock.deadline !== null) checkpoint();
       }
       if (wasFailed) render({ focus: false });
-      app.dataset.outcome = presentation();
-      q('.game-layout')!.dataset.outcome = presentation();
+      setGameOutcome(app, presentation());
       const error = q('#audio-error')!;
       if (error) error.textContent = '';
       if (status)
@@ -877,7 +513,7 @@ export function createGameController({
     }
   }
   function replay() {
-    if (!active || paused || doc?.hidden || expirePrompt()) return;
+    if (!active || paused || doc.hidden || expirePrompt()) return;
     if (entryVisual) {
       cancelAuto();
       entryVisual = false;
@@ -924,7 +560,7 @@ export function createGameController({
     render();
     player.preload?.([run.word.audio]);
     if (paused) return;
-    if (doc?.hidden) pause();
+    if (doc.hidden) pause();
     else if (entryVisual) playOpening();
     else playPrompt();
   }
@@ -960,8 +596,7 @@ export function createGameController({
       q('#transcription-answer')?.setAttribute('aria-invalid', 'true');
       const status = q('#input-status')!;
       if (status) status.textContent = message;
-      app.dataset.outcome = 'retry';
-      q('.game-layout')!.dataset.outcome = 'retry';
+      setGameOutcome(app, 'retry');
       q('#transcription-answer')?.focus({ preventScroll: true });
       return;
     }
@@ -1059,14 +694,7 @@ export function createGameController({
     cancelAuto();
     stopPlayback();
     phase = 'interrupted';
-    app.innerHTML = /* HTML */ `<section class="game-panel">
-      <p class="eyebrow">Recording unavailable</p>
-      <h1 tabindex="-1">We couldn’t find the next recording.</h1>
-      <p>${escape(errorMessage(error))}</p>
-      <p>Your score has not changed.</p>
-      <button class="primary" id="interrupted-home" type="button">Return home</button
-      >${run.config.practice ? '<button class="secondary" id="interrupted-finish" type="button">Finish practice</button>' : ''}
-    </section>`;
+    app.innerHTML = interruptionMarkup(run, error);
     q('#interrupted-home')?.addEventListener('click', () => {
       dispose();
       onHome();
@@ -1106,7 +734,7 @@ export function createGameController({
     else pause();
   }
   function resume() {
-    if (!active || !paused || doc?.hidden) return;
+    if (!active || !paused || doc.hidden) return;
     expirePrompt();
     const replayRestoredPrompt = reloadPause;
     reloadPause = false;

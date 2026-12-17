@@ -1,11 +1,9 @@
+import { sha256 } from '../lib/checksum.ts';
 import type { SavedDecision, Evidence } from './review-types.ts';
 import { validateRecordedJyutping } from '../../src/languages/jyutping.ts';
 import path from 'node:path';
-import { createHash } from 'node:crypto';
 import { readJSON } from '../lib/json.ts';
 
-export const digest = (bytes: string | Uint8Array) =>
-  createHash('sha256').update(bytes).digest('hex');
 export const reviewPath = (root: string, language: string) =>
   path.join(root, 'data/content', language, 'listening-reviews.json');
 const object = (v: unknown): v is Record<string, unknown> =>
@@ -124,7 +122,7 @@ export function contentFingerprint(
   candidates: readonly { pronunciationId: string }[],
   baseline: unknown,
 ) {
-  return digest(
+  return sha256(
     JSON.stringify({
       candidates: [...candidates].sort((a, b) =>
         a.pronunciationId.localeCompare(b.pronunciationId),

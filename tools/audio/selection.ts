@@ -86,7 +86,7 @@ export function wordnetReadings(xml: string) {
   return { forms, readings };
 }
 
-export const PRIORITY_FORMS = [
+const PRIORITY_FORMS = [
   '你好',
   '多謝',
   '學校',

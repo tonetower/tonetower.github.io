@@ -12,7 +12,7 @@ export interface Syllable {
   dictionaryTone?: Tone;
   toneEligible?: boolean;
 }
-export interface DictionarySource {
+interface DictionarySource {
   name: string;
   url?: string;
   license?: string;
@@ -32,7 +32,7 @@ export interface HskSource {
   license: string;
   licenseUrl: string;
 }
-export interface HskMembership {
+interface HskMembership {
   level: HskLevel;
   sourceRows: number[];
   match: 'form-and-pinyin';
@@ -138,7 +138,7 @@ export interface ToneDefinition {
   path: string;
   markPath?: string;
 }
-export interface TypingHelper {
+interface TypingHelper {
   value: string;
   label: string;
   description: string;

@@ -59,7 +59,7 @@ test('the renderer handles interior, entry, moving rail and falling rail at prog
       if (!(w >= 0 && h >= 0)) throw new Error('Invalid canvas coordinates');
       draws++;
     },
-    fillText(value: string, x: number, y: number) {
+    fillText(_value: string, x: number, y: number) {
       if (![x, y].every(Number.isFinite)) throw new Error('Invalid canvas coordinates');
     },
     save() {},

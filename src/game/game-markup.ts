@@ -1,12 +1,13 @@
+import { gameFeedback, type FeedbackState } from './game-feedback.ts';
 import { toneCoverMarkup } from '../ui/tone-cover.ts';
 import type { Run, LanguageProfile, ControllerPhase } from '../types.ts';
-import { escape } from '../ui/dom.ts';
-import { doorSlots } from '../world/worlds.ts';
+import { escape, errorMessage } from '../ui/dom.ts';
+import { doorSlots, worldScene } from '../world/worlds.ts';
 import { textLanguage } from '../languages/text-language.ts';
 import { toneDefinition, toneLabel, toneSymbolMarkup } from '../ui/tone-presentation.ts';
 import { challenges } from './game-core.ts';
 
-export const pauseButtonMarkup =
+const pauseButtonMarkup =
   '<button class="quiet" id="pause-run" type="button" aria-label="Pause game" aria-keyshortcuts="Escape" title="Pause game"></button>';
 
 export const doorArrowKeys: Partial<Record<number, readonly (readonly string[])[]>> = {
@@ -260,7 +261,68 @@ export function createGameMarkup(state: () => Presentation) {
     </form>`;
   }
 
-  return { controlsMarkup, progressMarkup, promptMarkup, toneButtons, typedForm, answerLabel };
+  function layout(
+    options: FeedbackState & {
+      manualPause: boolean;
+      position: number;
+      presentation: string;
+      recovery: string;
+      victoryMessage: (run: Run) => string;
+    },
+  ) {
+    const snapshot = state();
+    const { run, phase, paused } = snapshot;
+    const { manualPause, position, presentation, recovery, terminal, towerReady, victoryMessage } =
+      options;
+    const {
+      reviewActions,
+      recordingReport,
+      railInterlude,
+      towerInterlude,
+      towerEnding,
+      pauseMarkup,
+      feedback,
+    } = gameFeedback(snapshot, options);
+    const showScenePause = manualPause && phase === 'landing';
+    const inTowerLanding = !isTide() && phase === 'landing';
+    const actions = reviewActions();
+    return /* HTML */ `<div
+      class="game-layout"
+      tabindex="-1"
+      data-outcome="${presentation}"
+      data-terminal="${terminal}"
+      data-landing="${phase === 'landing'}"
+    >
+      ${controlsMarkup(showScenePause)}
+      <div class="scene-question" tabindex="-1">
+        ${
+          inTowerLanding
+            ? towerInterlude()
+            : /* HTML */ ` ${promptMarkup(['review', 'correct', 'landing'].includes(phase), manualPause && !showScenePause)}
+              ${feedback()} ${towerEnding()}`
+        }
+      </div>
+      <div class="scene-frame">
+        ${worldScene(run.config.challenge, { position, phase: paused ? 'paused' : phase, content: isTide() ? railInterlude() : toneButtons() + (actions ? `<div class="scene-review-action">${actions}</div>` : ''), count: run.choices.length })}
+      </div>
+      ${isTide() ? /* HTML */ `<div class="typing-slot">${typedForm(actions)}</div>` : ''}
+      <div class="game-panel">
+        ${terminal ? runConclusionMarkup(run, towerReady, run.status === 'won' ? victoryMessage(run) : '', recordingReport()) : ''}
+        <div class="game-actions">
+          ${run.config.practice ? progressMarkup() : ''}
+          ${run.config.practice && run.status === 'playing' ? '<button class="quiet" id="finish-practice" type="button">Finish practice</button>' : ''}
+        </div>
+        <div id="audio-error" class="error" role="alert"></div>
+        <p id="recovery-status" class="small" role="status" ${recovery ? '' : 'hidden'}>
+          ${escape(recovery)}
+        </p>
+        ${!isTide() && !inTowerLanding && !terminal ? `<p class="small keyboard">${phase === 'listening' || phase === 'answering' ? 'Choose a tone with the keys shown on its door. ' : ''}Replay with <kbd>Space</kbd> or <kbd>R</kbd>.</p>` : ''}
+      </div>
+      <p id="audio-status" class="game-message sr-only" role="status"></p>
+      ${pauseMarkup()}
+    </div>`;
+  }
+  return { layout, answerLabel };
 }
 
 export function endingWord(run: Run) {
@@ -272,7 +334,7 @@ export function endingWord(run: Run) {
     .join(' · ');
 }
 
-export function runConclusionMarkup(run: Run, ready: boolean, reward: string, report: string) {
+function runConclusionMarkup(run: Run, ready: boolean, reward: string, report: string) {
   const won = run.status === 'won';
   const rail = run.world === 'tide';
   const title = won
@@ -321,5 +383,16 @@ export function runConclusionMarkup(run: Run, ready: boolean, reward: string, re
         Back to Home
       </button>
     </div>
+  </section>`;
+}
+
+export function interruptionMarkup(run: Run, error: unknown) {
+  return /* HTML */ `<section class="game-panel">
+    <p class="eyebrow">Recording unavailable</p>
+    <h1 tabindex="-1">We couldn’t find the next recording.</h1>
+    <p>${escape(errorMessage(error))}</p>
+    <p>Your score has not changed.</p>
+    <button class="primary" id="interrupted-home" type="button">Return home</button
+    >${run.config.practice ? '<button class="secondary" id="interrupted-finish" type="button">Finish practice</button>' : ''}
   </section>`;
 }

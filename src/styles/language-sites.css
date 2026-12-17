@@ -1,0 +1,447 @@
+/* Language sites share scenery while keeping an identifiable accent. */
+.language-chooser .site-header {
+  justify-content: center;
+}
+.language-welcome {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: clamp(1.5rem, 6vh, 4rem) 0 1rem;
+}
+.language-welcome h1 {
+  text-align: center;
+}
+.language-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(0.85rem, 2vw, 1.4rem);
+  margin: clamp(1.25rem, 5vh, 2.5rem) 0 0;
+}
+.language-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  align-content: center;
+  gap: 0.65rem 0.85rem;
+  min-height: 10.5rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  color: inherit;
+  text-decoration: none;
+  border: 2px solid #8eb39e;
+  border-radius: 20px;
+  background: #223c3e;
+  box-shadow: 0 10px 0 #10272a;
+}
+.language-card:hover {
+  transform: translateY(-3px);
+}
+.language-card--mandarin {
+  border-color: #be8270;
+  background: #3d3031;
+  box-shadow: 0 10px 0 #28212a;
+}
+.language-script {
+  grid-column: 1 / -1;
+  font-size: clamp(1.65rem, 4vw, 2.8rem);
+  line-height: 1.25;
+}
+.language-card h2 {
+  margin: 0;
+  font-size: clamp(1.15rem, 2.5vw, 1.5rem);
+}
+.language-card > [aria-hidden] {
+  color: var(--cream);
+}
+.site-header .script-setting {
+  display: flex;
+  min-width: 0;
+  gap: 3px;
+  margin: 0;
+  padding: 3px;
+  border: 1px solid #ffffff1c;
+  border-radius: 8px;
+  background: #101f2b40;
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.script-option {
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-height: 34px;
+  min-width: 34px;
+}
+.script-option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.script-option span {
+  display: grid;
+  place-items: center;
+  min-height: 34px;
+  padding-inline: 8px;
+  border-radius: 5px;
+  color: #92a5ae;
+}
+.script-option:hover span {
+  color: var(--cream);
+}
+.script-option input:checked + span {
+  background: #344d59;
+  color: #f3e7ce;
+}
+.script-option input:focus-visible + span {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+}
+.site-header {
+  padding-block: 22px;
+  border-bottom-color: #ffffff1c;
+}
+.language-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 12px 24px;
+}
+.language-header .brand,
+.language-header .script-setting,
+.language-header > nav {
+  grid-row: 1;
+}
+.site-header .brand {
+  gap: 11px;
+  min-height: 44px;
+  font:
+    750 24px/1 DM,
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.045em;
+}
+.site-header .brand svg {
+  width: 38px;
+  height: 42px;
+  padding: 5px 6px;
+  border-radius: 9px;
+  background: #83c5bc12;
+}
+.language-header .brand {
+  grid-column: 2;
+  justify-self: center;
+}
+.language-header .script-setting {
+  grid-column: 1;
+  justify-self: start;
+}
+.language-header > nav {
+  grid-column: 3;
+  justify-self: end;
+}
+.brand-wordmark {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.brand-wordmark .site-language {
+  color: #a6bdb4;
+  font:
+    600 9px/1.2 DM,
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.practice-tone-options .tone-symbol {
+  font: 700 26px/1 monospace;
+}
+.practice-tone-options .tone-symbol.is-mark {
+  font:
+    500 34px/1 Georgia,
+    serif;
+}
+.practice-tone-options .tone-symbol.is-unmarked {
+  font:
+    650 12px/1 DM,
+    system-ui,
+    sans-serif;
+}
+.practice-tone-label {
+  font-size: 10px;
+}
+@media (max-width: 900px) {
+  .language-header {
+    gap: 8px 12px;
+    padding-block: 12px;
+  }
+  .language-header > nav .nav-link {
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 700px) {
+  .language-header:not([data-menu]) > nav {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .language-header[data-menu] {
+    position: relative;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .language-header .site-menu-toggle {
+    grid-row: 1;
+    grid-column: 3;
+    justify-self: end;
+    min-height: 44px;
+    padding: 8px 10px;
+    border: 1px solid #647b7c;
+    border-radius: 7px;
+    box-shadow: none;
+  }
+  .language-header[data-menu] > nav {
+    grid-area: auto;
+    position: absolute;
+    inset: 100% 0 auto auto;
+    z-index: 12;
+    display: grid;
+    padding: 4px;
+    background: var(--ink);
+    border: 1px solid #647b7c;
+    border-radius: 7px;
+    box-shadow: 0 5px 16px #101f2b80;
+  }
+}
+@media (max-width: 560px) {
+  .language-header {
+    column-gap: 8px;
+  }
+  .site-header .brand {
+    gap: 8px;
+    font-size: 21px;
+  }
+  .site-header .brand svg {
+    width: 32px;
+    height: 38px;
+    padding: 5px;
+  }
+  .language-header .script-setting {
+    font-size: 13px;
+  }
+  .language-header .script-option {
+    min-width: 28px;
+  }
+  .language-header .script-option span {
+    padding-inline: 6px;
+  }
+}
+html[data-language='cmn'] .primary {
+  background: #9d513e;
+  color: #fff8ec;
+}
+.content-preview {
+  margin: 1rem 0;
+  padding: 1rem 1.3rem;
+  border: 1px solid #c29c7d;
+  border-radius: 12px;
+  background: #342e2f;
+}
+.content-preview p {
+  margin: 0.35rem 0 0;
+}
+.tone-explanation {
+  max-width: 660px;
+  margin: 0.5rem auto;
+  font-size: 0.8rem;
+}
+.typing-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.35rem;
+}
+.typing-tools button {
+  padding: 0.25rem 0.6rem;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 1rem;
+}
+/* Vietnamese letters are missing from the interface font; keep each word in one typeface. */
+[lang='vi'],
+html[data-language='vi']
+  :is(
+    .tone-name,
+    .prompt-romanization,
+    #tower-message,
+    .practice-tone-options,
+    .ending-word,
+    .credits-table td:first-child
+  ) {
+  font-family: 'Segoe UI', 'Noto Sans', 'Helvetica Neue', Arial, sans-serif;
+}
+.language-card--vietnamese {
+  border-color: #c9a85f;
+  background: #3a3527;
+  box-shadow: 0 10px 0 #262318;
+}
+html[data-language='vi'] .primary {
+  background: #a9792c;
+  color: #fff8ec;
+}
+/* A written tone mark: on a door, in the guide and in practice settings. */
+.tone-mark {
+  display: block;
+  width: 1.35em;
+  height: 1.35em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tone-mark.is-blank {
+  stroke-width: 3;
+  opacity: 0.7;
+}
+.guide-tone .tone-mark,
+.practice-tone-options .tone-mark {
+  width: 34px;
+  height: 34px;
+  stroke-width: 5;
+}
+.guide-tone .tone-mark.is-blank,
+.practice-tone-options .tone-mark.is-blank {
+  stroke-width: 3;
+}
+.guide-tones--marks .guide-tone strong {
+  font-size: 15px;
+}
+.guide-tones--marks .guide-tone mark {
+  background: none;
+  color: var(--cream);
+  font-size: 17px;
+  font-weight: 700;
+}
+@media (max-width: 600px) {
+  .language-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .language-card {
+    min-height: 6.25rem;
+    gap: 0.25rem 0.85rem;
+    padding-block: 0.85rem;
+  }
+}
+
+.pinyin-guide .guide-tones {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.guide-tone .pinyin-tone-name,
+.sound-page .guide-tone .pinyin-tone-name {
+  color: var(--teal);
+  font-weight: 600;
+}
+.pinyin-neutral-cue {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  font-size: 11px;
+  font-style: italic;
+}
+.pinyin-guide .guide-tone strong {
+  font-family: inherit;
+  font-size: 20px;
+}
+.guide-tone mark {
+  padding: 0 2px;
+  background: #405b65;
+  color: var(--cream);
+  border-bottom: 2px solid var(--teal);
+}
+@media (max-width: 700px) {
+  .pinyin-guide .guide-tones {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pinyin-guide .guide-tone:last-child {
+    grid-column: 1 / -1;
+  }
+}
+.guide-tone:disabled {
+  opacity: 1;
+}
+
+.home-friend--tide-hard {
+  width: 14%;
+  height: 17%;
+}
+.home-welcome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin: 22px 0 18px;
+}
+.home-welcome h1,
+.language-welcome h1 {
+  margin: 0;
+  color: var(--cream);
+  font:
+    700 clamp(23px, 4.2vw, 38px)/1.12 DM,
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.home-guide-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 48px;
+  padding: 6px 10px;
+  border: 1px solid #54766e;
+  border-radius: 8px;
+  background: #223c42;
+  color: var(--teal);
+  font-size: 13px;
+  line-height: 16px;
+  text-decoration: none;
+}
+.home-guide-card:hover {
+  background: #2b494e;
+  border-color: var(--teal);
+}
+.home-guide-card strong {
+  display: block;
+  color: var(--cream);
+  font-size: 14px;
+  line-height: 18px;
+}
+.home-guide-arrow {
+  flex-shrink: 0;
+  color: var(--teal);
+  font-size: 16px;
+  line-height: 1;
+}
+.home-welcome + .mode-picker {
+  margin-top: 0;
+}
+@media (max-width: 600px) {
+  .home-welcome {
+    margin: 15px 0;
+    gap: 9px;
+  }
+  .home-guide-card {
+    width: 100%;
+  }
+}
+
+.language-chooser .site-footer {
+  justify-content: flex-end;
+}

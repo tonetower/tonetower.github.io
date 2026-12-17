@@ -1,3 +1,4 @@
+import { sha256 } from '../lib/checksum.ts';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { readFile } from 'node:fs/promises';
@@ -7,12 +8,11 @@ import { writeCurationJSON } from './curation-json.ts';
 import { withCurationLock } from './curation-lock.ts';
 import { listeningItemsUnlocked } from './listening-workflow.ts';
 import { measurementPath, validateMeasurements } from './audio-coverage.ts';
-import { digest } from './listening-state.ts';
 
 const run = promisify(execFile);
 const db = (amplitude: number) => (amplitude > 0 ? 20 * Math.log10(amplitude) : null);
 
-export function measureWave(bytes: Buffer) {
+function measureWave(bytes: Buffer) {
   if (bytes.toString('ascii', 0, 4) !== 'RIFF' || bytes.toString('ascii', 8, 12) !== 'WAVE')
     throw Error('Expected decoded float WAV.');
   let sampleRate = 0,
@@ -112,7 +112,7 @@ export async function measureRecording(
   item: Pick<import('./review-types.ts').ReviewItem, 'audio' | 'recordingId' | 'recordingSha256'>,
 ) {
   const file = path.join(root, item.audio);
-  if (!item.recordingSha256 || digest(await readFile(file)) !== item.recordingSha256)
+  if (!item.recordingSha256 || sha256(await readFile(file)) !== item.recordingSha256)
     throw Error('Audio changed before measurement: ' + item.recordingId);
   // WAV carries the original channel count/sample rate, avoiding a second decoder process.
   const decoded = await run(
@@ -136,7 +136,7 @@ export async function measureRecording(
     ],
     { windowsHide: true, timeout: 30000, encoding: 'buffer', maxBuffer: 128 * 1024 * 1024 },
   );
-  if (digest(await readFile(file)) !== item.recordingSha256)
+  if (sha256(await readFile(file)) !== item.recordingSha256)
     throw Error('Audio changed during measurement: ' + item.recordingId);
   return {
     recordingSha256: item.recordingSha256,

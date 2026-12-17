@@ -1,21 +1,10 @@
 import type { WorldFrame, Palette } from '../types.ts';
-import { drawGlow, drawSky, drawRoof, drawGarden } from './pixel-art.ts';
+import { pixelBrush, drawGlow, drawSky, drawRoof, drawGarden } from './pixel-art.ts';
 import { HEART_PREVIEW_SECONDS } from './world-motion.ts';
 const districtColors = (P: Palette) => [P.grass, P.water, P.gold, P.leaf, '#b4b2dc'];
 const heart = ['11011', '11111', '01110', '00100'];
 const heartPickup = 1.1;
 const heartArrival = 1.45;
-function pixels(ctx: CanvasRenderingContext2D) {
-  return (x: number, y: number, w: number, h: number, c: string) => {
-    ctx.fillStyle = c;
-    ctx.fillRect(
-      Math.round(x),
-      Math.round(y),
-      Math.max(0, Math.round(w)),
-      Math.max(0, Math.round(h)),
-    );
-  };
-}
 function label(
   ctx: CanvasRenderingContext2D,
   value: string | number,
@@ -32,7 +21,7 @@ function label(
 
 export function drawFloorGauge(ctx: CanvasRenderingContext2D, s: WorldFrame, P: Palette) {
   if (s.practice) return;
-  const r = pixels(ctx),
+  const r = pixelBrush(ctx),
     cleared = Math.max(0, Math.min(100, s.progress || 0)),
     floor = Math.min(100, (s.floor ?? cleared) + 1),
     colors = districtColors(P);
@@ -79,7 +68,7 @@ export function drawTowerHearts(
   }: { x?: number; y?: number; scale?: number; dropSource?: import('../types.ts').Point } = {},
 ) {
   if (s.lives === undefined) return;
-  const r = pixels(ctx),
+  const r = pixelBrush(ctx),
     max = s.maxLives || 4;
   const width = s.lives === null ? 24 : max * (scale * 5 + 3) - 3;
   // An opaque plaque separates the HUD from masonry, banners and moving scenery.
@@ -163,7 +152,7 @@ export function drawTowerHearts(
     const cy =
       dropSource.y + (y + scale * 2 - dropSource.y) * progress - 18 * Math.sin(Math.PI * progress);
     const size = Math.round(4 + (scale - 4) * progress);
-    drawGlow(ctx, cx, cy, P, 1.25);
+    drawGlow(ctx, cx, cy, 1.25);
     drawHeart(cx - (size * 5) / 2, cy - size * 2, P.red, false, size);
   }
   if (drop && (s.reduced || !dropSource || elapsed >= heartPickup)) {
@@ -206,7 +195,7 @@ export function drawDoorCreature(
   }: { x: number; y: number; w: number; h: number; elapsed?: number; reduced?: boolean },
   P: Palette,
 ) {
-  const r = pixels(ctx),
+  const r = pixelBrush(ctx),
     peek = reduced ? 1 : Math.min(1, Math.max(0, (elapsed - 0.2) / 0.35));
   const cx = x + w / 2,
     cy = y + h * 0.66 + (1 - peek) * 8,
@@ -239,7 +228,7 @@ export function drawRestLanding(
   P: Palette,
   sprite: (x: number, y: number, walking: boolean) => void,
 ) {
-  const r = pixels(ctx),
+  const r = pixelBrush(ctx),
     colors = districtColors(P),
     level = Math.min(4, Math.floor((s.progress || 0) / 20));
   drawSky(ctx, { time: s.time, reduced: s.reduced, height: 240 }, P);
@@ -294,7 +283,7 @@ export function drawRestLanding(
   r(350, 196, 55, 9, P.water);
   r(358, 191, 39, 5, P.glass);
   r(373, 168, 8, 25, P.wood);
-  drawGlow(ctx, 377, 164, P, 2);
+  drawGlow(ctx, 377, 164, 2);
   r(368, 157, 18, 12, P.gold);
   r(372, 160, 10, 6, P.cream);
   if (!s.reduced)

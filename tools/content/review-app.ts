@@ -1,6 +1,6 @@
 import type { Decision, Draft, ReviewItem, ReviewPayload } from './review-types.ts';
 // Standalone browser entry for the local listening review.
-function reviewApp(payload: ReviewPayload) {
+export function reviewApp(payload: ReviewPayload) {
   function $(
     s: '#reviewer' | '#search' | '#status-filter' | '#speaker-filter',
   ): HTMLInputElement | HTMLSelectElement;

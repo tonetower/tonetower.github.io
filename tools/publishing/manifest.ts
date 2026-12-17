@@ -1,8 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { createHash } from 'node:crypto';
 export const publicationManifest = '.publication.json';
-export const digest = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 export function safePublicationPath(name: unknown): name is string {
   return (
     typeof name === 'string' &&

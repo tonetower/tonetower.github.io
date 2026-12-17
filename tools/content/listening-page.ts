@@ -3,7 +3,8 @@ import { transformSync } from 'esbuild';
 // Compile the standalone script independently of the Node loader and its private helpers.
 const script = transformSync(readFileSync(new URL('./review-app.ts', import.meta.url), 'utf8'), {
   loader: 'ts',
-  format: 'esm',
+  format: 'iife',
+  globalName: 'listeningReview',
   target: 'es2022',
 }).code;
 export function listeningPage(payload: import('./review-types.ts').ReviewPayload) {
@@ -18,5 +19,5 @@ export function listeningPage(payload: import('./review-types.ts').ReviewPayload
   <nav><label>Status <select id="status-filter"><option value="">All statuses</option>${['unreviewed', 'approved', 'uncertain', 'rejected', 'stale'].map((s) => `<option>${s}</option>`).join('')}</select></label><label>Speaker <select id="speaker-filter"></select></label></nav>
   <nav><button id="previous">Previous</button><span id="count"></span><button id="next">Next</button><button id="export">Export edited reviews</button></nav>
   <p id="draft-status"></p><p id="message" role="status" aria-live="polite"></p><main id="items"></main>
-  <script>${script}\nreviewApp(${data});</script></html>`;
+  <script>${script}\nlisteningReview.reviewApp(${data});</script></html>`;
 }

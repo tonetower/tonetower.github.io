@@ -3,7 +3,6 @@ import { parseArgs } from 'node:util';
 import {
   correctMandarin,
   refreshMandarinDictionary,
-  prepareMandarin,
   importReviews,
   buildMandarinCatalog,
   exportReview,

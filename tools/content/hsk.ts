@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { sha256 } from '../lib/checksum.ts';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { formatPinyin } from '../../src/languages/pinyin.ts';
@@ -71,7 +71,7 @@ export async function loadMandarinHsk(root: string) {
 export function importMandarinHsk(root: string, file: string) {
   return withCurationLock(root, 'cmn', async () => {
     const bytes = await readFile(file);
-    if (createHash('sha256').update(bytes).digest('hex') !== hskSource.snapshotSha256)
+    if (sha256(bytes) !== hskSource.snapshotSha256)
       throw Error('The HSK download does not match the pinned Gushi snapshot.');
     const data: unknown = JSON.parse(bytes.toString('utf8'));
     if (!isRecord(data) || data.kind !== 'words' || !Array.isArray(data.data))

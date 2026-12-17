@@ -1,8 +1,8 @@
+import { sha256 } from '../../tools/lib/checksum.ts';
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { digest } from '../../tools/content/listening-state.ts';
 import { syncRegistry } from '../../tools/catalog/catalog.ts';
 import { importDictionary, prepareMandarin } from '../../tools/content/mandarin.ts';
 
@@ -81,10 +81,10 @@ export async function listeningFixture(t: import('node:test').TestContext, langu
           pageUrl: 'https://commons.wikimedia.org/wiki/File:' + id,
           fileTimestamp: '2026-11-13T00:00:00Z',
         },
-        original: { sha1: 'a'.repeat(40), sha256: digest(bytes), bytes: bytes.length },
+        original: { sha1: 'a'.repeat(40), sha256: sha256(bytes), bytes: bytes.length },
         audio: {
           file: 'audio/cmn/' + id + '.mp3',
-          sha256: digest(bytes),
+          sha256: sha256(bytes),
           bytes: bytes.length,
           processing: 'Fixture',
         },

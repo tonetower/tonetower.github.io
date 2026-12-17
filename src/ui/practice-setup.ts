@@ -5,7 +5,7 @@ import { defaultPractice } from '../game/game-core.ts';
 import { escape, query, queryAll } from './dom.ts';
 import { textLanguage } from '../languages/text-language.ts';
 
-export function practiceSetupMarkup(
+function practiceSetupMarkup(
   config: ExerciseConfig,
   profile: LanguageProfile,
   script = profile.defaultScript,

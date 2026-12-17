@@ -64,7 +64,7 @@ export async function prepareSite(root: string, catalogs: Catalogs) {
     throw error;
   }
 }
-export function siteConfig(root: string, prepared: Prepared): import('vite').InlineConfig {
+function siteConfig(root: string, prepared: Prepared): import('vite').InlineConfig {
   return {
     configFile: false,
     appType: 'mpa',

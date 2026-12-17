@@ -1,5 +1,5 @@
+import { sha256 } from '../lib/checksum.ts';
 import { readFile } from 'node:fs/promises';
-import { createHash } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
 import path from 'node:path';
 import { withAudioLock } from './lock.ts';
@@ -52,7 +52,7 @@ try {
       });
       const text = (filename.endsWith('.gz') ? gunzipSync(bytes) : bytes).toString('utf8');
       options[key] = text;
-      sources.push({ filename, url, sha256: createHash('sha256').update(bytes).digest('hex') });
+      sources.push({ filename, url, sha256: sha256(bytes) });
     }
     const [discovery, previous, content, registry, review] = await Promise.all([
       readJSON(paths.candidates),

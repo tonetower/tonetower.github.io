@@ -1,9 +1,11 @@
+import { clean } from '../../tools/publishing/clean.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, writeFile, readFile, rm, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { publicationFiles, publish } from '../../tools/publishing/build.ts';
+import { publicationFiles } from '../../tools/publishing/manifest.ts';
+import { publish } from '../../tools/publishing/build.ts';
 import { syncWordRegistry } from '../../tools/catalog/catalog.ts';
 import { checkDistribution } from '../../tools/publishing/check.ts';
 
@@ -109,4 +111,11 @@ test('publication follows runtime dependencies, includes credits, and excludes l
   await assert.rejects(() => publish(root), /resolve|ENOENT/);
   await put('src/game/game.ts', "import '../missing.js';");
   await assert.rejects(() => publish(root), /resolve|ENOENT/);
+  await put('.audio-import-cache/example.txt', 'keep');
+  await clean(root);
+  await clean(root);
+  for (const dir of ['catalogs', 'dist'])
+    await assert.rejects(readdir(path.join(root, dir)), { code: 'ENOENT' });
+  assert.equal(await readFile(path.join(root, '.audio-import-cache/example.txt'), 'utf8'), 'keep');
+  assert.equal((await readFile(path.join(root, 'audio/fu1.mp3'))).length, 1200);
 });

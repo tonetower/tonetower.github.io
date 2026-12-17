@@ -1,3 +1,4 @@
+import { sha256 } from '../../tools/lib/checksum.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -13,7 +14,6 @@ import { cantonese, mandarin } from '../../src/languages/profiles.ts';
 import { measurePCM, measureRecording } from '../../tools/content/audio-measurements.ts';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { digest } from '../../tools/content/listening-state.ts';
 import { reviewServer } from '../../tools/content/listening-server.ts';
 import { withCurationLock } from '../../tools/content/curation-lock.ts';
 import { reviewPath } from '../../tools/content/listening-state.ts';
@@ -254,7 +254,7 @@ test('FFmpeg measures actual MP3s without altering them and validates measuremen
     { windowsHide: true },
   );
   const bytes = await readFile(file);
-  const hash = digest(bytes);
+  const hash = sha256(bytes);
   const measured = await measureRecording(f.root, {
     recordingId: 'measurement',
     audio: 'audio/measurement.mp3',
@@ -262,7 +262,7 @@ test('FFmpeg measures actual MP3s without altering them and validates measuremen
   });
   assert.ok(measured.duration > 0.19 && measured.duration < 0.3);
   assert.equal(measured.channels, 1);
-  assert.equal(digest(await readFile(file)), hash);
+  assert.equal(sha256(await readFile(file)), hash);
   validateMeasurements(
     { version: 1, language: 'yue', recordings: { measurement: measured } },
     'yue',

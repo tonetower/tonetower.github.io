@@ -1,3 +1,4 @@
+import { sha256 } from '../lib/checksum.ts';
 import path from 'node:path';
 import type { Catalog, Recording, Pronunciation, Tone } from '../../src/types.ts';
 import type { ReviewItem } from './review-types.ts';
@@ -7,7 +8,7 @@ import { cantoneseReviewCatalog } from '../catalog/catalog.ts';
 import { buildMandarinCatalogUnlocked } from './mandarin.ts';
 import { applyCatalogReviews } from './listening-items.ts';
 import { listeningItemsUnlocked } from './listening-workflow.ts';
-import { digest, loadListeningReviews } from './listening-state.ts';
+import { loadListeningReviews } from './listening-state.ts';
 
 const counts = (values: (string | number | undefined)[]) =>
   values.reduce<Record<string, number>>((result, value) => {
@@ -126,7 +127,7 @@ export function contrastCandidates(catalog: Catalog) {
   };
 }
 
-export function coverageReport(
+function coverageReport(
   catalog: Catalog,
   items: ReviewItem[],
   saved: Awaited<ReturnType<typeof loadListeningReviews>>,
@@ -166,7 +167,7 @@ export function coverageReport(
   return {
     version: 1,
     language: catalog.language,
-    snapshotSha256: digest(
+    snapshotSha256: sha256(
       JSON.stringify(
         items.map((i) => [i.recordingId, i.recordingSha256, i.contentSha256, i.previousRevision]),
       ),

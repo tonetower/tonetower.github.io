@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { sha256 } from '../lib/checksum.ts';
 
 export function creditedSpeaker(
   recording: Pick<import('../../src/types.ts').Recording, 'author' | 'source'>,
@@ -10,8 +10,7 @@ export function creditedSpeaker(
   const name = match[1].trim().normalize('NFC');
   if (!name || /^(?:unknown|anonymous|unidentified)$/i.test(name)) return {};
   return {
-    speakerId:
-      language + '-commons-credit-' + createHash('sha256').update(name).digest('hex').slice(0, 24),
+    speakerId: language + '-commons-credit-' + sha256(name).slice(0, 24),
     speakerEvidence: { name, source: recording.source, basis: 'explicit-speaker-credit' },
   };
 }

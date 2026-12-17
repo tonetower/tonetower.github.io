@@ -36,11 +36,12 @@ src/
   content/          Runtime catalog adapters
   game/             Typed rules, input/playback controller, and game markup
   persistence/      Browser progress and settings
-  styles/           Application and game styles
+  styles/           Ordered CSS imports in style.css and worlds.css
   ui/               Settings, guide, credits, and map controls
   world/            Canvas rendering and animation
 
 tests/
+  browser/          Playwright journeys, layout, navigation and published routes
   game/             Vitest rules/rendering tests and real-browser controller tests
   tooling/          Content, catalog, audio-import, and publishing tests
 
@@ -58,9 +59,9 @@ data/audio/         Imported inventory, stable word IDs, queue, and corrections
 data/content/       Language content, listening decisions, and audio measurements
 ```
 
-Vite bundles browser code from `src/`. Shared contracts live in `src/types.ts`. Run `npm run typecheck` to check the app, tools, tests, and test configuration in strict mode. Runtime JSON is validated separately. Pure rules live in `src/game/game-core.ts`; `game-controller.ts` coordinates input, audio, countdowns, and the game view. Rendering and animation live in `src/world/`. Language profiles live under `src/languages/cantonese/` and `src/languages/mandarin/` and `src/languages/vietnamese/`, with a shared registry in `src/languages/profiles.ts`. The engine depends on the profile contract rather than concrete languages; tone symbols, typing helpers and writing-system metadata come from the selected profile. Progress and settings live in `src/persistence/progress.ts`. Only the current save format is supported; older formats start fresh.
+Vite bundles browser code from `src/`. Shared contracts live in `src/types.ts`. Run `npm run typecheck` to check the app, tools, tests, and test configuration in strict mode. Runtime JSON is validated separately. Pure rules live in `src/game/game-core.ts`. The controller handles input, playback and lifecycle, with timing in `countdown.ts` and presentation in `game-markup.ts` and `game-feedback.ts`. Rendering and animation live in `src/world/`. Language profiles live under `src/languages/cantonese/` and `src/languages/mandarin/` and `src/languages/vietnamese/`, with a shared registry in `src/languages/profiles.ts`. The engine depends on the profile contract rather than concrete languages; tone symbols, typing helpers and writing-system metadata come from the selected profile. Progress and settings live in `src/persistence/progress.ts`. Only the current save format is supported; older formats start fresh.
 
-Versioned recording metadata lives in `data/audio/`: `content.json` is the imported inventory, `words.json` stores stable word identities, and `corrections.json` stores manual corrections. The selected queue and durable rejection reasons are versioned alongside them. API caches, raw discovery results, and CSV exports stay in the ignored `.audio-import-cache/` directory. `catalogs/` and `dist/` are generated and ignored by Git. See [the catalog reference](docs/AUDIO-CATALOG.md) before editing content.
+Versioned recording metadata lives in `data/audio/`: `content.json` is the imported inventory, `words.json` stores stable word identities, and `corrections.json` stores manual corrections. The selected queue and durable rejection reasons are versioned alongside them. API caches, raw discovery results, and CSV exports stay in the ignored `.audio-import-cache/` directory. Run `npm run clean` between builds to remove generated `catalogs/` and `dist/` while keeping the import cache and recordings. See [the catalog reference](docs/AUDIO-CATALOG.md) before editing content.
 
 Read [AGENTS.md](AGENTS.md) for implementation boundaries and required checks. Keep only current source, assets, content and documentation in the repository. Use the operating system's temporary directory for browser profiles, screenshots and one-off scripts, then delete them after review. Remove superseded implementations and assets instead of adding ignore rules or compatibility layers. Deleting tracked files removes them from future commits; it does not shrink existing Git history.
 

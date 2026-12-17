@@ -1,3 +1,4 @@
+import { installGameAudio, expectNoOverflow } from '../helpers/game-browser.ts';
 import { required } from '../helpers/required.ts';
 import { test, expect } from '@playwright/test';
 import { openHeaderMenu } from '../helpers/header-menu.ts';
@@ -69,28 +70,7 @@ const catalog = catalogOf(words);
 test.beforeEach(async ({ page }) => {
   await page.clock.install();
   await page.route('**/catalogs/vi.json', (route) => route.fulfill({ json: catalog }));
-  await page.addInitScript(() => {
-    window.__audioPlays = [];
-    Object.assign(window, {
-      Audio: class {
-        src: string = '';
-        end?: number;
-        onended?: () => void;
-        constructor(src: string) {
-          this.src = src;
-        }
-        load() {}
-        pause() {
-          clearTimeout(this.end);
-        }
-        play() {
-          window.__audioPlays.push(this.src);
-          this.end = window.setTimeout(() => this.onended?.(), 100);
-          return Promise.resolve();
-        }
-      },
-    });
-  });
+  await page.addInitScript(installGameAudio);
 });
 async function loaded(page: import('@playwright/test').Page, url = '/vietnamese/') {
   await page.goto(url);
@@ -106,8 +86,6 @@ async function practice(page: import('@playwright/test').Page, choices?: string)
   await page.clock.runFor(150);
   await expect(page.locator('.tone-door').first()).toBeEnabled();
 }
-const noOverflow = async (page: import('@playwright/test').Page) =>
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 // The word being asked, and the tone of its highlighted syllable.
 async function current(page: import('@playwright/test').Page) {
   const clip = await page.evaluate(() => window.__audioPlays.at(-1) ?? '');
@@ -160,7 +138,7 @@ test('the chooser opens a Vietnamese site with the tower only and synthetic voic
   await expect(page.locator('.about-page .info-card')).toHaveCount(1);
   await expect(page.locator('.about-page')).toContainText('synthetic speech');
   await expect(page.locator('.about-page')).not.toContainText(/Skyrail|human speech/);
-  await noOverflow(page);
+  await expectNoOverflow(page);
 });
 
 test('six doors show tone marks and names, and every cover leaves once a door is chosen', async ({
@@ -192,7 +170,7 @@ test('six doors show tone marks and names, and every cover leaves once a door is
   }
 
   // A whole word is asked.
-  const { text, gloss, parts, index, tone } = await current(page);
+  const { text, gloss, parts, tone } = await current(page);
   expect(parts.length).toBeGreaterThan(1);
   expect((await shown(page)).normalize('NFD')).toBe(toneless(text));
   await expect(page.locator('.tone-cover')).toHaveCount(parts.length);
@@ -231,7 +209,7 @@ test('six doors show tone marks and names, and every cover leaves once a door is
   await page.clock.runFor(1900);
   await expect(page.locator('.tone-cover.is-leaving')).toHaveCount(0);
   await expect(page.locator('.tone-cover')).toHaveCount((await current(page)).parts.length);
-  await noOverflow(page);
+  await expectNoOverflow(page);
 });
 
 test('a wrong door names both tones, and number keys follow the door order', async ({ page }) => {
@@ -250,7 +228,7 @@ test('a wrong door names both tones, and number keys follow the door order', asy
   );
   expect(await shown(page)).toBe(text);
   await expect(page.locator('.tone-door.is-answer')).toHaveAttribute('data-tone', tone);
-  await noOverflow(page);
+  await expectNoOverflow(page);
 });
 
 for (const text of ['trung học chuyên nghiệp', 'nghiêng nghiêng', 'phòng thí nghiệm', 'tỉ mẩn'])
@@ -290,7 +268,7 @@ for (const text of ['trung học chuyên nghiệp', 'nghiêng nghiêng', 'phòng
     }
     await page.locator('.tone-door:enabled').first().click();
     expect(required(await wordPrompt.boundingBox()).height).toBe(word.height);
-    await noOverflow(page);
+    await expectNoOverflow(page);
   });
 
 test('a meaning that quotes Vietnamese shows it without tones until a door is chosen', async ({
@@ -319,7 +297,7 @@ test('a meaning that quotes Vietnamese shows it without tones until a door is ch
   const after = required(await page.locator('.prompt-gloss').boundingBox());
   expect(after.y).toBe(before.y);
   expect(after.height).toBe(before.height);
-  await noOverflow(page);
+  await expectNoOverflow(page);
 });
 
 test('reduced motion shows the answer without the leaving cover', async ({ page }) => {

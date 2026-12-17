@@ -1,0 +1,111 @@
+/* Reserve the scrollbar so expanded tone comparisons cannot resize the room. */
+html {
+  scrollbar-gutter: stable;
+}
+
+/* Learning feedback uses a filled sign and a check, so colour is never the only cue. */
+.world-scene[data-phase='review'] .tone-door:not(.is-answer):not(.is-wrong) {
+  opacity: 0.5;
+}
+.tone-door.is-answer {
+  background: #f4d8a1ed;
+  color: #172b38;
+  box-shadow: inset 0 0 0 2px #fff0cb;
+}
+.tone-door.is-answer .tone-symbol {
+  color: #172b38;
+  text-shadow: none;
+  filter: none;
+}
+.world-scene[data-phase='review'] .door-key {
+  display: none;
+}
+.tone-door.is-wrong {
+  background: #422e3970;
+  box-shadow: inset 0 0 0 3px var(--red);
+}
+.tower-interlude {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding-block: 8px;
+}
+.tower-interlude .eyebrow {
+  color: var(--gold);
+}
+.tower-interlude h2 {
+  font:
+    700 clamp(20px, 4vw, 26px)/1.2 DM,
+    system-ui;
+  margin: 5px 0;
+}
+.tower-interlude p {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--edge);
+  margin: 4px 0;
+}
+.tower-interlude .primary {
+  min-height: 44px;
+}
+
+.tower-run-end {
+  grid-column: 1/-1;
+  margin: 12px 0 3px;
+  padding: 17px 20px;
+  border: 2px solid var(--gold);
+  background: #293f4b;
+  text-align: center;
+}
+.tower-run-end h2 {
+  font-size: 26px;
+  margin: 7px 0;
+}
+.tower-run-end p {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--edge);
+  margin: 7px 0 14px;
+}
+.tower-run-end .primary {
+  min-height: 46px;
+  font-size: 13px;
+  padding: 10px 20px;
+}
+#app[data-world='tone'] .game-actions:empty {
+  display: none;
+}
+#app[data-world='tone'] .game-panel:has(.game-actions:empty) {
+  padding-block: 4px;
+}
+@media (max-width: 700px) {
+  .tower-run-end {
+    padding: 13px 10px;
+    margin-top: 8px;
+  }
+  .tower-run-end h2 {
+    font-size: 22px;
+  }
+  .tower-run-end p {
+    font-size: 11px;
+  }
+  .tower-run-end .primary {
+    font-size: 11px;
+  }
+  .tone-door.is-wrong .tone-name {
+    font-size: 6px !important;
+    letter-spacing: 0;
+  }
+}
+
+.world-scene[data-phase='review'] .is-wrong .tone-symbol {
+  position: absolute;
+  top: 9%;
+}
+.world-scene[data-phase='review'] .is-wrong .tone-name {
+  position: absolute;
+  bottom: 4%;
+}

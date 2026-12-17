@@ -1,20 +1,12 @@
 import type { WorldFrame, Palette } from '../types.ts';
-import { drawGlow, drawSprout, drawRoof } from './pixel-art.ts';
+import { pixelBrush, drawGlow, drawSprout, drawRoof } from './pixel-art.ts';
 // A persistent epilogue in the same scene: the world lights up around the traveller.
 export function drawFinale(ctx: CanvasRenderingContext2D, s: WorldFrame, P: Palette) {
   const t = s.reduced ? 12 : Math.max(0, s.elapsed || 0),
     rail = s.scene === 'rail',
     W = 480,
     H = 240;
-  const r = (x: number, y: number, w: number, h: number, c: string) => {
-    ctx.fillStyle = c;
-    ctx.fillRect(
-      Math.round(x),
-      Math.round(y),
-      Math.max(0, Math.round(w)),
-      Math.max(0, Math.round(h)),
-    );
-  };
+  const r = pixelBrush(ctx);
   const disc = (x: number, y: number, rad: number, c: string) => {
     for (let yy = -rad; yy <= rad; yy++)
       r(
@@ -28,7 +20,7 @@ export function drawFinale(ctx: CanvasRenderingContext2D, s: WorldFrame, P: Pale
   const roof = (x: number, y: number, w: number) => drawRoof(ctx, x, y, w, P);
   const lantern = (x: number, y: number, small = false) => {
     const a = small ? 2 : 3;
-    if (!small) drawGlow(ctx, x, y, P);
+    if (!small) drawGlow(ctx, x, y);
     r(x - a, y - a, 2 * a + 1, 2 * a + 3, P.gold);
     r(x - 1, y - a + 1, 2, 2 * a, P.cream);
     r(x, y + a + 3, 1, 3, P.red);

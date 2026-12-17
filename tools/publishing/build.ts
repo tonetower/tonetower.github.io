@@ -1,35 +1,16 @@
-import {
-  readFile,
-  readdir,
-  mkdir,
-  copyFile,
-  writeFile,
-  lstat,
-  realpath,
-  rm,
-} from 'node:fs/promises';
+import { sha256 } from '../lib/checksum.ts';
+import { removeOutput } from './clean.ts';
+import { readFile, readdir, mkdir, copyFile, writeFile, lstat, realpath } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { digest, publicationManifest, safePublicationPath } from './manifest.ts';
-export { publicationFiles, publicationManifest, safePublicationPath, digest } from './manifest.ts';
+import { publicationManifest, safePublicationPath } from './manifest.ts';
 import { buildCatalogs } from '../catalog/catalog.ts';
 import { prepareSite, buildSite, sitemap } from './vite.ts';
 export async function publish(root = process.cwd()) {
   root = await realpath(root);
   const catalogs: Record<string, import('../../src/types.ts').Catalog> = await buildCatalogs(root);
   const destination = path.resolve(root, 'dist');
-  try {
-    const info = await lstat(destination);
-    if (
-      info.isSymbolicLink() ||
-      !info.isDirectory() ||
-      (await realpath(destination)) !== destination
-    )
-      throw Error('Publishing directory must be a local directory.');
-    await rm(destination, { recursive: true, force: true });
-  } catch (error) {
-    if (!(error instanceof Error) || !('code' in error) || error.code !== 'ENOENT') throw error;
-  }
+  await removeOutput(root, 'dist');
   await mkdir(destination, { recursive: true });
   const prepared = await prepareSite(root, catalogs);
   try {
@@ -73,7 +54,7 @@ export async function publish(root = process.cwd()) {
           names.slice(start, start + 32).map(async (name) => {
             if (!safePublicationPath(name)) throw Error('Invalid Vite output path.');
             const bytes = await readFile(path.join(destination, name));
-            return { name, bytes: bytes.length, sha256: digest(bytes) };
+            return { name, bytes: bytes.length, sha256: sha256(bytes) };
           }),
         )),
       );

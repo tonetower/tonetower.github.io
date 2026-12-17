@@ -1,5 +1,5 @@
+import { sha256 } from '../lib/checksum.ts';
 import { readFile } from 'node:fs/promises';
-import { createHash } from 'node:crypto';
 import { parseArgs } from 'node:util';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -28,7 +28,7 @@ export async function updateWordMetadata({
     validateRegistry(registry);
     if (JSON.stringify(syncRegistry(imported, registry)) !== JSON.stringify(registry))
       throw Error('Run npm run audio:sync before adding metadata.');
-    const checksum = createHash('sha256').update(raw).digest('hex');
+    const checksum = sha256(raw);
     const corrections = await readJSON(paths.corrections);
     const effective = assembleCatalog(imported, registry, corrections);
     const writtenForms = Object.fromEntries(

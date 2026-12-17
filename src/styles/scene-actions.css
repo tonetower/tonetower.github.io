@@ -1,0 +1,302 @@
+/* Lantern-night refinement: a quieter frame, room for the landscape, and actions at hand. */
+.home-world {
+  border-color: #748787;
+  box-shadow:
+    0 0 0 5px #25394a,
+    0 22px 70px #0b17224d;
+}
+.home-world .stage {
+  aspect-ratio: 5/3;
+  background: #263f58;
+}
+.home-world .dock {
+  border-top: 1px solid #647b7c;
+  padding: 25px 28px;
+  gap: 24px;
+  grid-template-columns: minmax(0, 1.4fr) minmax(220px, 1fr);
+}
+.home-world .dock h2 {
+  font-size: 27px;
+  margin: 8px 0 12px;
+}
+.home-world .map-entry {
+  justify-content: center;
+  align-items: flex-start;
+  display: flex;
+  flex-direction: column;
+}
+.home-world #start-adventure {
+  min-height: 49px;
+  padding: 12px 20px;
+  font-size: 13px;
+}
+.game-layout {
+  border-color: #7e9290;
+  box-shadow:
+    0 0 0 4px #293f4b,
+    0 15px 55px #0d1d2b40;
+}
+.scene-question {
+  border-bottom: 1px solid #647b7c;
+}
+.scene-review-action {
+  position: absolute;
+  z-index: 5;
+  right: 3%;
+  bottom: 4%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.recording-report {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 5px 8px;
+  color: var(--teal);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.rail-review-actions .recording-report {
+  padding-inline: 10px;
+  border: 1px solid #647b7c;
+  text-decoration: none;
+}
+.scene-review-action .primary {
+  min-height: 44px;
+  font-size: 12px;
+  white-space: nowrap;
+  box-shadow:
+    0 3px #172b38,
+    0 0 20px #83c5bc22;
+}
+.scene-review-action kbd {
+  color: #315e46;
+  border-color: #315e4670;
+  font-size: 9px;
+}
+.world-scene[data-phase='review'] .scene-review-action {
+  animation: scene-action-in 0.4s 0.8s both;
+}
+.rail-interlude {
+  position: absolute;
+  left: 54%;
+  top: 20%;
+  width: 42%;
+  padding: 14px 16px;
+  background: #19293df2;
+  border: 1px solid #d7a65c88;
+  box-shadow: 0 4px 20px #172b3855;
+  animation: station-copy-in 0.6s 1s both;
+}
+.rail-interlude .eyebrow {
+  font-size: 9px;
+  color: var(--gold);
+  letter-spacing: 1px;
+}
+.rail-interlude h2 {
+  font-size: 24px;
+  line-height: 1.2;
+  margin: 8px 0;
+}
+.rail-interlude p {
+  font-size: 11px;
+  color: var(--edge);
+  line-height: 1.65;
+  margin: 7px 0 12px;
+}
+.rail-interlude .primary {
+  font-size: 11px;
+  min-height: 40px;
+}
+#app[data-world='tide'] .world-scene {
+  max-height: none;
+  aspect-ratio: 2/1;
+}
+#app[data-world='tide'] .world-canvas {
+  image-rendering: auto;
+}
+#app[data-world='tide'] .scene-frame {
+  max-height: 290px;
+  overflow: hidden;
+}
+#app[data-world='tide'] .world-scene {
+  max-height: 290px;
+}
+.run-conclusion {
+  padding: 23px 26px 27px;
+  text-align: center;
+  background: linear-gradient(#203342, #192d3b);
+  border-top: 1px solid #d7a65c70;
+  grid-column: 1/-1;
+}
+.run-conclusion h2 {
+  font-size: 28px;
+  margin: 9px 0 10px;
+}
+.run-conclusion > p {
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--edge);
+  margin: 8px 0 15px;
+}
+.run-conclusion .ending-word {
+  border-top: 1px solid #405b65;
+  padding-top: 12px;
+  color: var(--cream);
+  font-size: 15px;
+}
+.run-conclusion .ending-word button {
+  font-size: 11px;
+  min-height: 38px;
+  margin-left: 8px;
+}
+.run-conclusion .results-actions {
+  margin: 16px 0 0;
+  justify-content: center;
+}
+.run-conclusion .results-actions button {
+  min-height: 43px;
+  font-size: 12px;
+}
+.run-conclusion.is-arriving {
+  animation: conclusion-in 2.7s both;
+}
+.game-layout[data-terminal='true'] .scene-question,
+.game-layout[data-terminal='true'] .typing-slot,
+.game-layout[data-terminal='true'] .tone-door,
+.game-layout[data-terminal='true'] .keyboard,
+.game-layout[data-terminal='true'] .game-panel > .game-actions {
+  display: none !important;
+}
+.game-layout[data-terminal='true'] .scene-content {
+  pointer-events: none;
+}
+#app[data-world] .game-layout[data-terminal='true'] .scene-frame {
+  grid-row: 2;
+  max-height: none;
+}
+#app[data-world] .game-layout[data-terminal='true'] .world-scene {
+  height: auto;
+  max-height: none;
+  aspect-ratio: 2/1;
+}
+#app[data-world] .game-layout[data-terminal='true'] .game-panel {
+  grid-row: 3;
+  padding: 0;
+  border: 0;
+}
+body.keyboard-open #app[data-world] .game-layout[data-terminal='true'] .world-canvas {
+  height: 100%;
+  bottom: 0;
+}
+@keyframes scene-action-in {
+  from {
+    opacity: 0;
+    translate: 0 5px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes station-copy-in {
+  from {
+    opacity: 0;
+    translate: 10px 0;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes conclusion-in {
+  0%,
+  65% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (max-width: 700px) {
+  .home-world .dock {
+    grid-template-columns: 1fr;
+    padding: 19px 17px;
+    gap: 17px;
+  }
+  .home-world .dock h2 {
+    font-size: 24px;
+  }
+  .home-world .map-entry {
+    align-items: stretch;
+  }
+  .home-world #start-adventure {
+    width: 100%;
+  }
+  .scene-review-action {
+    bottom: 4%;
+    right: 3%;
+    gap: 4px;
+  }
+  .scene-review-action .primary {
+    font-size: 10px;
+    padding: 7px 9px;
+  }
+  .scene-review-action kbd {
+    display: none;
+  }
+  .rail-interlude {
+    left: 52%;
+    top: 10%;
+    width: 45%;
+    padding: 9px;
+  }
+  .rail-interlude .eyebrow {
+    font-size: 7px;
+    letter-spacing: 0;
+  }
+  .rail-interlude h2 {
+    font-size: 16px;
+    margin: 5px 0;
+  }
+  .rail-interlude p {
+    font-size: 8px;
+    line-height: 1.5;
+    margin: 4px 0 6px;
+  }
+  .rail-interlude .primary {
+    min-height: 33px;
+    font-size: 8px;
+    padding: 5px 7px;
+  }
+  .run-conclusion {
+    padding: 20px 14px;
+  }
+  .run-conclusion h2 {
+    font-size: 23px;
+  }
+  .run-conclusion > p {
+    font-size: 11px;
+  }
+  .run-conclusion .results-actions {
+    gap: 8px;
+  }
+  .run-conclusion .results-actions button {
+    font-size: 11px;
+  }
+  .run-conclusion .ending-word button {
+    display: block;
+    margin: 7px auto 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene-review-action,
+  .rail-interlude,
+  .run-conclusion.is-arriving {
+    animation: none !important;
+  }
+}
