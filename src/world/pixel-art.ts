@@ -1,6 +1,6 @@
 import type { Palette } from '../types.ts';
 // Shared, integer-grid artwork. Animation is quantized into deliberate sprite poses.
-function pixelBrush(ctx: CanvasRenderingContext2D) {
+export function pixelBrush(ctx: CanvasRenderingContext2D) {
   return (x: number, y: number, w: number, h: number, color: string) => {
     ctx.fillStyle = color;
     ctx.fillRect(
