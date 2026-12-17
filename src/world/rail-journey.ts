@@ -1,6 +1,6 @@
 import type { ControllerPhase, FailureReason, WorldState } from '../types.ts';
 export const RAIL_SPAN = 180;
-export const RAIL_CROSSING_SECONDS = 0.85;
+const RAIL_CROSSING_SECONDS = 0.85;
 const crossed = (p: ControllerPhase | null) => p === 'correct' || p === 'landing';
 const settled = (p: ControllerPhase | null) => crossed(p) || p === 'review';
 const smooth = (p: number) => p * p * (3 - 2 * p);

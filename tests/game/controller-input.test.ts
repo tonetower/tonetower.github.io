@@ -150,10 +150,14 @@ test('review keeps one question in the same scene and retains typing controls', 
   });
   const before = structure();
   assert.deepEqual(before, { questions: 1, prompts: 1, forms: 1, frames: 1 });
-  required(h.app, '#transcription-answer').value = 'unfinished';
+  const input = required(h.app, '#transcription-answer');
+  const canvas = required(h.app, '.world-canvas');
+  input.value = 'unfinished';
   h.time.advance(15000);
   assert.deepEqual(structure(), before);
-  assert.strictEqual(required(h.app, '#transcription-answer').value, 'unfinished');
+  assert.strictEqual(required(h.app, '#transcription-answer'), input);
+  assert.strictEqual(required(h.app, '.world-canvas'), canvas);
+  assert.strictEqual(input.value, 'unfinished');
   assert.strictEqual(required(h.app, '#transcription-answer').disabled, true);
   assert.ok(required(h.app, '.scene-status'));
   assert.ok(required(h.app, '.game-progress-label'));
@@ -170,15 +174,18 @@ test('retry feedback clears on editing and timeout stays full until next prompt'
   fire(input, 'input');
   fire(required(h.app, '#typed-form'), 'submit');
   assert.strictEqual(h.app.dataset.outcome, 'retry');
+  assert.strictEqual(required(h.app, '.game-layout').dataset.outcome, 'retry');
   assert.strictEqual(h.document.activeElement, input);
   assert.match(required(h.app, '#input-status').textContent, /No life lost/);
   const lives = h.controller.state.lives;
   input.value = 'zz';
   fire(input, 'input');
   assert.strictEqual(h.app.dataset.outcome, 'answering');
+  assert.strictEqual(required(h.app, '.game-layout').dataset.outcome, 'answering');
   assert.notMatch(required(h.app, '#input-status').textContent, /Not quite/);
   h.time.advance(25000);
   assert.strictEqual(h.app.dataset.outcome, 'timeout');
+  assert.strictEqual(required(h.app, '.game-layout').dataset.outcome, 'timeout');
   assert.strictEqual(h.controller.state.lives, present(lives) - 1);
   assert.strictEqual(
     required(h.app, '.world-scene').style.getPropertyValue('--rail-progress'),
@@ -188,6 +195,7 @@ test('retry feedback clears on editing and timeout stays full until next prompt'
   assert.match(required(h.app, '#rail-message').textContent, /Time’s up. The answer is/);
   h.click('#continue-game');
   assert.strictEqual(h.app.dataset.outcome, 'listening');
+  assert.strictEqual(required(h.app, '.game-layout').dataset.outcome, 'listening');
   assert.strictEqual(
     required(h.app, '.world-scene').style.getPropertyValue('--rail-progress'),
     '0%',

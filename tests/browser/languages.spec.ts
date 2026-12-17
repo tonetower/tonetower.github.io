@@ -1,3 +1,4 @@
+import { installGameAudio, expectNoOverflow } from '../helpers/game-browser.ts';
 import { required } from '../helpers/required.ts';
 import { test, expect } from '@playwright/test';
 import { openHeaderMenu } from '../helpers/header-menu.ts';
@@ -64,36 +65,13 @@ const catalog = {
 test.beforeEach(async ({ page }) => {
   await page.clock.install();
   await page.route('**/catalogs/cmn.json', (route) => route.fulfill({ json: catalog }));
-  await page.addInitScript(() => {
-    window.__audioPlays = [];
-    Object.assign(window, {
-      Audio: class {
-        src: string = '';
-        end?: number;
-        onended?: () => void;
-        constructor(src: string) {
-          this.src = src;
-        }
-        load() {}
-        pause() {
-          clearTimeout(this.end);
-        }
-        play() {
-          window.__audioPlays.push(this.src);
-          this.end = window.setTimeout(() => this.onended?.(), 100);
-          return Promise.resolve();
-        }
-      },
-    });
-  });
+  await page.addInitScript(installGameAudio);
 });
 async function loaded(page: import('@playwright/test').Page, url = '/mandarin/') {
   await page.goto(url);
   await expect(page.locator('.mode-cards')).toBeVisible();
   await pausePageClock(page);
 }
-const noOverflow = async (page: import('@playwright/test').Page) =>
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
 for (const [destination, game] of [
   ['tone', 'Tone Tower'],
@@ -141,7 +119,7 @@ test('the selector centers the title and fits all three language cards in the vi
     await expect(card).toBeInViewport({ ratio: 1 });
     expect(required(await card.boundingBox()).height).toBeGreaterThanOrEqual(100);
   }
-  await noOverflow(page);
+  await expectNoOverflow(page);
 });
 
 test('Start is fully in view before scrolling on all language homes', async ({ page }) => {
@@ -256,7 +234,7 @@ test('chooser loads no catalog and language navigation stays in Mandarin', async
   await page.goBack();
   await expect(page).toHaveURL(/\/mandarin\/guide\/$/);
   expect((await page.request.get('/guide/')).status()).toBe(404);
-  await noOverflow(page);
+  await expectNoOverflow(page);
 });
 
 test('desktop Tower tone numbers and marks share the same larger size', async ({ page }) => {
@@ -308,7 +286,7 @@ test('Mandarin practice renders five doors and accepts neutral-tone keyboard ans
   await page.keyboard.press(String(required(recording).realizedTones[index]));
   await expect(page.locator('#app')).toHaveAttribute('data-outcome', 'success');
   await expect(page.locator('.recording-report')).toHaveCount(0);
-  await noOverflow(page);
+  await expectNoOverflow(page);
 });
 
 test('navigation separates language switching, learning, and project information', async ({
@@ -336,7 +314,7 @@ test('navigation separates language switching, learning, and project information
     'href',
     new URL('/mandarin/', page.url()).href,
   );
-  await noOverflow(page);
+  await expectNoOverflow(page);
 });
 
 test('Pinyin typing supports composition, Space replay, tone buttons, and script switching', async ({
@@ -390,7 +368,7 @@ test('Pinyin typing supports composition, Space replay, tone buttons, and script
   await expect(results).toBeVisible();
   await page.getByRole('radio', { name: 'Simplified' }).check();
   await expect(results).toBeVisible();
-  await noOverflow(page);
+  await expectNoOverflow(page);
 });
 
 test('rapid Skyrail keys cannot activate navigation or dismiss a finished run', async ({
@@ -476,7 +454,7 @@ test('unavailable collection keeps the guide usable and games closed', async ({ 
   await openHeaderMenu(page);
   await page.locator('#learn').click();
   await expect(page.getByRole('heading', { name: 'Pinyin guide', exact: true })).toBeVisible();
-  await noOverflow(page);
+  await expectNoOverflow(page);
 });
 
 test('reduced motion and blocked local storage still allow a language game', async ({ page }) => {
@@ -494,7 +472,7 @@ test('reduced motion and blocked local storage still allow a language game', asy
   await expect(page.locator('#app')).toHaveAttribute('data-view', 'game');
   await page.clock.runFor(150);
   await expect(page.locator('.tone-door').first()).toBeEnabled();
-  await noOverflow(page);
+  await expectNoOverflow(page);
 });
 
 test('language homes have a brief introduction and guide link above the games', async ({
@@ -531,7 +509,7 @@ test('language homes have a brief introduction and guide link above the games', 
     await link.click();
     await expect(page).toHaveURL(new RegExp('/' + language + '/guide/$'));
     await page.locator('.brand').click();
-    await noOverflow(page);
+    await expectNoOverflow(page);
   }
 });
 
@@ -583,7 +561,7 @@ test('About covers games, recordings, and ways to contribute', async ({ page }) 
         'href',
         new URL('/' + other + '/', page.url()).href,
       );
-    await noOverflow(page);
+    await expectNoOverflow(page);
     const home = page.getByRole('link', { name: '← Home' });
     await home.click();
     await expect(page).toHaveURL(new URL('/' + language + '/', page.url()).href);

@@ -1,9 +1,9 @@
+import { sha256 } from '../lib/checksum.ts';
 import { removeOutput } from './clean.ts';
 import { readFile, readdir, mkdir, copyFile, writeFile, lstat, realpath } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { digest, publicationManifest, safePublicationPath } from './manifest.ts';
-export { publicationFiles, publicationManifest, safePublicationPath, digest } from './manifest.ts';
+import { publicationManifest, safePublicationPath } from './manifest.ts';
 import { buildCatalogs } from '../catalog/catalog.ts';
 import { prepareSite, buildSite, sitemap } from './vite.ts';
 export async function publish(root = process.cwd()) {
@@ -54,7 +54,7 @@ export async function publish(root = process.cwd()) {
           names.slice(start, start + 32).map(async (name) => {
             if (!safePublicationPath(name)) throw Error('Invalid Vite output path.');
             const bytes = await readFile(path.join(destination, name));
-            return { name, bytes: bytes.length, sha256: digest(bytes) };
+            return { name, bytes: bytes.length, sha256: sha256(bytes) };
           }),
         )),
       );

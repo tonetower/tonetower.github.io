@@ -1,3 +1,4 @@
+import { sha256 } from '../lib/checksum.ts';
 import path from 'node:path';
 import { readFile } from 'node:fs/promises';
 import { readJSON } from '../lib/json.ts';
@@ -9,14 +10,13 @@ import { emptyMandarin } from './mandarin.ts';
 import { loadToneExamples } from './tone-examples.ts';
 import { catalogReviewItems } from './listening-items.ts';
 import {
-  digest,
   loadListeningReviews,
   reviewPath,
   reviewState,
   validateReviewForItem,
 } from './listening-state.ts';
 
-export const decisionRevision = (decision: unknown) => digest(JSON.stringify(decision ?? null));
+const decisionRevision = (decision: unknown) => sha256(JSON.stringify(decision ?? null));
 
 // Callers own the language's curation lock so snapshots and imports cannot race.
 export async function listeningItemsUnlocked(root: string, language: string) {
@@ -44,7 +44,7 @@ export async function listeningItemsUnlocked(root: string, language: string) {
     else
       try {
         audioAvailable =
-          digest(await readFile(path.join(root, item.audio))) === item.recordingSha256;
+          sha256(await readFile(path.join(root, item.audio))) === item.recordingSha256;
       } catch (error) {
         if (!(error instanceof Error) || !('code' in error) || error.code !== 'ENOENT') throw error;
       }

@@ -49,7 +49,7 @@ export const scenarios = {
 export const difficulties = Object.keys(TOWER_HEART_CAPS).filter(
   (key): key is keyof typeof TOWER_HEART_CAPS => Object.hasOwn(TOWER_HEART_CAPS, key),
 );
-export const sectionLength = challenges.tone.stages[0].end;
+const sectionLength = challenges.tone.stages[0].end;
 export const mean = (values: number[]) =>
   values.reduce((sum, value) => sum + value, 0) / values.length;
 

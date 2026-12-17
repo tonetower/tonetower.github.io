@@ -1,9 +1,9 @@
+import { sha1, sha256 } from '../lib/checksum.ts';
 import type { Collection, Candidate, CommonsPage, Selection } from './collection-commons.ts';
 import { checkDiscovery, type Discovery } from './store.ts';
 import { isRecord } from '../lib/json.ts';
 import { validateInventory, type ArchivedRecording } from './inventory.ts';
 import { readFile, mkdir, writeFile, unlink } from 'node:fs/promises';
-import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { readJSON, atomicJSON, replaceFile } from '../lib/json.ts';
@@ -66,8 +66,6 @@ function checkContinuation(
   )
     throw Error('Invalid Commons continuation');
 }
-const hash = (bytes: Uint8Array, algorithm = 'sha256') =>
-  createHash(algorithm).update(bytes).digest('hex');
 const fileExists = async (file: string) =>
   readFile(file).catch((error) => {
     if (error.code !== 'ENOENT') throw error;
@@ -97,7 +95,7 @@ export function collectionPaths(root: string, id: string) {
   };
 }
 
-export async function loadCollection(root: string, id: string) {
+async function loadCollection(root: string, id: string) {
   const paths = collectionPaths(root, id);
   const config = await readJSON(paths.config);
   checkConfig(config, id);
@@ -153,7 +151,7 @@ function checkConfig(config: unknown, id: string): asserts config is Collection 
 
 async function validLocalAudio(root: string, row: ArchivedRecording) {
   const bytes = await fileExists(path.join(root, row.audio.file));
-  return !!bytes && bytes.length === row.audio.bytes && hash(bytes) === row.audio.sha256;
+  return !!bytes && bytes.length === row.audio.bytes && sha256(bytes) === row.audio.sha256;
 }
 
 async function discover(
@@ -252,7 +250,7 @@ async function metadataFor(
   await atomicJSON(paths.metadata, metadata);
 }
 
-export function transientCollectionError(error: unknown): error is Error {
+function transientCollectionError(error: unknown): error is Error {
   if (!(error instanceof Error)) return false;
   return (
     (error instanceof TypeError && /fetch failed/i.test(error.message)) ||
@@ -352,9 +350,9 @@ async function saveRecording({
     throw new RecordingReview('media', 'Unsupported source audio extension');
   const originalFile = path.join(paths.originals, row.id + '-' + row.original.sha1 + extension);
   let bytes = await fileExists(originalFile);
-  if (!bytes || bytes.length !== row.original.bytes || hash(bytes, 'sha1') !== row.original.sha1) {
+  if (!bytes || bytes.length !== row.original.bytes || sha1(bytes) !== row.original.sha1) {
     bytes = await downloadBytes(request, row, config.selection, signal);
-    if (bytes.length !== row.original.bytes || hash(bytes, 'sha1') !== row.original.sha1)
+    if (bytes.length !== row.original.bytes || sha1(bytes) !== row.original.sha1)
       throw new RecordingReview(
         'source-checksum',
         'Original does not match its pinned Commons version; refresh source metadata or review a changed source',
@@ -408,10 +406,10 @@ async function saveRecording({
     await replaceFile(temporary, destination);
     return {
       ...row,
-      original: { ...row.original, sha256: hash(bytes) },
+      original: { ...row.original, sha256: sha256(bytes) },
       audio: {
         file: relative,
-        sha256: hash(mp3),
+        sha256: sha256(mp3),
         bytes: mp3.length,
         duration,
         processing:

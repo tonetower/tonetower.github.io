@@ -1,5 +1,5 @@
+import { sha1, sha256 } from '../lib/checksum.ts';
 import { readFile, writeFile, mkdir, readdir, unlink } from 'node:fs/promises';
-import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { audioPaths } from './paths.ts';
 import { commonsClient, emptyCache, sleep } from './commons.ts';
@@ -8,7 +8,6 @@ import {
   checkCandidates,
   readImportState,
   isImported,
-  audioHash,
   exportDownloadList,
   recordExclusion,
 } from './store.ts';
@@ -146,10 +145,10 @@ export async function importAudio({
             throw Error('Source is not audio');
           bytes = Buffer.from(await response.arrayBuffer());
         }
-        if (info.sha1 && createHash('sha1').update(bytes).digest('hex') !== info.sha1)
+        if (info.sha1 && sha1(bytes) !== info.sha1)
           throw Error('Original checksum does not match Commons');
         const mp3 = convertToMP3(bytes);
-        const hash = audioHash(mp3);
+        const hash = sha256(mp3);
         if (state.hashes.has(hash)) throw Error('Duplicate recording audio');
         const id = 'commons-' + item.pageid;
         const audio = 'audio/' + id + '.mp3';

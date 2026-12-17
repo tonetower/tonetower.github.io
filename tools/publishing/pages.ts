@@ -1,20 +1,11 @@
+import { escape } from '../../src/ui/dom.ts';
 import { pages, site, languagePages } from '../../src/site.ts';
 import { languages } from '../../src/languages/profiles.ts';
 import { aboutPageMarkup, soundPageMarkup } from '../../src/ui/info-pages.ts';
 import { catalogRows, referenceRows } from '../../src/content/catalog.ts';
 import { scriptSettingMarkup } from '../../src/ui/site-controls.ts';
-const escape = (value: unknown) =>
-  String(value).replace(
-    /[&<>"']/g,
-    (character) =>
-      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character] ??
-      character,
-  );
-export const generatedFiles = [
-  ...Object.values(pages).map((page) => page.path + 'index.html'),
-  'sitemap.xml',
-];
-export function localizeLinks(html: string, profile: import('../../src/types.ts').LanguageProfile) {
+
+function localizeLinks(html: string, profile: import('../../src/types.ts').LanguageProfile) {
   const routes = languagePages(profile);
   for (const [from, to] of [
     ['./', routes.home.path],

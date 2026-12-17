@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { sha256 } from '../lib/checksum.ts';
 
 export interface Selection {
   maxWrittenCharacters: number;
@@ -47,7 +47,7 @@ function review(code: string, message: string): never {
   throw new RecordingReview(code, message);
 }
 
-export function plainText(value = '') {
+function plainText(value = '') {
   return String(value)
     .replace(/<[^>]*>/g, ' ')
     .replace(/&(#x[\da-f]+|#\d+|amp|quot|apos|lt|gt|nbsp);/gi, (_, entity: string) => {
@@ -251,8 +251,7 @@ export function inspectRecording(
   };
 }
 
-export const configHash = (config: unknown) =>
-  createHash('sha256').update(JSON.stringify(config)).digest('hex');
+export const configHash = (config: unknown) => sha256(JSON.stringify(config));
 export function commonsQuery(parameters: Record<string, string>) {
   const url = new URL('https://commons.wikimedia.org/w/api.php');
   url.search = new URLSearchParams({ action: 'query', format: 'json', ...parameters }).toString();

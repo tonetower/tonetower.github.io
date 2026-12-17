@@ -11,13 +11,13 @@ import { decodeTonePair } from './tone-pairs.ts';
 
 export const CHECKPOINT_VERSION = 1;
 
-export interface StoredRun {
+interface StoredRun {
   version: typeof CHECKPOINT_VERSION;
   id: string;
   checkpoint: RunCheckpoint;
 }
 
-export const isObject = (value: unknown): value is Record<string, unknown> =>
+const isObject = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 const count = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
