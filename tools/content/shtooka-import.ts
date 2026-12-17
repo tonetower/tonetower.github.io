@@ -1,3 +1,4 @@
+import { sha1, sha256 } from '../lib/checksum.ts';
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
@@ -37,8 +38,6 @@ const packs = {
 const collectionUrl = 'https://www.yojik.eu/audiocollections/';
 const conversion =
   'Converted from the original Shtooka FLAC to MP3 with FFmpeg. Source credits are in the catalog.';
-const digest = (algorithm: string, bytes: Uint8Array) =>
-  createHash(algorithm).update(bytes).digest('hex');
 
 type Tags = Record<string, string> & { filename: string };
 interface Clip {
@@ -115,14 +114,14 @@ async function writeRecording(
       licenseEvidence,
     },
     original: {
-      sha1: digest('sha1', original),
-      sha256: digest('sha256', original),
+      sha1: sha1(original),
+      sha256: sha256(original),
       bytes: original.length,
       mime: 'audio/flac',
     },
     audio: {
       file,
-      sha256: digest('sha256', audio),
+      sha256: sha256(audio),
       bytes: audio.length,
       duration,
       processing: conversion,
@@ -213,7 +212,7 @@ async function importPack(
             const bytes = await readFile(path.join(root, previous.audio.file)).catch((error) => {
               if (error.code !== 'ENOENT') throw error;
             });
-            if (bytes && digest('sha256', bytes) === previous.audio.sha256) return undefined;
+            if (bytes && sha256(bytes) === previous.audio.sha256) return undefined;
           }
           const input = path.join(staging, 'flac', row.filename);
           const original = await readFile(input);

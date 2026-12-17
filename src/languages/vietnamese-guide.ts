@@ -1,11 +1,7 @@
+import { escape } from '../ui/dom.ts';
 import type { ExerciseRow, ToneDefinition } from '../types.ts';
 import { toneSymbolMarkup } from '../ui/tone-presentation.ts';
 import { vietnamese } from './profiles.ts';
-const escape = (value: unknown) =>
-  String(value ?? '').replace(
-    /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c,
-  );
 const vi = (text: string) => '<b lang="vi">' + escape(text) + '</b>';
 export function vietnameseGuide(anchors: ExerciseRow[], definitions: readonly ToneDefinition[]) {
   const tones = `<div class="guide-tones guide-tones--marks">${definitions

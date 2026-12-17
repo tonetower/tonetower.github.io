@@ -1,15 +1,8 @@
+import { expectNoOverflow } from '../helpers/game-browser.ts';
 import { required } from '../helpers/required.ts';
 import { cantoneseCatalog } from '../../tools/catalog/runtime.ts';
 import { test, expect } from '@playwright/test';
-import {
-  setupGamePage,
-  start,
-  currentTone,
-  expectNoOverflow,
-  catalog,
-  singles,
-  words,
-} from './game-page.ts';
+import { setupGamePage, start, currentTone, catalog, singles, words } from './game-page.ts';
 
 setupGamePage();
 

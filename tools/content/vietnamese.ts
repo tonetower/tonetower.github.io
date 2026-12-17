@@ -1,9 +1,9 @@
+import { sha256 } from '../lib/checksum.ts';
 import fileOps from 'node:fs/promises';
 import { withCurationLock } from './curation-lock.ts';
 import { validateCatalog } from '../../src/content/catalog.ts';
 import { vietnamese } from '../../src/languages/profiles.ts';
 import { readFile, readdir, mkdir, copyFile, unlink, lstat, rm, writeFile } from 'node:fs/promises';
-import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { atomicJSON, atomicText, readJSON } from '../lib/json.ts';
 import { splitTone } from '../../src/languages/vietnamese.ts';
@@ -31,7 +31,6 @@ interface ImportOptions extends Partial<Voice> {
   minSyllables?: number;
   maxRank?: number;
 }
-const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 const sourceFile = (root: string) => path.join(root, 'data/content/vi/words.json');
 const nonempty = (value: unknown) => typeof value === 'string' && value.trim().length > 0;
 const letters: Record<string, string> = {
@@ -48,7 +47,7 @@ const digits = { sắc: 1, huyền: 2, hỏi: 3, ngã: 4, nặng: 5, ngang: '' }
 // tone. Single syllables are avoided: a synthetic voice reads them less reliably.
 const references = ['chú ý', 'hoàn toàn', 'đảm bảo', 'mãi mãi', 'hiện tại', 'hôm nay'];
 export const VIETNAMESE_TONES = Object.freeze(Object.keys(digits));
-export const emptyVietnamese = () => ({ version: 1, voices: {}, words: [] });
+const emptyVietnamese = () => ({ version: 1, voices: {}, words: [] });
 
 // File names and IDs use the VNI typing convention, which is unambiguous in ASCII.
 export function asciiName(word: string) {

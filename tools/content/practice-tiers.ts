@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { sha256 } from '../lib/checksum.ts';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { validateCatalog } from '../../src/content/catalog.ts';
@@ -125,7 +125,7 @@ function evidenceKey(form: string, pinyin: string) {
 
 async function loadEvidence(file: string, source: Source) {
   const bytes = await readFile(file);
-  if (createHash('sha256').update(bytes).digest('hex') !== source.sha256)
+  if (sha256(bytes) !== source.sha256)
     throw Error('The download does not match the pinned vocabulary for ' + source.edition);
   const rows = JSON.parse(bytes.toString('utf8'));
   if (!Array.isArray(rows) || rows.length !== source.rows)

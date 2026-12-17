@@ -1,14 +1,10 @@
+import { sha256 } from '../lib/checksum.ts';
 import type { Catalog, Recording, Tone } from '../../src/types.ts';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import {
-  activeReview,
-  contentFingerprint,
-  digest,
-  loadListeningReviews,
-} from './listening-state.ts';
+import { activeReview, contentFingerprint, loadListeningReviews } from './listening-state.ts';
 
-export function pronunciationCandidates(catalog: Catalog) {
+function pronunciationCandidates(catalog: Catalog) {
   const entries = new Map(catalog.entries.map((e) => [e.id, e]));
   return catalog.pronunciations.map((p) => {
     const entry = entries.get(p.entryId);
@@ -52,7 +48,7 @@ export async function catalogReviewItems(root: string, catalog: Catalog) {
       source: r.source,
       speaker: r.speakerEvidence?.name ?? r.author,
       speakerId: r.speakerId,
-      recordingSha256: bytes ? digest(bytes) : null,
+      recordingSha256: bytes ? sha256(bytes) : null,
       candidates: matches,
       pronunciationId: r.pronunciationId,
       realizedTones: r.realizedTones,

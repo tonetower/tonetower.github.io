@@ -1,5 +1,5 @@
+import { sha1, sha256 } from '../lib/checksum.ts';
 import { readFile, mkdir, writeFile, unlink } from 'node:fs/promises';
-import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,8 +24,6 @@ export const toneExampleForms = [
   ['马', '馬'],
   ['骂', '罵'],
 ];
-const digest = (bytes: Uint8Array, algorithm = 'sha256') =>
-  createHash(algorithm).update(bytes).digest('hex');
 const registryPath = (root: string) => path.join(root, 'data/audio/mandarin-tone-examples.json');
 const cachePath = (root: string) => path.join(root, '.audio-import-cache/cmn-tone-examples');
 const emptyCatalog = (): import('../../src/types.ts').Catalog => ({
@@ -140,7 +138,7 @@ export async function loadToneExamples(root: string) {
     )
       throw Error('Invalid Mandarin tone-example segment.');
     const bytes = await readFile(path.join(root, recording.audio));
-    if (bytes.length !== segment.audio.bytes || digest(bytes) !== segment.audio.sha256)
+    if (bytes.length !== segment.audio.bytes || sha256(bytes) !== segment.audio.sha256)
       throw Error('Mandarin tone-example audio failed integrity validation: ' + recording.id);
     catalog.entries.push(segment.entry);
     catalog.pronunciations.push(segment.pronunciation);
@@ -203,19 +201,19 @@ async function downloadSource(root: string, signal?: AbortSignal) {
   if (!bytes) {
     const response = await request(source.source.fileUrl);
     bytes = Buffer.from(await response.arrayBuffer());
-    if (bytes.length !== source.original.bytes || digest(bytes, 'sha1') !== toneSource.sha1)
+    if (bytes.length !== source.original.bytes || sha1(bytes) !== toneSource.sha1)
       throw Error('Tone-example original checksum mismatch.');
     await writeFile(original, bytes);
   }
-  if (bytes.length !== source.original.bytes || digest(bytes, 'sha1') !== toneSource.sha1)
+  if (bytes.length !== source.original.bytes || sha1(bytes) !== toneSource.sha1)
     throw Error('Cached tone-example original checksum mismatch.');
   return {
     original,
-    source: { ...source, original: { ...source.original, sha256: digest(bytes) } },
+    source: { ...source, original: { ...source.original, sha256: sha256(bytes) } },
   };
 }
 
-export async function importToneExamples({
+async function importToneExamples({
   root = process.cwd(),
   inspect = false,
   signal,
@@ -318,7 +316,7 @@ export async function importToneExamples({
             ],
             { windowsHide: true, maxBuffer: 1000000 },
           );
-          const audioHash = digest(mp3);
+          const audioHash = sha256(mp3);
           const audioFile = 'audio/cmn/' + id + '-' + audioHash.slice(0, 12) + '.mp3';
           const destination = path.join(root, audioFile),
             temporary = destination + '.tmp-' + process.pid;

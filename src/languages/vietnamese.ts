@@ -1,6 +1,6 @@
 import type { Transcription } from '../types.ts';
 // Chữ Quốc ngữ writes the tone on the syllable itself: one of five marks, or none.
-export type VietnameseTone = 'sắc' | 'huyền' | 'hỏi' | 'ngã' | 'nặng' | 'ngang';
+type VietnameseTone = 'sắc' | 'huyền' | 'hỏi' | 'ngã' | 'nặng' | 'ngang';
 const marks: Readonly<Record<string, VietnameseTone>> = {
   '́': 'sắc',
   '̀': 'huyền',

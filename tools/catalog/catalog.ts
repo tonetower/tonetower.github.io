@@ -83,10 +83,10 @@ const normalizedWord = (row: Record<string, unknown>) => ({
     { character: row.character, jyutping: row.jyutping, tone: row.tone },
   ],
 });
-export const emptyRegistry = (): Registry => ({ version: 1, words: [], recordingWords: {} });
+const emptyRegistry = (): Registry => ({ version: 1, words: [], recordingWords: {} });
 export const emptyCorrections = (): Corrections => ({ version: 1, words: {}, recordings: {} });
 
-export function validateWord(word: unknown): asserts word is Word {
+function validateWord(word: unknown): asserts word is Word {
   if (!object(word)) throw Error('Incomplete word');
   if (
     !nonempty(word.id) ||

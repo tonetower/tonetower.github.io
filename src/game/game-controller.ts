@@ -1,7 +1,8 @@
+import { renderGameView, setGameOutcome } from './game-view.ts';
 import { recordingIssueUrl } from '../ui/recording-report.ts';
 import { createGameMarkup, doorArrowKeys, endingWord, interruptionMarkup } from './game-markup.ts';
 import { textLanguage } from '../languages/text-language.ts';
-import { query, queryAll, required } from '../ui/dom.ts';
+import { query, queryAll } from '../ui/dom.ts';
 import type {
   Run,
   RunInput,
@@ -290,12 +291,6 @@ export function createGameController({
     if (!active) return;
     const previousFocus = doc.activeElement instanceof HTMLElement ? doc.activeElement : null;
     const focusedInGame = previousFocus && app.contains(previousFocus);
-    const previousScene = q('.world-scene');
-    const sceneKey = run.config.challenge;
-    app.dataset.view = 'game';
-    app.dataset.world = run.config.challenge;
-    app.dataset.practice = String(run.config.practice);
-    app.dataset.outcome = presentation();
     const recovered = outcome?.recovered ?? 0;
     const success =
       outcome?.kind === 'correct' && outcome.heartDrop
@@ -324,41 +319,7 @@ export function createGameController({
       recovery: recoveryWarning(),
       victoryMessage,
     });
-    // Keep the live input and canvas mounted: mobile keyboards and travel survive a word change.
-    if (previousScene && previousScene.dataset.sceneKey === sceneKey) {
-      const next = doc.createElement('div');
-      next.innerHTML = markup;
-      for (const selector of ['.game-controls', '.scene-question', '.game-panel'])
-        q(selector)!.replaceWith(required(next, selector));
-      if (isTide()) {
-        const input = q('#transcription-answer')!,
-          fresh = required(next, '#transcription-answer');
-        input.value = inputValue;
-        input.disabled = fresh.disabled;
-        input.removeAttribute('aria-invalid');
-        input.placeholder = fresh.placeholder;
-        q('#check-answer')!.disabled = required(next, '#check-answer').disabled;
-        q('#typed-form > label')!.textContent = required(next, '#typed-form > label').textContent;
-        q('#input-status')!.textContent = required(next, '#input-status').textContent;
-        q('.rail-review-actions')!.innerHTML = required(next, '.rail-review-actions').innerHTML;
-      }
-      previousScene.querySelector<HTMLElement>('.scene-content')!.innerHTML =
-        next.querySelector<HTMLElement>('.scene-content')!.innerHTML;
-      previousScene.querySelector<HTMLElement>('.world-sr-only')!.textContent =
-        next.querySelector<HTMLElement>('.world-sr-only')!.textContent;
-      previousScene.dataset.count = String(run.choices.length);
-      q('.game-layout')!.dataset.landing = String(phase === 'landing');
-      q('.game-layout')!.dataset.terminal = String(terminal());
-      q('.game-layout')!.dataset.outcome = presentation();
-      previousScene.dataset.phase = paused ? 'paused' : phase;
-      q('.pause-overlay')?.remove();
-      const overlay = query(next, '.pause-overlay');
-      if (overlay) q('.game-layout')!.append(overlay);
-    } else app.innerHTML = markup;
-    const mounted = q('.world-scene')!;
-    if (mounted) mounted.dataset.sceneKey = sceneKey;
-    const status = required(app, '#audio-status');
-    if (status.textContent !== statusText) status.textContent = statusText;
+    renderGameView(app, markup, run.config.challenge, run.config.practice, statusText);
     bind();
     updateClock(clock.remaining, clock.total);
     syncScene();
@@ -419,8 +380,7 @@ export function createGameController({
       input.addEventListener('input', () => {
         captureInput();
         message = '';
-        app.dataset.outcome = presentation();
-        q('.game-layout')!.dataset.outcome = presentation();
+        setGameOutcome(app, presentation());
         q('#input-status')!.textContent = '';
         q('#transcription-answer')?.removeAttribute('aria-invalid');
         if (!input.composing) submit(true);
@@ -526,8 +486,7 @@ export function createGameController({
         if (clock.deadline !== null) checkpoint();
       }
       if (wasFailed) render({ focus: false });
-      app.dataset.outcome = presentation();
-      q('.game-layout')!.dataset.outcome = presentation();
+      setGameOutcome(app, presentation());
       const error = q('#audio-error')!;
       if (error) error.textContent = '';
       if (status)
@@ -637,8 +596,7 @@ export function createGameController({
       q('#transcription-answer')?.setAttribute('aria-invalid', 'true');
       const status = q('#input-status')!;
       if (status) status.textContent = message;
-      app.dataset.outcome = 'retry';
-      q('.game-layout')!.dataset.outcome = 'retry';
+      setGameOutcome(app, 'retry');
       q('#transcription-answer')?.focus({ preventScroll: true });
       return;
     }

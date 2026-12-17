@@ -1,5 +1,5 @@
+import { sha256 } from '../lib/checksum.ts';
 import { readFile, readdir } from 'node:fs/promises';
-import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { isRecord, atomicJSON, atomicText, readJSON } from '../lib/json.ts';
 import type { SourceTitle } from './collection-commons.ts';
@@ -8,7 +8,7 @@ export interface WordKey {
   character: string;
   jyutping: string;
 }
-export interface ImportCandidate extends SourceTitle, WordKey {
+interface ImportCandidate extends SourceTitle, WordKey {
   author?: string;
   gloss: string;
   syllables: { character: string; jyutping: string; tone: number }[];
@@ -115,7 +115,6 @@ export function checkQueue(value: unknown): asserts value is Queue {
     throw Error('Invalid import queue.');
   checkCandidates(value.candidates);
 }
-export const audioHash = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 
 export async function readImportState(paths: Paths) {
   const content = await readJSON(paths.content);
@@ -125,7 +124,7 @@ export async function readImportState(paths: Paths) {
   const hashes = new Set();
   for (const row of content) {
     try {
-      hashes.add(audioHash(await readFile(path.join(paths.root, row.audio))));
+      hashes.add(sha256(await readFile(path.join(paths.root, row.audio))));
     } catch (error) {
       if (!(error instanceof Error) || !('code' in error) || error.code !== 'ENOENT') throw error;
     }

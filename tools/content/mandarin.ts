@@ -1,3 +1,4 @@
+import { sha256 } from '../lib/checksum.ts';
 import { withCurationLock } from './curation-lock.ts';
 import { activeReview, contentFingerprint, loadListeningReviews } from './listening-state.ts';
 import { applyCatalogReviews } from './listening-items.ts';
@@ -15,7 +16,6 @@ import { readFile, mkdir } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { listeningPage } from './listening-page.ts';
 import { qualityIssues } from './listening-state.ts';
-import { createHash } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
 import path from 'node:path';
 import { atomicJSON } from '../lib/json.ts';
@@ -25,7 +25,6 @@ import { loadMandarinHsk, withHskLabels } from './hsk.ts';
 import { loadPracticeTiers, withPracticeTiers } from './practice-tiers.ts';
 import { loadToneExamples, toneExampleForms, toneSource } from './tone-examples.ts';
 
-const sha256 = (bytes: string | Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 const directory = (root: string) => path.join(root, 'data/content/cmn');
 const json = async (file: string, fallback: unknown) => {
   try {

@@ -1,3 +1,4 @@
+import { installGameAudio } from '../helpers/game-browser.ts';
 import { cantoneseCatalog, withSimplifiedCantonese } from '../../tools/catalog/runtime.ts';
 import { test, expect } from '@playwright/test';
 import { pausePageClock } from '../helpers/fake-time.ts';
@@ -46,31 +47,7 @@ export function setupGamePage() {
       .route('**/catalogs/yue.json', (route) =>
         route.fulfill({ json: withSimplifiedCantonese(cantoneseCatalog(catalog)) }),
       );
-    await page.context().addInitScript(() => {
-      window.__audioPlays = [];
-      Object.assign(window, {
-        Audio: class {
-          src: string = '';
-          end?: number;
-          onended?: () => void;
-          constructor(src: string) {
-            this.src = src;
-          }
-          load() {}
-          removeAttribute(name: string) {
-            if (name === 'src') this.src = '';
-          }
-          pause() {
-            clearTimeout(this.end);
-          }
-          play() {
-            window.__audioPlays.push(this.src);
-            this.end = window.setTimeout(() => this.onended?.(), window.__audioEndDelay ?? 100);
-            return Promise.resolve();
-          }
-        },
-      });
-    });
+    await page.context().addInitScript(installGameAudio);
     await page.goto('/cantonese/');
     await expect(page.locator('.mode-cards')).toBeVisible();
     await pausePageClock(page);
@@ -90,11 +67,5 @@ export async function currentTone(page: import('@playwright/test').Page) {
   const character = await page.locator('.is-target .prompt-character').innerText();
   return String(
     words.flatMap((word) => word.syllables).find((s) => s.character === character)?.tone,
-  );
-}
-
-export async function expectNoOverflow(page: import('@playwright/test').Page) {
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
-    true,
   );
 }

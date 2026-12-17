@@ -1,6 +1,6 @@
 // Selector types describe markup owned by the application and game view.
-export type TypingInput = HTMLInputElement & { composing?: boolean };
-export type SelectorElement<S extends string> = S extends '#transcription-answer'
+type TypingInput = HTMLInputElement & { composing?: boolean };
+type SelectorElement<S extends string> = S extends '#transcription-answer'
   ? TypingInput
   : S extends '#credit-search' | '[data-script-option]'
     ? HTMLInputElement

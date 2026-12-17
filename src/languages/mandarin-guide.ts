@@ -1,13 +1,6 @@
+import { escape } from '../ui/dom.ts';
 import type { ExerciseRow, ToneDefinition } from '../types.ts';
 import { formatPinyin } from './pinyin.ts';
-
-const escape = (value: unknown) =>
-  String(value ?? '').replace(
-    /[&<>"']/g,
-    (character) =>
-      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character] ??
-      character,
-  );
 
 const toneNames = ['First tone', 'Second tone', 'Third tone', 'Fourth tone', 'Neutral tone'];
 const referenceMeanings: Record<string, string> = {

@@ -1,8 +1,9 @@
+import { sha256 } from '../lib/checksum.ts';
 import assert from 'node:assert/strict';
 import { readdir, readFile, lstat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { publicationEntries, publicationManifest, digest } from './manifest.ts';
+import { publicationEntries, publicationManifest } from './manifest.ts';
 import { validateCatalog } from '../../src/content/catalog.ts';
 import { languages } from '../../src/languages/profiles.ts';
 import { catalogRows } from '../../src/content/catalog.ts';
@@ -72,7 +73,7 @@ export async function checkDistribution(root = path.resolve('dist'), { verifyGam
       entries.slice(start, start + 32).map(async (file) => {
         const bytes = await readFile(path.join(root, file.name));
         assert.equal(bytes.length, file.bytes, 'Changed publication size: ' + file.name);
-        assert.equal(digest(bytes), file.sha256, 'Changed publication bytes: ' + file.name);
+        assert.equal(sha256(bytes), file.sha256, 'Changed publication bytes: ' + file.name);
       }),
     );
   }

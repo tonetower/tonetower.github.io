@@ -302,7 +302,7 @@ export function recordRun(progress: Progress, run: Run): Progress {
   }
   return progress;
 }
-export function challengeRecord(
+function challengeRecord(
   progress: Progress,
   world: Challenge,
   variant: string,

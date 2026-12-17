@@ -1,11 +1,5 @@
+import { escape } from '../ui/dom.ts';
 import type { ExerciseRow, ToneDefinition } from '../types.ts';
-const escape = (value: unknown) =>
-  String(value ?? '').replace(
-    /[&<>"']/g,
-    (character) =>
-      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character] ??
-      character,
-  );
 
 const writtenExample = (text: string, lang: string) =>
   `<span lang="${escape(lang)}">${escape(text)}</span>`;
@@ -39,7 +33,7 @@ function toneExamples(
     </p>`;
 }
 
-export function guideResourcesMarkup() {
+function guideResourcesMarkup() {
   return /* HTML */ `<div class="resource-links">
     <a
       href="https://opencantonese.org/books/cantonese-life-1/pronunciation-guide"

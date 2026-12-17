@@ -23,7 +23,7 @@ const practiceLives: Readonly<Record<string, number>> = TOWER_LEGACY_HEART_CAPS;
 export const TIDE_VARIANTS = Object.freeze(['spelling', 'full']);
 export const RAIL_DIFFICULTIES = TONE_VARIANTS;
 const lastHeartChances: Readonly<Record<string, number>> = TOWER_LAST_HEART_CHANCES;
-export const RAIL_DEADLINES = Object.freeze([15, 13, 11, 9, 7]);
+const RAIL_DEADLINES = Object.freeze([15, 13, 11, 9, 7]);
 export const challenges = Object.freeze({
   tone: Object.freeze({
     id: 'tone',

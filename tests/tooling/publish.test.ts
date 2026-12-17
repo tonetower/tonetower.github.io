@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, writeFile, readFile, rm, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { publicationFiles, publish } from '../../tools/publishing/build.ts';
+import { publicationFiles } from '../../tools/publishing/manifest.ts';
+import { publish } from '../../tools/publishing/build.ts';
 import { syncWordRegistry } from '../../tools/catalog/catalog.ts';
 import { checkDistribution } from '../../tools/publishing/check.ts';
 
