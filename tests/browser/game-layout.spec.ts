@@ -102,7 +102,9 @@ const skyrailLayout = [
 ];
 
 for (const world of ['tone', 'tide']) {
-  test(`${world} centers the word and keeps the meaning in a stable slot`, async ({ page }) => {
+  test(`${world} centers the word and keeps the meaning in a stable slot @fixed-mobile`, async ({
+    page,
+  }) => {
     const phone = required(page.viewportSize()).width <= 700;
     if (phone) await page.setViewportSize({ width: 320, height: 640 });
     await start(page, world);
@@ -160,7 +162,9 @@ for (const world of ['tone', 'tide']) {
   });
 }
 
-test('a long Tower word fits beside Replay and leaves space for Listen here', async ({ page }) => {
+test('a long Tower word fits beside Replay and leaves space for Listen here @fixed-mobile', async ({
+  page,
+}) => {
   const phone = required(page.viewportSize()).width <= 600;
   if (phone) await page.setViewportSize({ width: 320, height: 640 });
   const phrase = {
@@ -293,8 +297,9 @@ test('Skyrail retry, crossing, pause and timeout keep the input usable', async (
   await expectNoOverflow(page);
 });
 
-test('phone keyboard keeps the rail journey visible above the typing field', async ({ page }) => {
-  test.skip(required(page.viewportSize()).width > 700, 'Keyboard layout is only used on phones.');
+test('phone keyboard keeps the rail journey visible above the typing field @touch', async ({
+  page,
+}) => {
   await start(page, 'tide');
   await page.clock.runFor(150);
   const size = required(page.viewportSize());
@@ -342,7 +347,7 @@ for (const { text, parts, gloss } of [
     gloss: 'introductory Cantonese class',
   },
 ]) {
-  test(`a ${parts.length}-character Skyrail answer reveals its tones in the reserved space`, async ({
+  test(`a ${parts.length}-character Skyrail answer reveals its tones in the reserved space @fixed-mobile`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 430 });

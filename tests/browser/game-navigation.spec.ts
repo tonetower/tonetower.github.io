@@ -112,7 +112,7 @@ test('header navigation pauses an unfinished run and confirms the full destinati
   await expect(page.getByRole('heading', { name: 'Jyutping guide', exact: true })).toBeFocused();
 });
 
-test('Skyrail reload restores the game and charges an expired prompt only once', async ({
+test('Skyrail reload restores the game and charges an expired prompt only once @desktop', async ({
   page,
 }) => {
   test.setTimeout(60000);
@@ -149,7 +149,7 @@ test('Skyrail reload restores the game and charges an expired prompt only once',
   await expect(page.getByRole('button', { name: 'Resume run' })).toBeHidden();
 });
 
-test('reloading a Tower prompt restores the game and waits for Resume before playing', async ({
+test('reloading a Tower prompt restores the game and waits for Resume before playing @desktop', async ({
   page,
 }) => {
   await start(page, 'tone');
@@ -170,7 +170,7 @@ test('reloading a Tower prompt restores the game and waits for Resume before pla
   await expect(choices.first()).toBeEnabled();
 });
 
-test('a finished Skyrail run keeps its end screen when hidden and returns Home on reload', async ({
+test('a finished Skyrail run keeps its end screen when hidden and returns Home on reload @desktop', async ({
   page,
 }) => {
   await page.locator('.mode-card[data-destination="rail"]').click();
