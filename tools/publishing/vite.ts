@@ -12,14 +12,14 @@ import path from 'node:path';
 import os from 'node:os';
 import { build, createServer } from 'vite';
 import { pages } from '../../src/site.ts';
-import { renderPage, sitemap } from './pages.ts';
+import { renderChooser, renderPage } from './pages.ts';
 import { createStaticServer } from '../server/static-server.ts';
 import { createContentAllowlist } from '../server/content-allowlist.ts';
 
 type Catalogs = Record<string, import('../../src/types.ts').Catalog>;
 type Prepared = Awaited<ReturnType<typeof prepareSite>>;
 async function readChooser(root: string) {
-  return (await readFile(path.join(root, 'index.html'), 'utf8')).replace(
+  return renderChooser(await readFile(path.join(root, 'index.html'), 'utf8')).replace(
     /\b(href|src)="((?:src|assets)\/[^"#]+|favicon\.ico)"/g,
     '$1="/$2"',
   );
@@ -154,4 +154,3 @@ export async function serveSite(root: string, catalogs: Catalogs, port: number) 
   };
   return server;
 }
-export { sitemap };

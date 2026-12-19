@@ -67,12 +67,13 @@ export const vietnamese = Object.freeze<LanguageProfile>({
     gloss: 'forever',
   },
   copy: {
-    homeTitle: 'Tone Tower · Practice Vietnamese',
+    homeTitle: 'Vietnamese Tone Trainer & Listening Games – Tone Tower',
     homeDescription:
-      'Practise Vietnamese by listening to words and matching their written tone marks.',
+      'Play a free Vietnamese tone listening game. Hear a word and choose the matching tone mark as you climb Tone Tower.',
     guideDescription:
-      'Learn the six Vietnamese tones and their marks with playable pronunciation examples.',
-    practiceDescription: 'Practise Vietnamese tones at your own pace, without a timer or lives.',
+      'Explore the six Vietnamese tones and five written tone marks. Listen to examples and compare how each tone sounds.',
+    practiceDescription:
+      'Choose Vietnamese tones to compare, replay words and practise matching sounds to tone marks without a timer or lives.',
     loading: 'Play Tone Tower to practise the six Vietnamese tones.',
     recordings:
       'The recordings use synthetic speech generated with the ElevenLabs voice “Tuan Anh”. The generated speech can get a tone wrong.',

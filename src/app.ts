@@ -9,7 +9,7 @@ import { createAnalytics, gameAnalytics } from './analytics.ts';
 import { siteRoot, siteURL, localizeAssets } from './site-root.ts';
 import { languages } from './languages/profiles.ts';
 import { requireProfile } from './languages/profile.ts';
-import { site, languagePages, pageFromLocation } from './site.ts';
+import { site, languagePages, pageFromLocation, structuredData } from './site.ts';
 import { practiceConfigsFor, bindPracticeSetup, practiceDrill } from './ui/practice-setup.ts';
 import { createCreditsDialog } from './ui/credits-dialog.ts';
 import { createLibrary } from './content/library.ts';
@@ -500,6 +500,9 @@ function setPageLocation(page: string, replace = false) {
   });
   const metadata = pages[page];
   document.title = metadata.title;
+  required(document, '#page-schema').textContent = JSON.stringify(
+    structuredData(metadata, profile, page),
+  );
   for (const selector of [
     'meta[name="description"]',
     'meta[property="og:description"]',
