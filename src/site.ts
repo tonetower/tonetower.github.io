@@ -4,60 +4,89 @@ export const site = {
   siteUrl: 'https://tonetower.github.io/',
   repository: 'https://github.com/tonetower/tonetower.github.io',
 };
-export function languagePages(
-  profile: LanguageProfile,
-): Record<string, { path: string; title: string; description: string }> {
+export const chooser = {
+  path: '',
+  title: 'Tone Tower – Free Tone Training & Pronunciation Games',
+  description:
+    'Train your ear with free Cantonese, Mandarin and Vietnamese tone games. Listen to words, identify tones and practise Jyutping or Pinyin spelling.',
+};
+type Metadata = typeof chooser;
+export function languagePages(profile: LanguageProfile): Record<string, Metadata> {
   const root = profile.slug + '/',
     copy = profile.copy ?? {};
+  const { label, romanization } = profile;
+  const vietnamese = profile.id === 'vi';
   return {
     home: {
       path: root,
-      title:
-        copy.homeTitle ?? 'Tone Tower · ' + profile.label + ' ' + profile.romanization + ' games',
+      title: copy.homeTitle ?? `${label} Tone Trainer & ${romanization} Games – Tone Tower`,
       description:
         copy.homeDescription ??
-        'Practise ' +
-          profile.label +
-          ' tones and ' +
-          profile.romanization +
-          ' spelling with recordings in Tone Tower, Skyrail and focused exercises.',
+        `Listen to ${label} words and pick the right tone in Tone Tower. Type what you hear in ${romanization} in Skyrail, with or without tone numbers.`,
     },
     sounds: {
       path: root + 'guide/',
-      title:
-        (profile.guideName ?? profile.romanization + ' guide') +
-        ' · ' +
-        profile.label +
-        ' Tone Tower',
+      title: vietnamese
+        ? 'Vietnamese Tones – Pronunciation & Audio Guide | Tone Tower'
+        : `Learn ${romanization} – ${label} Pronunciation & Audio Guide | Tone Tower`,
       description:
         copy.guideDescription ??
-        'Learn ' +
-          profile.label +
-          ' sounds, tones, and ' +
-          profile.romanization +
-          ' spelling with playable pronunciation examples.',
+        `Learn how ${romanization} represents ${label} pronunciation. Hear examples of initials, finals and tones and see how they fit together in a syllable.`,
     },
     practice: {
       path: root + 'practice/',
-      title: 'Practice · ' + profile.label + ' Tone Tower',
+      title: vietnamese
+        ? 'Vietnamese Tone Listening Practice – Tone Tower'
+        : `${label} Tone & ${romanization} Practice – Tone Tower`,
       description:
         copy.practiceDescription ??
-        'Practise ' +
-          profile.label +
-          ' tones and ' +
-          profile.romanization +
-          ' spelling at your own pace, without a timer or lives.',
+        `Choose ${label} tones to compare or practise ${romanization} spelling by ear. Focus on tricky sounds at your own pace without a timer or lives.`,
     },
     about: {
       path: root + 'about/',
-      title: 'About · ' + profile.label + ' Tone Tower',
-      description:
-        'Practise ' +
-        (profile.id === 'vi' ? profile.label : profile.romanization) +
-        ' with Tone Tower. Explore the games, recordings, and open-source project.',
+      title: `About Tone Tower – ${label} Games & Audio Sources`,
+      description: vietnamese
+        ? 'Learn how Tone Tower teaches Vietnamese tone recognition, how its synthetic speech is generated and where to find the open-source project.'
+        : `Explore the ${label} listening and ${romanization} spelling games, learn where the recordings and readings come from and find the open-source project.`,
     },
   };
 }
+
+export function structuredData(metadata: Metadata, profile?: LanguageProfile, page?: string) {
+  const url = new URL(metadata.path, site.siteUrl).href;
+  const website = { '@id': site.siteUrl + '#website' };
+  const common = {
+    '@context': 'https://schema.org',
+    url,
+    description: metadata.description,
+    inLanguage: 'en',
+    isAccessibleForFree: true,
+  };
+  if (!profile) return { ...common, ...website, '@type': 'WebSite', name: 'Tone Tower' };
+  const application = { '@id': new URL(profile.slug + '/#app', site.siteUrl).href };
+  const details = { ...common, isPartOf: website, name: metadata.title };
+  if (page === 'about') return { ...details, '@type': 'AboutPage', about: application };
+  const teaches = [profile.label + ' tone recognition'];
+  if (profile.id !== 'vi') teaches.push(profile.romanization + ' spelling');
+  if (page === 'home')
+    return {
+      ...details,
+      ...application,
+      '@type': 'WebApplication',
+      name: 'Tone Tower – ' + profile.label,
+      applicationCategory: 'EducationalApplication',
+      browserRequirements: 'Requires JavaScript and audio playback',
+      teaches,
+    };
+  return {
+    ...details,
+    '@type': 'LearningResource',
+    teaches,
+    learningResourceType: page === 'sounds' ? 'Pronunciation guide' : 'Listening exercise',
+    isPartOf: application,
+  };
+}
+
 export const pages = Object.fromEntries(
   Object.values(languages).flatMap((profile) =>
     Object.entries(languagePages(profile)).map(([page, metadata]) => [

@@ -1,10 +1,37 @@
 import { escape } from '../../src/ui/dom.ts';
-import { pages, site, languagePages } from '../../src/site.ts';
+import { chooser, pages, site, languagePages, structuredData } from '../../src/site.ts';
 import { languages } from '../../src/languages/profiles.ts';
 import { aboutPageMarkup, soundPageMarkup } from '../../src/ui/info-pages.ts';
 import { catalogRows, referenceRows } from '../../src/content/catalog.ts';
 import { scriptSettingMarkup } from '../../src/ui/site-controls.ts';
 
+function headValues(
+  metadata: typeof chooser,
+  data: ReturnType<typeof structuredData>,
+): Record<string, string> {
+  const json = JSON.stringify(data).replaceAll('<', '\\u003c');
+  return {
+    title: escape(metadata.title),
+    description: escape(metadata.description),
+    canonical: escape(new URL(metadata.path, site.siteUrl).href),
+    shareImage: escape(new URL('assets/brand/share-card.png', site.siteUrl).href),
+    shareAlt:
+      'Tone Tower for Cantonese, Mandarin and Vietnamese, showing a Mandarin round with 你好 (hello).',
+    structuredData: '<script type="application/ld+json" id="page-schema">' + json + '</script>',
+  };
+}
+function fillTemplate(template: string, values: Record<string, string>) {
+  return template.replace(/\{\{(\w+)\}\}/g, (_, token: string) => {
+    if (!(token in values)) throw Error('Unknown page token: ' + token);
+    return values[token];
+  });
+}
+export function renderChooser(template: string) {
+  return fillTemplate(template, headValues(chooser, structuredData(chooser)));
+}
+export function robots() {
+  return 'User-agent: *\nAllow: /\n\nSitemap: ' + new URL('sitemap.xml', site.siteUrl).href + '\n';
+}
 function localizeLinks(html: string, profile: import('../../src/types.ts').LanguageProfile) {
   const routes = languagePages(profile);
   for (const [from, to] of [
@@ -25,12 +52,8 @@ export function renderPage(
   if (!metadata) throw Error('Unknown language page: ' + key);
   const profile = languages[metadata.language],
     page = metadata.page;
-  const url = new URL(metadata.path, site.siteUrl).href;
   const values: Record<string, string> = {
-    title: escape(metadata.title),
-    description: escape(metadata.description),
-    canonical: escape(url),
-    shareImage: escape(new URL('assets/brand/share-card.png', site.siteUrl).href),
+    ...headValues(metadata, structuredData(metadata, profile, page)),
     language: escape(profile.label),
     romanization: escape(profile.romanization),
     guideName: escape(profile.guideName ?? profile.romanization + ' guide'),
@@ -42,14 +65,9 @@ export function renderPage(
           profile.romanization +
           ' spelling.',
     ),
-    shareAlt:
-      'Tone Tower for Cantonese, Mandarin and Vietnamese, showing a Mandarin round with 你好 (hello).',
     scriptSetting: scriptSettingMarkup(profile),
   };
-  let html = localizeLinks(template, profile).replace(/\{\{(\w+)\}\}/g, (_, token: string) => {
-    if (!(token in values)) throw Error('Unknown page token: ' + token);
-    return values[token];
-  });
+  let html = fillTemplate(localizeLinks(template, profile), values);
   html = html.replace('<html lang="en">', '<html lang="en" data-language="' + profile.id + '">');
   const rootPrefix = '../'.repeat(metadata.path.split('/').filter(Boolean).length);
   html = html.replace(/<base[^>]*>/, '');
