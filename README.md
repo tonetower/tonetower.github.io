@@ -76,6 +76,10 @@ The root is a language chooser. Open `/cantonese/`, `/mandarin/` or `/vietnamese
 
 ## Checks
 
+For day-to-day edits, run `npm run test:quick` once or keep `npm run test:watch` open to rerun affected game and controller tests as you save. Both use Chromium and skip the audio tooling and production build.
+
+For layout and navigation changes, run a focused spec such as `npm run test:ui -- game-layout`. This starts only the development server and uses the existing catalogs. Run `npm run catalog` first on a fresh checkout or after changing content. Add `--project=phone` to focus on one viewport.
+
 ```sh
 npm test                # Vitest Node game tests; no FFmpeg required
 npm run test:controllers # Controller tests in real Chromium DOM
@@ -83,9 +87,12 @@ npm run test:tooling     # Content/tooling tests; FFmpeg + FFprobe required
 npm run test:all         # Vitest Node + browser, then Node tooling tests
 npm run typecheck        # Strict TypeScript checks
 npm run test:browser     # Build, then desktop/phone and production-route checks
+npm run check:dist       # Verify both deployment paths and published catalog examples
 npm run format:check    # Consistent source formatting
 npm run format          # Apply formatting
 ```
+
+If you already ran `npm run build` for the current changes, use `npx playwright test` to run the full browser suite against that build. See the [test audit](docs/TEST-AUDIT.md) for coverage by suite and how to select viewports.
 
 TypeScript, Vite, Vitest, tsx, Playwright and Prettier are development dependencies only. CI installs the lockfile and Chromium, checks types and formatting, runs all tests, enforces Mandarin and Vietnamese readiness, builds the site, and verifies distribution and browser behavior before deploying passing changes on `main` to GitHub Pages.
 

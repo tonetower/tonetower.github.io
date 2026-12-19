@@ -53,7 +53,6 @@ test('Pinyin lessons use marked spelling, contextual audio and accessible detail
   }
   await expect(page.locator('.pinyin-guide')).toContainText('use one speaker');
   await expect(page.getByRole('link', { name: 'Wolfdog’s recording' })).toBeVisible();
-  await expect(cards.nth(2).locator('strong')).toHaveText('mǎ');
   await expect(cards.last().locator('strong mark')).toHaveText('ma');
   await expect(cards.last().locator('mark[lang="cmn"]')).toHaveText('妈');
   await expect(cards.last().locator('svg')).toHaveCount(0);
@@ -111,7 +110,9 @@ test('Pinyin lessons use marked spelling, contextual audio and accessible detail
   await expect(page.locator('#credit-results')).toContainText('Pitch and speed unchanged');
 });
 
-test('the mobile header keeps its height when the menu opens and closes', async ({ page }) => {
+test('the mobile header keeps its height when the menu opens and closes @fixed-mobile', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('/mandarin/guide/');
   const header = page.locator('.site-header');

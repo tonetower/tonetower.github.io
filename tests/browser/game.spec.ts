@@ -125,11 +125,9 @@ test('Tower returns pointer replay focus to gameplay and keeps arrow shortcuts o
   await expect(page.locator('.tone-door:enabled')).toHaveCount(0);
 });
 
-test('a ready Tower door scores on one tap after the room stops moving', async ({
+test('a ready Tower door scores on one tap after the room stops moving @touch', async ({
   page,
-  hasTouch,
 }) => {
-  test.skip(!hasTouch, 'Requires touch input.');
   await start(page, 'tone');
   const doors = page.locator('.tone-door');
   await expect(doors.first()).toBeDisabled();
@@ -238,11 +236,7 @@ test('Cantonese practice labels all six tones and uses the selected pair', async
   await expectNoOverflow(page);
 });
 
-test('first completion reveals a permanent friend at home', async ({ page }) => {
-  test.skip(
-    required(page.viewportSize()).width < 700,
-    'One complete journey covers the unlock lifecycle.',
-  );
+test('first completion reveals a permanent friend at home @desktop', async ({ page }) => {
   test.setTimeout(90000);
   const extraWords = Array.from({ length: 120 }, (_, i) => ({
     ...singles[i % singles.length],

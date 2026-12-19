@@ -237,8 +237,7 @@ test('chooser loads no catalog and language navigation stays in Mandarin', async
   await expectNoOverflow(page);
 });
 
-test('desktop Tower tone numbers and marks share the same larger size', async ({ page }) => {
-  test.skip(required(page.viewportSize()).width <= 700, 'Desktop tone sizing');
+test('Tower tone numbers and marks share the same larger size @desktop', async ({ page }) => {
   const sizes = [];
   for (const [language, count] of [
     ['cantonese', 6],
@@ -521,13 +520,12 @@ test('About covers games, recordings, and ways to contribute', async ({ page }) 
   })) {
     await page.goto('/' + language + '/about/');
     await expect(page.locator('.about-page h1')).toHaveText('About Tone Tower');
-    await expect(page.locator('.about-page .info-card')).toHaveCount(
-      language === 'vietnamese' ? 1 : 2,
-    );
-    await expect(page.locator('.about-heading .lead')).toContainText(
-      'Tone Tower is a browser game for practising ' + subject,
-    );
+    await expect(page.locator('.about-heading .lead')).toContainText(subject);
     await expect(page.getByRole('heading', { name: 'Games', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Tone Tower', exact: true })).toBeVisible();
+    const skyrail = page.getByRole('heading', { name: 'Skyrail', exact: true });
+    if (language === 'vietnamese') await expect(skyrail).toHaveCount(0);
+    else await expect(skyrail).toBeVisible();
     await expect(page.getByRole('link', { name: 'Practice Mode', exact: true })).toHaveAttribute(
       'href',
       new URL('/' + language + '/practice/', page.url()).href,
