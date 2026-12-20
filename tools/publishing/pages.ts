@@ -5,18 +5,28 @@ import { aboutPageMarkup, soundPageMarkup } from '../../src/ui/info-pages.ts';
 import { catalogRows, referenceRows } from '../../src/content/catalog.ts';
 import { scriptSettingMarkup } from '../../src/ui/site-controls.ts';
 
+export function shareImagePath(slug = 'card') {
+  return 'assets/brand/share-' + slug + '.png';
+}
 function headValues(
   metadata: typeof chooser,
   data: ReturnType<typeof structuredData>,
+  profile?: import('../../src/types.ts').LanguageProfile,
 ): Record<string, string> {
+  const comparisons: Record<string, string> = {
+    yue: 'Tone 2 vs Tone 5',
+    cmn: 'Tone 2 vs Tone 3',
+    vi: 'Hỏi vs Ngã',
+  };
   const json = JSON.stringify(data).replaceAll('<', '\\u003c');
   return {
     title: escape(metadata.title),
     description: escape(metadata.description),
     canonical: escape(new URL(metadata.path, site.siteUrl).href),
-    shareImage: escape(new URL('assets/brand/share-card.png', site.siteUrl).href),
-    shareAlt:
-      'Tone Tower for Cantonese, Mandarin and Vietnamese, showing a Mandarin round with 你好 (hello).',
+    shareImage: escape(new URL(shareImagePath(profile?.slug), site.siteUrl).href),
+    shareAlt: profile
+      ? escape('Tone Tower – ' + profile.label + ' listening example, ' + comparisons[profile.id])
+      : 'Tone Tower for Cantonese, Mandarin and Vietnamese, showing a Mandarin round with 你好 (hello).',
     structuredData: '<script type="application/ld+json" id="page-schema">' + json + '</script>',
   };
 }
@@ -53,7 +63,7 @@ export function renderPage(
   const profile = languages[metadata.language],
     page = metadata.page;
   const values: Record<string, string> = {
-    ...headValues(metadata, structuredData(metadata, profile, page)),
+    ...headValues(metadata, structuredData(metadata, profile, page), profile),
     language: escape(profile.label),
     romanization: escape(profile.romanization),
     guideName: escape(profile.guideName ?? profile.romanization + ' guide'),

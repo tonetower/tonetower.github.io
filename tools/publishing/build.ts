@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { publicationManifest, safePublicationPath } from './manifest.ts';
 import { buildCatalogs } from '../catalog/catalog.ts';
 import { prepareSite, buildSite } from './vite.ts';
-import { robots, sitemap } from './pages.ts';
+import { languages } from '../../src/languages/profiles.ts';
+import { robots, sitemap, shareImagePath } from './pages.ts';
 export async function publish(root = process.cwd()) {
   root = await realpath(root);
   const catalogs: Record<string, import('../../src/types.ts').Catalog> = await buildCatalogs(root);
@@ -24,7 +25,8 @@ export async function publish(root = process.cwd()) {
       'LICENSE',
       'THIRD_PARTY_NOTICES.md',
       '.nojekyll',
-      'assets/brand/share-card.png',
+      shareImagePath(),
+      ...Object.values(languages).map((profile) => shareImagePath(profile.slug)),
       ...Object.keys(catalogs).map((id) => 'catalogs/' + id + '.json'),
       ...Object.values(catalogs).flatMap((c) => c.recordings.map((r) => r.audio)),
     ];

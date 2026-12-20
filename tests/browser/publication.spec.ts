@@ -7,6 +7,36 @@ for (const base of [
   'http://127.0.0.1:4176/',
   'http://127.0.0.1:4177/release-check/renamed-project/',
 ]) {
+  test(
+    'shared practice links preselect without starting or changing saved settings at ' + base,
+    async ({ page }) => {
+      const route = base + 'cantonese/practice/';
+      const selected = page.locator('[data-practice-tone][aria-pressed="true"]');
+      const tones = () =>
+        selected.evaluateAll((nodes) =>
+          nodes.map((node) => node.getAttribute('data-practice-tone')),
+        );
+      await page.goto(route + '?mode=tone&tones=2,5&source=teacher');
+      await expect.poll(tones).toEqual(['2', '5']);
+      await expect(page.locator('#start-adventure')).toBeEnabled();
+      await expect(page.locator('.tone-door')).toHaveCount(0);
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+        'href',
+        site.siteUrl + 'cantonese/practice/',
+      );
+      await page.goto(route);
+      await expect(selected).toHaveCount(6);
+      await page.locator('[data-practice-tone="1"]').click();
+      await expect.poll(tones).toEqual(['2', '3', '4', '5', '6']);
+      expect(new URL(page.url()).searchParams.get('tones')).toBe('2,3,4,5,6');
+      await page.goto(route + '?mode=spelling&focus=initials&source=teacher');
+      await expect(page.locator('[data-practice-setting="spellingFocus"]')).toHaveValue('initials');
+      await page.locator('#setup-game').click();
+      expect(new URL(page.url()).search).toBe('?source=teacher');
+      await page.goBack();
+      await expect(page.locator('[data-practice-setting="spellingFocus"]')).toHaveValue('initials');
+    },
+  );
   test('public metadata without JavaScript at ' + base, async ({ browser }) => {
     const page = await browser.newPage({ javaScriptEnabled: false });
     try {

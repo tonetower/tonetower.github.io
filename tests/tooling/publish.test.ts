@@ -60,7 +60,8 @@ test('publication follows runtime dependencies, includes credits, and excludes l
     "body {font-family:Game} @font-face{font-family:Game;src:url('../../assets/fonts/game.ttf')}",
   );
   await put('assets/fonts/game.ttf', Buffer.alloc(5000));
-  await put('assets/brand/share-card.png', 'share card');
+  for (const slug of ['card', 'cantonese', 'mandarin', 'vietnamese'])
+    await put('assets/brand/share-' + slug + '.png', 'share card');
   await put('favicon.ico', 'icon');
   await put('assets/fonts/game-LICENSE.txt', 'Font licence');
   await put('LICENSE', 'Code licence');

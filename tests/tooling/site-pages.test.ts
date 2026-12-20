@@ -9,10 +9,10 @@ import { renderChooser, renderPage, sitemap } from '../../tools/publishing/pages
 const productionUrl = 'https://tonetower.github.io/';
 const repositoryUrl = 'https://github.com/tonetower/tonetower.github.io';
 
-function assertPublicMetadata(html: string, url: string) {
+function assertPublicMetadata(html: string, url: string, slug = 'card') {
   assert.ok(html.includes(`rel="canonical" href="${url}"`));
   assert.ok(html.includes(`property="og:url" content="${url}"`));
-  const shareImage = productionUrl + 'assets/brand/share-card.png';
+  const shareImage = productionUrl + 'assets/brand/share-' + slug + '.png';
   assert.ok(html.includes(`property="og:image" content="${shareImage}"`));
   assert.ok(html.includes(`name="twitter:image" content="${shareImage}"`));
 }
@@ -24,7 +24,7 @@ test('language pages have static content, independent navigation, metadata and p
       html = renderPage(template, key),
       url = productionUrl + metadata.path;
     assert.ok(html.includes('<title>' + escape(metadata.title) + '</title>'));
-    assertPublicMetadata(html, url);
+    assertPublicMetadata(html, url, profile.slug);
     assert.ok(html.includes('content="' + escape(metadata.description) + '"'));
     assert.ok(html.includes('data-language="' + profile.id + '"'));
     const prefix = '../'.repeat(metadata.path.split('/').filter(Boolean).length);
