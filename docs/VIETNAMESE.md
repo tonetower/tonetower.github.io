@@ -1,7 +1,7 @@
 # Vietnamese tones
 
 Vietnamese lives at `/vietnamese/` with its own guide, practice, About page and
-saved progress. It offers Tone Tower only.
+saved progress. It offers Tone Tower and Skyrail.
 
 ```sh
 npm start
@@ -9,7 +9,7 @@ npm start
 
 Open http://127.0.0.1:4173/vietnamese/.
 
-## What the player sees
+## Tone Tower
 
 A recording of a word of two to four syllables plays, and one syllable is
 highlighted. The word is displayed without its tones, so `xin chào` appears as
@@ -40,10 +40,37 @@ the meaning gets its tones back. With reduced motion the cover is removed
 without animation. The word’s size follows its letter count, so the longest
 four-syllable words stay on one line on a phone.
 
+## Skyrail
+
+The written word is the answer, so a dashed gap of constant width stands in for each
+syllable the player must type. The meaning is shown from the start, with `…` where it
+quotes the word: `lifesaving (áo …)`. Every word has two syllables.
+
+| Spans  | Shown              | Typed          |
+| ------ | ------------------ | -------------- |
+| 1–20   | the other syllable | one syllable   |
+| 21–40  | nothing            | one syllable   |
+| 41–100 | nothing            | the whole word |
+
+Easy uses words up to frequency rank 2,000 and Normal up to 5,000; Hard and Extreme use
+all of them. The catalog build derives this `practiceTier` from the rank. Tone Tower is
+not filtered.
+
+Answers may come from a Vietnamese keyboard, the buttons under the field, or Telex or
+VNI typed on a plain keyboard (`truwowngf`, `tru7o7ng2`). Spaces are optional, and either
+placement convention for the tone mark is accepted. Without tones still requires đ, ă, â,
+ê, ô, ơ and ư. As in the other languages, a complete answer advances at once, so an
+unmarked syllable is accepted as soon as its letters are right.
+
+Spellings that sound alike in northern speech are interchangeable: `d`, `gi` and `r`;
+`s` and `x`; `ch` and `tr`; and open `i` and `y`. The standard spelling appears once the
+span is built. `soundOf` in `src/languages/vietnamese.ts` holds these rules. Nobody has
+yet confirmed by ear that the current voice merges each pair.
+
 ## Profile
 
 `vietnamese` in `src/languages/vietnamese/profile.ts` uses named tone IDs and
-`challenges: ['tone']`. A few optional profile fields carry what differs from the
+`challenges: ['tone', 'tide']`. A few optional profile fields carry what differs from the
 romanised languages; the shared game reads them without checking the language:
 
 - `toneDefinitions[].markPath` is the SVG path of the written mark. A door, guide
@@ -55,8 +82,15 @@ romanised languages; the shared game reads them without checking the language:
 - `concealMeaning(text)` returns a meaning with the tones removed from the
   Vietnamese syllables it quotes. The prompt shows that version while the word
   is covered. Borrowed words such as `attaché` are left as written.
+- `concealWord(text, word)` marks the written word as the Skyrail answer. The prompt
+  leaves gaps for it, and the meaning shows `…` where it quotes the word.
+- `railSyllables` limits Skyrail to words of that length and starts with one syllable
+  of a word instead of a single-syllable recording.
+- `tieredChallenges` names the games whose Easy and Normal runs use common words.
+- `spaceInAnswer` leaves Space to the answer field; the up arrow replays.
+- `spellingName` is what the game calls the spelling a player types.
 - `copy` and `guideName` replace wording that assumes a separate romanisation,
-  Skyrail or human recordings: page titles and descriptions, the navigation
+  human recordings: page titles and descriptions, the navigation
   label, the home introduction, and the recording credits.
 
 `src/languages/vietnamese.ts` splits a syllable into letters and tone and finds

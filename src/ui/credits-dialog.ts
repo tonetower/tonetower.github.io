@@ -25,7 +25,7 @@ export function createCreditsDialog({ dialogBody, profile, loadRows, openDialog 
           >Find a recording<input
             id="credit-search"
             type="search"
-            placeholder="${profile.challenges.includes('tide') ? 'Written form, ' + profile.romanization + ', creator…' : 'Written form, meaning, voice…'}"
+            placeholder="${profile.challenges.includes('tide') && !profile.concealWord ? 'Written form, ' + profile.romanization + ', creator…' : 'Written form, meaning, voice…'}"
             autocomplete="off"
         /></label>
         <div id="credit-results"></div>`,

@@ -47,6 +47,8 @@ const digits = { sắc: 1, huyền: 2, hỏi: 3, ngã: 4, nặng: 5, ngang: '' }
 // tone. Single syllables are avoided: a synthetic voice reads them less reliably.
 const references = ['chú ý', 'hoàn toàn', 'đảm bảo', 'mãi mãi', 'hiện tại', 'hôm nay'];
 export const VIETNAMESE_TONES = Object.freeze(Object.keys(digits));
+// Easy Skyrail runs ask the most common words, and Normal runs a wider everyday set.
+const practiceTier = (rank: number) => (rank <= 2000 ? 'easy' : rank <= 5000 ? 'normal' : 'hard');
 const emptyVietnamese = () => ({ version: 1, voices: {}, words: [] });
 
 // File names and IDs use the VNI typing convention, which is unambiguous in ASCII.
@@ -463,6 +465,7 @@ async function buildVietnameseCatalogUnlocked(root: string) {
       forms: { default: row.text },
       gloss: row.gloss ?? '',
       metadata: { frequency: row.frequency },
+      practiceTier: practiceTier(row.frequency.rank),
     });
     catalog.pronunciations.push({
       id,

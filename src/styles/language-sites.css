@@ -270,12 +270,44 @@ html[data-language='cmn'] .primary {
   min-height: 44px;
   font-size: 1rem;
 }
+/* Seven letters fill the first row on a phone and five tones the second. */
+@media (max-width: 700px) {
+  .typing-tools.has-letters {
+    display: grid;
+    grid-template-columns: repeat(35, minmax(0, 1fr));
+    gap: 0.3rem 0;
+  }
+  .typing-tools.has-letters button {
+    grid-column: span 5;
+    min-width: 0;
+    margin-inline: 2px;
+    padding-inline: 0;
+  }
+  .typing-tools.has-letters button:nth-child(n + 8) {
+    grid-column: span 7;
+  }
+  /* With little room above the keyboard, one row scrolls sideways. */
+  body.keyboard-tight .typing-tools.has-letters {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  body.keyboard-tight .typing-tools.has-letters button {
+    flex: 0 0 auto;
+    min-width: 42px;
+    padding-inline: 0.5rem;
+  }
+}
 /* Vietnamese letters are missing from the interface font; keep each word in one typeface. */
 [lang='vi'],
 html[data-language='vi']
   :is(
     .tone-name,
     .prompt-romanization,
+    #transcription-answer,
+    .typing-tools button,
+    .skyrail-example,
+    .practice-example,
     #tower-message,
     .practice-tone-options,
     .ending-word,

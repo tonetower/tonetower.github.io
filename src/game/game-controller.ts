@@ -791,8 +791,10 @@ export function createGameController({
     const typing = target?.closest('input, textarea, select, [contenteditable]');
     if (typing && typing !== input) return;
 
+    if (event.key === ' ' && typing && profile.spaceInAnswer) return;
     if (
       event.key === ' ' ||
+      (isTide() && profile.spaceInAnswer && event.key === 'ArrowUp') ||
       (event.key.toLowerCase() === 'r' && (!isTide() || !profile.allowWordSpaces))
     ) {
       event.preventDefault();

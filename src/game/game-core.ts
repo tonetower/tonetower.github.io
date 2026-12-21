@@ -61,7 +61,12 @@ export function defaultPractice(challenge: Challenge, profile: LanguageProfile):
     format: 'drill',
     length: 20,
     start: 1,
-    content: challenge === 'tide' ? 'single' : profile.practiceToneContent,
+    content:
+      challenge !== 'tide'
+        ? profile.practiceToneContent
+        : profile.railSyllables
+          ? 'mixed'
+          : 'single',
     spellingFocus: 'full',
     singleSyllableOnly: false,
     target: challenge === 'tide' ? 'whole' : 'highlighted',
@@ -122,6 +127,12 @@ function compatibleWords(config: ExerciseConfig, words: ExerciseRow[], profile: 
         config.content === 'mixed' ||
         (config.content === 'single' ? w.syllables.length === 1 : w.syllables.length > 1),
     )
+    .filter(
+      (w) =>
+        config.challenge !== 'tide' ||
+        !profile.railSyllables ||
+        w.syllables.length === profile.railSyllables,
+    )
     .filter((w) => !config.focusIds.length || config.focusIds.includes(w.id))
     .filter(
       (w) =>
@@ -130,7 +141,12 @@ function compatibleWords(config: ExerciseConfig, words: ExerciseRow[], profile: 
     );
 }
 
-function stageCoverageErrors(config: ExerciseConfig, pool: ExerciseRow[]): string[] {
+function stageCoverageErrors(
+  config: ExerciseConfig,
+  pool: ExerciseRow[],
+  profile: LanguageProfile,
+): string[] {
+  if (profile.railSyllables) return [];
   if (config.challenge !== 'tide' || config.target !== 'stage' || config.content !== 'mixed')
     return [];
   const start = config.format === 'rehearsal' ? config.start - 1 : 0;
@@ -241,7 +257,7 @@ export function validatePractice(
       )
     )
       errors.push('The selected recordings do not cover every chosen tone.');
-    if (pool.length) errors.push(...stageCoverageErrors(config, pool));
+    if (pool.length) errors.push(...stageCoverageErrors(config, pool, profile));
   }
   return { valid: !errors.length, errors, config };
 }
@@ -309,7 +325,7 @@ export function createRun(
   const compatible = compatibleWords(config, words, profile);
   const difficulty = config.challenge === 'tone' ? config.variant : config.difficulty;
   const filterVocabulary =
-    profile.id === 'cmn' &&
+    profile.tieredChallenges?.includes(config.challenge) &&
     !config.practice &&
     (difficulty === 'easy' || difficulty === 'normal') &&
     compatible.some((word) => word.practiceTier !== undefined);
@@ -322,7 +338,7 @@ export function createRun(
     : compatible;
   if (!pool.length) throw Error('No recordings match this challenge.');
   if (!config.practice) {
-    const errors = stageCoverageErrors(config, pool);
+    const errors = stageCoverageErrors(config, pool, profile);
     if (errors.length) throw Error(errors.join(' '));
   }
   let used = new Set<string>(),
@@ -436,7 +452,12 @@ export function createRun(
         return this.word;
       }
       let eligible = pool;
-      if (config.challenge === 'tide' && config.target === 'stage' && config.content === 'mixed')
+      if (
+        config.challenge === 'tide' &&
+        config.target === 'stage' &&
+        config.content === 'mixed' &&
+        !profile.railSyllables
+      )
         eligible = eligible.filter((w) =>
           this.opened < 20 ? w.syllables.length === 1 : w.syllables.length > 1,
         );

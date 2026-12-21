@@ -77,7 +77,7 @@ export function validateCatalog(
     if (typeof entry.gloss !== 'string') throw Error('Invalid gloss for ' + entry.id);
     if (
       entry.practiceTier !== undefined &&
-      (profile.id !== 'cmn' ||
+      (!profile.tieredChallenges ||
         typeof entry.practiceTier !== 'string' ||
         !['easy', 'normal', 'hard'].includes(entry.practiceTier))
     )

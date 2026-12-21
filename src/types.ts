@@ -140,6 +140,8 @@ export interface ToneDefinition {
 }
 interface TypingHelper {
   value: string;
+  // A letter is offered in both answer styles, a tone only when tones are asked.
+  letter?: boolean;
   label: string;
   description: string;
   apply?: (value: string, start: number, end: number) => { value: string; caret: number };
@@ -184,6 +186,16 @@ export interface LanguageProfile extends Transcription {
   typingHelpers: readonly TypingHelper[];
   concealTone?: (text: string) => { base: string; index: number } | null;
   concealMeaning?: (text: string) => string;
+  // Set when the written word is itself the Skyrail answer: the prompt leaves a gap for it.
+  concealWord?: (text: string, word: string) => string;
+  // Skyrail asks only words of this many syllables, starting with one syllable of a word.
+  railSyllables?: number;
+  // Games whose Easy and Normal runs keep to more common words.
+  tieredChallenges?: readonly Challenge[];
+  // Space belongs to the answer; the up arrow replays instead.
+  spaceInAnswer?: boolean;
+  // What Skyrail players type, where the romanization's name would not be clear.
+  spellingName?: string;
   guideName?: string;
   copy?: {
     homeTitle?: string;

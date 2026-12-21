@@ -269,14 +269,10 @@ for (const base of [
           ).toHaveAttribute('href', base + other + '/');
         await page.goto(base + language + '/practice/');
         await expect(page.locator('#start-adventure')).toBeVisible();
-        if (language !== 'vietnamese')
-          await page.locator('[data-mode-card][data-destination="rail"]').click();
-        else await expect(page.locator('[data-destination="rail"]:visible')).toHaveCount(0);
+        await page.locator('[data-mode-card][data-destination="rail"]').click();
         await page.locator('#setup-practice').click();
         await page.locator('#start-adventure').click();
-        await expect(
-          page.locator(language === 'vietnamese' ? '.tone-door' : '#check-answer').first(),
-        ).toBeEnabled();
+        await expect(page.locator('#check-answer')).toBeEnabled();
         const audio = await page.evaluate(() => window.__audioPlays.at(-1) ?? '');
         expect(audio.startsWith(base + 'audio/')).toBe(true);
         const response = await page.request.get(audio);
@@ -290,14 +286,11 @@ for (const base of [
           );
           const recording = catalog.recordings.find((row) => base + row.audio === audio);
           if (!recording) throw Error('Unknown recording ' + audio);
-          const target = await page
-            .locator('.prompt-syllable')
-            .evaluateAll((nodes) =>
-              nodes.findIndex((node) => node.classList.contains('is-target')),
-            );
+          const reading = catalog.pronunciations.find((p) => p.id === recording.pronunciationId);
+          if (!reading) throw Error('Unknown reading ' + audio);
           await page
-            .locator('.tone-door[data-tone="' + recording.realizedTones[target] + '"]')
-            .click();
+            .locator('#transcription-answer')
+            .fill(reading.syllables.map((syllable) => syllable.transcription).join(' '));
           await expect(page.locator('.game-progress-label')).toContainText('1 / 20');
           await expect(page.locator('.recording-report')).toHaveCount(0);
         }

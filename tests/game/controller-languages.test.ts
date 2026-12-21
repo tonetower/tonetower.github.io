@@ -309,3 +309,50 @@ test('quoted Vietnamese in a meaning is concealed until the answer is revealed',
   assert.equal(h.app.dataset.outcome, 'success');
   assert.equal(required(h.app, '.prompt-gloss').textContent.trim(), 'lifesaving (áo cứu sinh)');
 });
+
+test('Vietnamese Skyrail hides the written answer until the span is built', async () => {
+  const h = harness({}, vietnameseWords.slice(3), vietnamese);
+  h.controller.start({ challenge: 'tide', practice: true, variant: 'full', target: 'whole' });
+  h.audio();
+  await flush();
+  assert.equal(h.app.querySelectorAll('.prompt-gap').length, 2);
+  assert.equal(required(h.app, '.prompt-gloss').textContent.trim(), 'lifesaving (áo …)');
+  assert.notMatch(h.app.innerHTML, /cứu|sinh/);
+  const input = required(h.app, '#transcription-answer'),
+    requests = h.requests.length;
+  // Space belongs to the answer, and the up arrow replays.
+  const space = fire(input, 'keydown', { key: ' ' });
+  assert.equal(space.defaultPrevented, false);
+  assert.equal(h.requests.length, requests);
+  fire(input, 'keydown', { key: 'ArrowUp' });
+  assert.equal(h.requests.length, requests + 1);
+  input.value = 'cuwus xinh';
+  fire(input, 'input');
+  assert.equal(h.controller.state.cleared, 1);
+  assert.equal(h.app.querySelectorAll('.prompt-gap').length, 0);
+  assert.equal(
+    [...h.app.querySelectorAll('.prompt-character')].map((node) => node.textContent).join(' '),
+    'cứu sinh',
+  );
+  assert.equal(required(h.app, '.prompt-gloss').textContent.trim(), 'lifesaving (áo cứu sinh)');
+  h.controller.dispose();
+});
+
+test('Vietnamese Skyrail shows the other syllable on its first stretch', async () => {
+  const h = harness({}, vietnameseWords.slice(3), vietnamese);
+  h.controller.start({ challenge: 'tide', variant: 'spelling', difficulty: 'normal' });
+  h.audio();
+  await flush();
+  assert.equal(h.app.querySelectorAll('.prompt-gap').length, 1);
+  assert.ok(required(h.app, '.is-target .prompt-gap'));
+  assert.equal(
+    required(h.app, 'label[for="transcription-answer"]').textContent,
+    'Vietnamese for the highlighted syllable',
+  );
+  // Letters are offered without tones; the tone buttons are not.
+  assert.deepEqual(
+    [...h.app.querySelectorAll('.typing-tools button')].map((node) => node.textContent),
+    [...'đăâêôơư'],
+  );
+  h.controller.dispose();
+});

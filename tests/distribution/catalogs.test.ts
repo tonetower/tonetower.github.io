@@ -58,6 +58,9 @@ test('the published Vietnamese collection is ready for a full climb', async () =
     vietnamese.tones,
   );
   assert.ok(anchors.every((row) => row.syllables.every((s) => s.tone === row.tone)));
+  // An Easy Skyrail run needs well over 100 common two-syllable words.
+  const easy = rows.filter((row) => row.practiceTier === 'easy' && row.syllables.length === 2);
+  assert.ok(easy.length > 500);
   // The home page example plays one of them.
   assert.ok(rows.some((row) => row.transcription === vietnamese.example.transcription));
 });
