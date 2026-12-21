@@ -414,3 +414,63 @@ for (const language of ['vietnamese', 'mandarin'])
     await start();
     await expect(tools).toBeVisible();
   });
+
+test('Skyrail works with a phone keyboard that composes each word', async ({ page }) => {
+  await page.route('**/catalogs/vi.json', (route) =>
+    route.fulfill({
+      json: catalogOf([...references, ['thị trường', 'market']], { examplesOnly: true }),
+    }),
+  );
+  await loaded(page, '/vietnamese/practice/?mode=spelling&includeTones=1');
+  await page.locator('#start-adventure').click();
+  await expect(page.locator('#app')).toHaveAttribute('data-view', 'game');
+  await page.clock.runFor(150);
+  const input = page.locator('#transcription-answer'),
+    keyboard = await page.context().newCDPSession(page);
+  const compose = (text: string) =>
+    keyboard.send('Input.imeSetComposition', {
+      text,
+      selectionStart: text.length,
+      selectionEnd: text.length,
+    });
+  await input.click();
+  await compose('thi');
+  await page.getByRole('button', { name: 'Dấu nặng' }).click();
+  await expect(input).toHaveValue('thị');
+  await expect(input).toBeFocused();
+  await page.keyboard.type(' ');
+  await compose('tr');
+  await page.getByRole('button', { name: 'Letter ư' }).click();
+  await expect(input).toHaveValue('thị trư');
+  await compose('ờn');
+  await expect(page.locator('#app')).not.toHaveAttribute('data-outcome', 'success');
+  // The answer counts without a space or Enter to end the composition.
+  await compose('ờng');
+  await expect(page.locator('#app')).toHaveAttribute('data-outcome', 'success');
+  await page.clock.runFor(1050);
+  await expect(input).toHaveValue('');
+});
+
+test('the typing buttons stay within a phone with little room above its keyboard @fixed-mobile', async ({
+  page,
+}) => {
+  await loaded(page, '/vietnamese/practice/?mode=spelling&includeTones=1');
+  await page.locator('#start-adventure').click();
+  await expect(page.locator('#app')).toHaveAttribute('data-view', 'game');
+  await page.clock.runFor(150);
+  await page.locator('#transcription-answer').click();
+  const tools = page.locator('.typing-tools');
+  for (const width of [390, 320])
+    for (const height of [420, 340]) {
+      await page.setViewportSize({ width, height });
+      await expect(page.locator('body')).toHaveClass(
+        height < 400 ? /keyboard-tight/ : /keyboard-open/,
+      );
+      await expectNoOverflow(page);
+      const check = required(await page.locator('#check-answer').boundingBox());
+      expect(check.x + check.width).toBeLessThanOrEqual(width);
+    }
+  // The single row scrolls, so the last tone stays reachable.
+  await tools.getByRole('button', { name: 'Dấu nặng' }).scrollIntoViewIfNeeded();
+  await expect(tools.getByRole('button', { name: 'Dấu nặng' })).toBeInViewport({ ratio: 1 });
+});

@@ -60,7 +60,8 @@ Answers may come from a Vietnamese keyboard, the buttons under the field, or Tel
 VNI typed on a plain keyboard (`truwowngf`, `tru7o7ng2`). Spaces are optional, and either
 placement convention for the tone mark is accepted. Without tones still requires đ, ă, â,
 ê, ô, ơ and ư. As in the other languages, a complete answer advances at once, so an
-unmarked syllable is accepted as soon as its letters are right.
+unmarked syllable is accepted as soon as its letters are right. Phone keyboards compose
+the word while it is typed; a correct answer or a typing button ends that composition.
 
 Spellings that sound alike in northern speech are interchangeable: `d`, `gi` and `r`;
 `s` and `x`; `ch` and `tr`; and open `i` and `y`. The standard spelling appears once the
@@ -83,7 +84,8 @@ romanised languages; the shared game reads them without checking the language:
   Vietnamese syllables it quotes. The prompt shows that version while the word
   is covered. Borrowed words such as `attaché` are left as written.
 - `concealWord(text, word)` marks the written word as the Skyrail answer. The prompt
-  leaves gaps for it, and the meaning shows `…` where it quotes the word.
+  leaves gaps for it, and the meaning shows `…` where it quotes the word or another
+  accepted spelling of it.
 - `railSyllables` limits Skyrail to words of that length and starts with one syllable
   of a word instead of a single-syllable recording.
 - `tieredChallenges` names the games whose Easy and Normal runs use common words.

@@ -250,8 +250,9 @@ export const quocNgu: Transcription & {
       }),
   // Skyrail asks for the word itself, so a meaning that quotes it leaves a gap there.
   concealWord(text, word) {
+    // Another accepted spelling gives the answer away too: chia sẻ for chia xẻ.
     const plain = (value: string) =>
-      lower(value).normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd');
+      soundOf(lower(value).normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd'));
     const target = lower(word).split(/\s+/).map(plain),
       tokens = String(text ?? '')
         .normalize('NFC')

@@ -521,6 +521,12 @@ test('a meaning leaves a gap where it quotes the Skyrail word', () => {
   );
   assert.equal(vietnamese.concealWord!('to renovate; Doi Moi', 'đổi mới'), 'to renovate; …');
   assert.equal(vietnamese.concealWord!('to use', 'sử dụng'), 'to use');
+  // A spelling that sounds the same is an answer too.
+  assert.equal(
+    vietnamese.concealWord!('to share (variant of chia sẻ)', 'chia xẻ'),
+    'to share (variant of …)',
+  );
+  assert.equal(vietnamese.concealWord!('extremely (= cực kỳ)', 'cực kì'), 'extremely (= …)');
 });
 
 test('Vietnamese Skyrail crosses 100 spans with two-syllable words, one syllable at first', () => {
