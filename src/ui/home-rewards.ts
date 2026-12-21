@@ -5,7 +5,7 @@ export const rewardNames: Record<Challenge, Record<Difficulty, string>> = {
   tone: {
     easy: 'Butterfly garden',
     normal: 'Rooftop cat',
-    hard: 'Summit banner',
+    hard: 'Tower banner',
     extreme: 'Spire dragon',
   },
   tide: {

@@ -21,6 +21,16 @@ export const districts = {
   ],
 };
 
+export function progressUnit(world: import('../types.ts').Challenge, count: number) {
+  return world === 'tide'
+    ? count === 1
+      ? 'bridge built'
+      : 'bridges built'
+    : count === 1
+      ? 'floor climbed'
+      : 'floors climbed';
+}
+
 export function worldScene(
   world: import('../types.ts').Challenge,
   { position = 1, phase = 'answering', content = '', count = 2 } = {},
@@ -37,7 +47,7 @@ export function worldScene(
     '"><span class="world-sr-only">' +
     (world === 'tone' ? 'Tower interior' : 'Skyrail viaduct') +
     ', ' +
-    (world === 'tone' ? 'floor ' : 'span ') +
+    (world === 'tone' ? 'floor ' : 'bridge ') +
     position +
     '.</span><canvas class="world-canvas" width="480" height="240" aria-hidden="true"></canvas><div class="scene-content">' +
     content +

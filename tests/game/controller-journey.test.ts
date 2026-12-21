@@ -73,7 +73,7 @@ test('Skyrail landings and progress describe spans', async () => {
   input.value = h.controller.state.expected();
   fire(input, 'input');
   assert.strictEqual(h.controller.phase, 'landing');
-  assert.match(h.app.innerHTML, /20 spans crossed/);
+  assert.match(h.app.innerHTML, /20 bridges built/);
   assert.match(h.app.innerHTML, /Depart when ready/);
   assert.notMatch(h.app.innerHTML, /Continue the ascent/);
   h.controller.dispose();
@@ -383,7 +383,8 @@ test('a Skyrail victory shows the final station and a single way home', async ()
     required(h.app, '#run-end-title').textContent,
     'You reached the final station',
   );
-  assert.strictEqual(required(h.app, '.run-conclusion .results-actions').children.length, 1);
+  assert.ok(required(h.app, '#share-score'));
+  assert.strictEqual(h.app.querySelector('#retry-run'), null);
   h.click('#ending-home');
   assert.strictEqual(h.homes.length, 1);
 });
@@ -394,7 +395,7 @@ test('Tower progress exposes the full height while Skyrail retains its journey r
     h.controller.start({ challenge });
     h.audio();
     await flush();
-    if (challenge === 'tone') assert.match(h.app.innerHTML, /0 \/ 100 floors lit/);
+    if (challenge === 'tone') assert.match(h.app.innerHTML, /0 \/ 100 floors climbed/);
     else assert.notMatch(h.app.innerHTML, /of 100|\/ 100|aria-valuemax="100"/);
     h.controller.dispose();
   }

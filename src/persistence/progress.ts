@@ -296,6 +296,8 @@ export function recordRun(progress: Progress, run: Run): Progress {
     run.config.difficulty,
   );
   if (!result) return progress;
+  // A first run has nothing to beat, so it is not announced as a new best.
+  run.newBest = result.runs > 0 && run.opened > result.best;
   result.runs++;
   result.best = Math.max(result.best, run.opened);
   if (run.status === 'won') {

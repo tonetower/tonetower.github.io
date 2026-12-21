@@ -3,7 +3,7 @@ import { toneLabel } from '../ui/tone-presentation.ts';
 import { recordingIssueUrl } from '../ui/recording-report.ts';
 import { RAIL_CARS } from '../world/skyrail-world.ts';
 import { escape } from '../ui/dom.ts';
-import { districts } from '../world/worlds.ts';
+import { districts, progressUnit } from '../world/worlds.ts';
 
 export interface FeedbackState {
   audioFailed: boolean;
@@ -118,17 +118,20 @@ export function gameFeedback(
       practice = run.config.practice && run.status === 'complete';
     return (
       '<section class="tower-run-end" aria-labelledby="tower-end-title"><span class="eyebrow">' +
-      (practice ? 'PRACTICE TONES' : won ? '100 FLOORS · THE SUMMIT IS YOURS' : 'RUN ENDED') +
+      (practice ? 'PRACTICE TONES' : won ? '100 FLOORS · YOU REACHED THE TOP' : 'RUN ENDED') +
       '</span><h2 id="tower-end-title">' +
       (practice ? 'Practice complete.' : won ? 'The whole tower is alight.' : 'Tower run ended.') +
       '</h2><p>' +
       (won
         ? 'Take one last step into the open sky.'
-        : run.cleared + ' ' + (practice ? 'correct answers' : 'floors lit') + '.') +
+        : run.cleared +
+          ' ' +
+          (practice ? 'correct answers' : progressUnit('tone', run.cleared)) +
+          '.') +
       '</p><div class="results-actions">' +
       recordingReport() +
       towerContinue(
-        practice ? 'See practice results' : won ? 'Step onto the summit' : 'Finish this climb',
+        practice ? 'See practice results' : won ? 'Step onto the roof' : 'Finish this climb',
       ) +
       '</div></section>'
     );
