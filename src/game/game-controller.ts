@@ -364,7 +364,13 @@ export function createGameController({
       button.addEventListener('click', () => {
         const inserted = button.dataset.insert ?? '';
         const input = q('#transcription-answer')!;
-        if (!input || input.disabled || input.composing) return;
+        if (!input || input.disabled) return;
+        if (input.composing) {
+          // Elsewhere the composed text may still turn into characters, so it is left alone.
+          if (!profile.concealWord) return;
+          finishComposing(input);
+          if (!answering()) return;
+        }
         const start = input.selectionStart ?? input.value.length,
           end = input.selectionEnd ?? start;
         const helper = profile.typingHelpers.find((item) => item.value === inserted);
@@ -411,6 +417,11 @@ export function createGameController({
         q('#input-status')!.textContent = '';
         q('#transcription-answer')?.removeAttribute('aria-invalid');
         if (!input.composing) submit(true);
+        else if (profile.concealWord && run.evaluateSpelling(inputValue) === true) {
+          // Phone keyboards compose the written answer itself, so it counts before they finish.
+          finishComposing(input);
+          submit(true);
+        }
       });
       input.addEventListener('compositionstart', () => {
         input.composing = true;
@@ -597,6 +608,12 @@ export function createGameController({
     if (result?.kind === 'empty') return;
     onAnswer(run);
     settle(result);
+  }
+  // Leaving the field makes a keyboard commit the word it is still composing.
+  function finishComposing(input: HTMLElementTagNameMap['input'] & { composing?: boolean }) {
+    input.blur();
+    input.composing = false;
+    input.focus({ preventScroll: true });
   }
   function submit(quiet = false) {
     if (!isTide() || expirePrompt() || !answering() || q('#transcription-answer')?.composing)
