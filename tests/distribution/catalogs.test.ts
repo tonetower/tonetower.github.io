@@ -48,11 +48,12 @@ test('Mandarin words accept their written Pinyin without spaces', async () => {
       [mandarin.withoutTones, false],
       [mandarin.format, true],
     ] as const) {
-      const written = expected
-        .map(spell)
+      const syllables = expected.map(spell);
+      const apostrophes = syllables
         .map((syllable, i) => (i && /^[aeoāáǎàēéěèōóǒò]/.test(syllable) ? "'" : '') + syllable)
         .join('');
-      assert.equal(mandarin.evaluate(written, expected, tones), true, row.text + ' ' + written);
+      for (const written of new Set([apostrophes, syllables.join('')]))
+        assert.equal(mandarin.evaluate(written, expected, tones), true, row.text + ' ' + written);
     }
   }
 });

@@ -45,11 +45,34 @@ test('unbroken Pinyin accepts written spellings that a longest-syllable split mi
     assert.equal(mandarin.evaluate(input, ['ke3', 'neng2'], true), true, input);
   assert.equal(mandarin.evaluate('kènéng', ['ke3', 'neng2'], true), false);
   for (const [input, expected] of [
-    ['xian', ['xi1', 'an1']],
-    ['jie', ['ji1', 'e4']],
+    ['xia n', ['xi1', 'an1']],
+    ["xia'n", ['xi1', 'an1']],
+    ['xiang', ['xi1', 'an1']],
     ['fanguang', ['fan4', 'guan3']],
   ] as const)
     assert.equal(mandarin.evaluate(input, [...expected]), false, input);
+});
+
+test('the apostrophe is optional where Pinyin writes one', () => {
+  for (const [spellings, expected] of [
+    [
+      ["xi'an", 'xian', 'xi an'],
+      ['xi1', 'an1'],
+    ],
+    [
+      ['nüer', 'nver', "nü'er"],
+      ['nü3', 'er2'],
+    ],
+    [['jie'], ['ji1', 'e4']],
+    [['tuan'], ['tu2', 'an4']],
+  ] as const)
+    for (const input of spellings)
+      assert.equal(mandarin.evaluate(input, [...expected]), true, input);
+  for (const input of ['xīān', 'xi1an1', "xī'ān"])
+    assert.equal(mandarin.evaluate(input, ['xi1', 'an1'], true), true, input);
+  for (const input of ['xiān', 'xian1', 'xian', 'xīan'])
+    assert.equal(mandarin.evaluate(input, ['xi1', 'an1'], true), false, input);
+  assert.equal(mandarin.evaluate('xīān', ['xian1'], true), false);
 });
 
 test('Pinyin spelling focus uses written initials and finals, with exact tones', () => {

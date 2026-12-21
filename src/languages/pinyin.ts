@@ -152,6 +152,28 @@ const sameSyllables = (a: Parsed[] | null, b: Parsed[] | null, tones = true) =>
     a.every((s, i) => s.base === b[i].base && (!tones || s.tone === b[i].tone)),
   );
 
+// Follow the expected syllables through the letters, so xian answers xī'ān. A separator, tone
+// mark or number in the wrong place still makes the answer wrong.
+function spells(value: unknown, expected: Parsed[], tones: boolean) {
+  const input = units(value);
+  if (!input) return false;
+  const separator = (i: number) => /^[\s'’-]$/.test(input[i]?.letter ?? '');
+  let at = 0;
+  for (const { base, tone } of expected) {
+    while (separator(at)) at++;
+    const segment = input.slice(at, at + base.length);
+    if (segment.map((u) => u.letter).join('') !== base) return false;
+    at += base.length;
+    const marks = segment.flatMap((u) => u.tone ?? []);
+    const heard = [...marks];
+    if (/^[0-5]$/.test(input[at]?.letter ?? '')) heard.push(Number(input[at++].letter) || 5);
+    if (marks.length > 1 || new Set(heard).size > 1 || (tones && (heard[0] ?? 5) !== tone))
+      return false;
+  }
+  while (separator(at)) at++;
+  return at === input.length;
+}
+
 export function formatPinyin(value: string) {
   const parsed = parsePinyin(value);
   if (!parsed) return String(value ?? '');
@@ -182,6 +204,26 @@ export function applyPinyinTone(value: string, start: number, end: number, tone:
     ? ''
     : (value.slice(end).match(/^[\p{L}\p{M}:]*[0-5]?/u)?.[0] ?? '');
   const token = before + after;
+  const from = end - before.length;
+  // A mark on the i of xīan shows that an is a syllable of its own: xiān would carry it on the a.
+  const broken = token
+    .normalize('NFC')
+    .match(/^(.*?[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ])([aeoāáǎàēéěèōóǒò]\p{L}*[0-5]?)$/iu);
+  if (
+    broken &&
+    tone >= 1 &&
+    tone <= 5 &&
+    (!parsePinyin(token) || formatPinyin(token) !== broken[0].toLowerCase())
+  ) {
+    const tail = parsePinyin(broken[2]);
+    if (tail?.length === 1 && parsePinyin(broken[1])) {
+      const marked = broken[1] + markedSyllable(tail[0].base, tone);
+      return {
+        value: value.slice(0, from) + marked + value.slice(end + after.length),
+        caret: from + marked.length,
+      };
+    }
+  }
   const parts = parsePinyin(token) ?? parsePinyin(token, { fragments: true });
   if (!parts || !Number.isInteger(tone) || tone < 1 || tone > 5) return { value, caret: start };
   parts[parts.length - 1].tone = tone;
@@ -192,7 +234,6 @@ export function applyPinyinTone(value: string, start: number, end: number, tone:
   const ambiguous =
     written !== null && sameSyllables(parsePinyin(joined), parts) && !sameSyllables(written, parts);
   const marked = ambiguous ? joined : syllablesMarked.join(' ');
-  const from = end - before.length;
   return {
     value: value.slice(0, from) + marked + value.slice(end + after.length),
     caret: from + marked.length,
@@ -233,8 +274,7 @@ export const pinyin: Transcription = {
     const target = parsePinyin(expected.join(' '), options);
     return (
       sameSyllables(parsePinyin(actual, options), target, full) ||
-      (focus === 'full' &&
-        sameSyllables(parseSyllables(actual, { split: 'written' }), target, full))
+      (focus === 'full' && target !== null && spells(actual, target, full))
     );
   },
 };
