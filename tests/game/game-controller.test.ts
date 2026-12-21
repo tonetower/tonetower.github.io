@@ -82,6 +82,22 @@ test('a prompt already expired when restored shows timeout feedback without a re
   assert.strictEqual(restored.mistakes, 1);
 });
 
+test('a question whose recording changed is replaced with a fresh clock', async () => {
+  const h = harness();
+  const run = h.controller.start({ challenge: 'tide' });
+  const saved = { run: run.snapshot(), deadline: h.time.now() + run.timeLimit() };
+  saved.run.recordingSignature = 'before the correction';
+  h.controller.dispose();
+  h.time.advance(16000);
+  const restored = h.controller.restore(saved);
+  assert.strictEqual(restored.lives, 4);
+  assert.strictEqual(restored.mistakes, 0);
+  assert.strictEqual(h.controller.phase, 'listening');
+  h.audio();
+  await flush();
+  assert.strictEqual(required(h.app, '#countdown').textContent, '15s');
+});
+
 test('completed Skyrail practice goes to results after reload without pausing', () => {
   const h = harness();
   const run = h.controller.start({ challenge: 'tide', practice: true, length: 10 });
