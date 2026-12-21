@@ -61,17 +61,43 @@ function units(value: unknown): Unit[] | null {
   return result;
 }
 
-export function parsePinyin(value: unknown, { fragments = false } = {}) {
+// Inside an unbroken word, a syllable that starts with a, e or o is written with an apostrophe.
+// Any other later syllable starts with a consonant, so n and g belong to the vowel after them.
+const laterSyllable = /^[^aeoêmn]|^[mn][aeiouüê]/;
+
+function splitWritten(part: Unit[], first = true): Unit[][] | null {
+  if (!part.length) return [];
+  for (let end = part.length; end > 0; end--) {
+    const segment = part.slice(0, end);
+    const base = segment.map((u) => u.letter).join('');
+    if (!syllables.has(base) || !(first || laterSyllable.test(base))) continue;
+    if (segment.filter((u) => u.tone).length > 1) continue;
+    const rest = splitWritten(part.slice(end), false);
+    if (rest) return [segment, ...rest];
+  }
+  return null;
+}
+
+// "longest" takes the longest syllable at each step: píngan → píng an.
+// "written" follows the spelling rule above: kěnéng → kě néng.
+function parseSyllables(
+  value: unknown,
+  { fragments = false, split = 'longest' }: { fragments?: boolean; split?: 'longest' | 'written' },
+) {
   const input = units(value);
   if (!input?.length) return null;
   const output: Parsed[] = [];
   let part: Unit[] = [];
   function flush(digit?: number) {
     if (!part.length) return false;
+    const written = split === 'written' ? splitWritten(part) : [];
+    if (!written) return false;
     let offset = 0;
     while (offset < part.length) {
       let end = part.length;
-      if (!fragments) {
+      const next = written.shift();
+      if (next) end = offset + next.length;
+      else if (!fragments) {
         while (
           end > offset &&
           !syllables.has(
@@ -111,6 +137,43 @@ export function parsePinyin(value: unknown, { fragments = false } = {}) {
   return output.length ? output : null;
 }
 
+export function parsePinyin(value: unknown, { fragments = false } = {}) {
+  return (
+    parseSyllables(value, { fragments }) ??
+    (fragments ? null : parseSyllables(value, { split: 'written' }))
+  );
+}
+
+const sameSyllables = (a: Parsed[] | null, b: Parsed[] | null, tones = true) =>
+  Boolean(
+    a &&
+    b &&
+    a.length === b.length &&
+    a.every((s, i) => s.base === b[i].base && (!tones || s.tone === b[i].tone)),
+  );
+
+// Follow the expected syllables through the letters, so xian answers xī'ān. A separator, tone
+// mark or number in the wrong place still makes the answer wrong.
+function spells(value: unknown, expected: Parsed[], tones: boolean) {
+  const input = units(value);
+  if (!input) return false;
+  const separator = (i: number) => /^[\s'’-]$/.test(input[i]?.letter ?? '');
+  let at = 0;
+  for (const { base, tone } of expected) {
+    while (separator(at)) at++;
+    const segment = input.slice(at, at + base.length);
+    if (segment.map((u) => u.letter).join('') !== base) return false;
+    at += base.length;
+    const marks = segment.flatMap((u) => u.tone ?? []);
+    const heard = [...marks];
+    if (/^[0-5]$/.test(input[at]?.letter ?? '')) heard.push(Number(input[at++].letter) || 5);
+    if (marks.length > 1 || new Set(heard).size > 1 || (tones && (heard[0] ?? 5) !== tone))
+      return false;
+  }
+  while (separator(at)) at++;
+  return at === input.length;
+}
+
 export function formatPinyin(value: string) {
   const parsed = parsePinyin(value);
   if (!parsed) return String(value ?? '');
@@ -141,11 +204,36 @@ export function applyPinyinTone(value: string, start: number, end: number, tone:
     ? ''
     : (value.slice(end).match(/^[\p{L}\p{M}:]*[0-5]?/u)?.[0] ?? '');
   const token = before + after;
+  const from = end - before.length;
+  // A mark on the i of xīan shows that an is a syllable of its own: xiān would carry it on the a.
+  const broken = token
+    .normalize('NFC')
+    .match(/^(.*?[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ])([aeoāáǎàēéěèōóǒò]\p{L}*[0-5]?)$/iu);
+  if (
+    broken &&
+    tone >= 1 &&
+    tone <= 5 &&
+    (!parsePinyin(token) || formatPinyin(token) !== broken[0].toLowerCase())
+  ) {
+    const tail = parsePinyin(broken[2]);
+    if (tail?.length === 1 && parsePinyin(broken[1])) {
+      const marked = broken[1] + markedSyllable(tail[0].base, tone);
+      return {
+        value: value.slice(0, from) + marked + value.slice(end + after.length),
+        caret: from + marked.length,
+      };
+    }
+  }
   const parts = parsePinyin(token) ?? parsePinyin(token, { fragments: true });
   if (!parts || !Number.isInteger(tone) || tone < 1 || tone > 5) return { value, caret: start };
   parts[parts.length - 1].tone = tone;
-  const marked = parts.map((part) => markedSyllable(part.base, part.tone)).join(' ');
-  const from = end - before.length;
+  const syllablesMarked = parts.map((part) => markedSyllable(part.base, part.tone));
+  // Keep keneng unbroken: both ke neng and ken eng are still possible.
+  const joined = syllablesMarked.join('');
+  const written = parseSyllables(joined, { split: 'written' });
+  const ambiguous =
+    written !== null && sameSyllables(parsePinyin(joined), parts) && !sameSyllables(written, parts);
+  const marked = ambiguous ? joined : syllablesMarked.join(' ');
   return {
     value: value.slice(0, from) + marked + value.slice(end + after.length),
     caret: from + marked.length,
@@ -183,13 +271,10 @@ export const pinyin: Transcription = {
     const actual = Array.isArray(value) ? value.join(' ') : String(value ?? '');
     if (!actual.trim()) return null;
     const options = { fragments: focus !== 'full' };
-    const a = parsePinyin(actual, options),
-      b = parsePinyin(expected.join(' '), options);
-    return Boolean(
-      a &&
-      b &&
-      a.length === b.length &&
-      a.every((s, i) => s.base === b[i].base && (!full || s.tone === b[i].tone)),
+    const target = parsePinyin(expected.join(' '), options);
+    return (
+      sameSyllables(parsePinyin(actual, options), target, full) ||
+      (focus === 'full' && target !== null && spells(actual, target, full))
     );
   },
 };

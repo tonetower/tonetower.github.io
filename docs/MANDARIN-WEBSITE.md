@@ -112,7 +112,7 @@ speakers from increasing one item's probability.
 
 Pinyin accepts marked or numbered tones, Unicode combining marks, `ü`/`v`/`u:`,
 and neutral `0`/`5`. In tone-inclusive answers an unmarked syllable is neutral.
-Spaces and apostrophes establish syllable boundaries; plain `u` and `ü` remain
+Spaces and apostrophes establish syllable boundaries, and either can be left out; plain `u` and `ü` remain
 distinct. Input composition completes before checking the answer.
 
 ## Coverage and publication

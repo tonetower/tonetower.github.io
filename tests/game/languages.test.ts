@@ -29,6 +29,52 @@ test('Pinyin compares syllables, tone marks, neutral tone, umlauts, and explicit
   assert.equal(mandarin.withoutTones('lü4'), 'lü');
 });
 
+test('unbroken Pinyin accepts written spellings that a longest-syllable split misreads', () => {
+  for (const [input, expected] of [
+    ['fanguan', ['fan4', 'guan3']],
+    ['keneng', ['ke3', 'neng2']],
+    ['danao', ['da4', 'nao3']],
+    ['bangongshi', ['ban4', 'gong1', 'shi4']],
+    ['fangan', ['fan3', 'gan3']],
+    // A missing apostrophe stays accepted wherever it already was.
+    ['fangan', ['fang1', 'an4']],
+    ['pingan', ['ping2', 'an1']],
+  ] as const)
+    assert.equal(mandarin.evaluate(input, [...expected]), true, input);
+  for (const input of ['kěnéng', 'ke3neng2', 'kě néng', "kě'néng"])
+    assert.equal(mandarin.evaluate(input, ['ke3', 'neng2'], true), true, input);
+  assert.equal(mandarin.evaluate('kènéng', ['ke3', 'neng2'], true), false);
+  for (const [input, expected] of [
+    ['xia n', ['xi1', 'an1']],
+    ["xia'n", ['xi1', 'an1']],
+    ['xiang', ['xi1', 'an1']],
+    ['fanguang', ['fan4', 'guan3']],
+  ] as const)
+    assert.equal(mandarin.evaluate(input, [...expected]), false, input);
+});
+
+test('the apostrophe is optional where Pinyin writes one', () => {
+  for (const [spellings, expected] of [
+    [
+      ["xi'an", 'xian', 'xi an'],
+      ['xi1', 'an1'],
+    ],
+    [
+      ['nüer', 'nver', "nü'er"],
+      ['nü3', 'er2'],
+    ],
+    [['jie'], ['ji1', 'e4']],
+    [['tuan'], ['tu2', 'an4']],
+  ] as const)
+    for (const input of spellings)
+      assert.equal(mandarin.evaluate(input, [...expected]), true, input);
+  for (const input of ['xīān', 'xi1an1', "xī'ān"])
+    assert.equal(mandarin.evaluate(input, ['xi1', 'an1'], true), true, input);
+  for (const input of ['xiān', 'xian1', 'xian', 'xīan'])
+    assert.equal(mandarin.evaluate(input, ['xi1', 'an1'], true), false, input);
+  assert.equal(mandarin.evaluate('xīān', ['xian1'], true), false);
+});
+
 test('Pinyin spelling focus uses written initials and finals, with exact tones', () => {
   for (const [value, focus, expected] of [
     ['zhong1', 'initials', 'zh1'],

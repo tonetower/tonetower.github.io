@@ -40,6 +40,24 @@ test('guide example IDs retain the intended words and render through the languag
   assert.match(html, /<mark lang="cmn">妈<\/mark>/);
 });
 
+test('Mandarin words accept their written Pinyin without spaces', async () => {
+  const rows = catalogRows(await publishedCatalog(mandarin), mandarin);
+  for (const row of rows) {
+    const expected = row.syllables.map((syllable) => syllable.transcription);
+    for (const [spell, tones] of [
+      [mandarin.withoutTones, false],
+      [mandarin.format, true],
+    ] as const) {
+      const syllables = expected.map(spell);
+      const apostrophes = syllables
+        .map((syllable, i) => (i && /^[aeoāáǎàēéěèōóǒò]/.test(syllable) ? "'" : '') + syllable)
+        .join('');
+      for (const written of new Set([apostrophes, syllables.join('')]))
+        assert.equal(mandarin.evaluate(written, expected, tones), true, row.text + ' ' + written);
+    }
+  }
+});
+
 test('the published Vietnamese collection is ready for a full climb', async () => {
   const catalog = await publishedCatalog(vietnamese);
   assert.equal(catalog.availability?.ready, true, catalog.availability?.missing?.join(', '));

@@ -1,6 +1,7 @@
 import type {
   Challenge,
   LanguageProfile,
+  PracticePrompt,
   ExerciseConfig,
   RunInput,
   ExerciseRow,
@@ -159,6 +160,23 @@ function stageCoverageErrors(
   return errors;
 }
 
+function playablePrompt(
+  { id, targetIndex, choices }: PracticePrompt,
+  byId: ReadonlyMap<string, ExerciseRow>,
+  profile: LanguageProfile,
+): boolean {
+  if (!Number.isInteger(targetIndex)) return false;
+  const syllable = byId.get(id)?.syllables[targetIndex];
+  return (
+    syllable !== undefined &&
+    syllable.toneEligible !== false &&
+    choices.includes(syllable.tone) &&
+    profile.choiceCounts.includes(choices.length) &&
+    new Set(choices).size === choices.length &&
+    choices.every((tone) => profile.tones.includes(tone))
+  );
+}
+
 export function validatePractice(
   input: RunInput,
   words: ExerciseRow[] | undefined,
@@ -230,18 +248,7 @@ export function validatePractice(
     const pool = compatibleWords(config, words, profile);
     if (config.reviewPrompts) {
       const byId = new Map(pool.map((word) => [word.id, word]));
-      const valid = config.reviewPrompts.every(({ id, targetIndex, choices }) => {
-        if (!Number.isInteger(targetIndex)) return false;
-        const syllable = byId.get(id)?.syllables[targetIndex];
-        return (
-          syllable &&
-          syllable.toneEligible !== false &&
-          choices.includes(syllable.tone) &&
-          profile.choiceCounts.includes(choices.length) &&
-          new Set(choices).size === choices.length &&
-          choices.every((tone) => profile.tones.includes(tone))
-        );
-      });
+      const valid = config.reviewPrompts.every((prompt) => playablePrompt(prompt, byId, profile));
       if (!valid) errors.push('A missed Tower question is unavailable.');
       return { valid: !errors.length, errors, config };
     }
@@ -702,23 +709,27 @@ export function createRun(
   const recording = recordings.get(snapshot.recordingId);
   const targetIndex = snapshot.targets[0];
   const tone = recording?.syllables[targetIndex]?.tone;
+  // Corrections can remove or relabel recordings between visits. Keep the score and draw a new
+  // question when the saved one changed, but still reject a prompt that never matched its recording.
+  const unchanged =
+    recording !== undefined && snapshot.recordingSignature === recordingSignature(recording);
+  const promptMatches =
+    unchanged &&
+    tone !== undefined &&
+    snapshot.targets.every((i) => recording.syllables[i]) &&
+    new Set(snapshot.targets).size === snapshot.targets.length &&
+    (config.challenge === 'tone'
+      ? snapshot.targets.length === 1 &&
+        recording.syllables[targetIndex].toneEligible !== false &&
+        snapshot.choices.includes(tone) &&
+        profile.choiceCounts.includes(snapshot.choices.length) &&
+        new Set(snapshot.choices).size === snapshot.choices.length
+      : snapshot.choices.length === 0);
   const countInStages = (key: 'attempts' | 'correct' | 'mistakes') =>
     snapshot.stages.reduce((sum, stage) => sum + stage[key], 0);
   if (
-    !recording ||
-    snapshot.recordingSignature !== recordingSignature(recording) ||
-    tone === undefined ||
-    snapshot.targets.some((i) => !recording.syllables[i]) ||
-    new Set(snapshot.targets).size !== snapshot.targets.length ||
-    (config.challenge === 'tone'
-      ? snapshot.targets.length !== 1 ||
-        recording.syllables[targetIndex].toneEligible === false ||
-        !snapshot.choices.includes(tone) ||
-        !profile.choiceCounts.includes(snapshot.choices.length) ||
-        new Set(snapshot.choices).size !== snapshot.choices.length
-      : snapshot.choices.length !== 0) ||
-    snapshot.usedIds.some((id) => !recordings.has(id)) ||
-    (!reviewPrompts && !snapshot.usedIds.includes(recording.id)) ||
+    (unchanged && !promptMatches) ||
+    (!reviewPrompts && !snapshot.usedIds.includes(snapshot.recordingId)) ||
     (!reviewPrompts && snapshot.skippedReviews !== 0) ||
     snapshot.toneBag.some((item) => !config.tones.includes(item)) ||
     snapshot.opened !== start + snapshot.cleared ||
@@ -734,11 +745,32 @@ export function createRun(
     (config.practice && snapshot.status === 'won')
   )
     throw Error('This saved run no longer matches the recording library.');
-  used = new Set(snapshot.usedIds);
+  used = new Set(snapshot.usedIds.filter((id) => recordings.has(id)));
   usedWords = new Set(compatible.filter((word) => used.has(word.id)).map(wordIdentity));
   toneBag = [...snapshot.toneBag];
   skippedReviews = snapshot.skippedReviews;
   heartAhead = snapshot.heartAhead;
+  run.opened = snapshot.opened;
+  run.cleared = snapshot.cleared;
+  run.attempts = snapshot.attempts;
+  run.mistakes = snapshot.mistakes;
+  run.guesses = snapshot.guesses;
+  run.lives = snapshot.lives;
+  run.status = snapshot.status;
+  run.missedIds = snapshot.missedIds.filter((id) => recordings.has(id));
+  run.missedPrompts = structuredClone(
+    snapshot.missedPrompts.filter((prompt) => playablePrompt(prompt, recordings, profile)),
+  );
+  run.confusions = { ...snapshot.confusions };
+  run.assisted = snapshot.assisted;
+  run.promptState = snapshot.promptState;
+  run.stages = structuredClone(snapshot.stages);
+  if (!recording || !unchanged) {
+    // An unanswered question is replaced on the same floor; an answered one moves on.
+    run.word = { ...run.word, id: snapshot.recordingId };
+    if (!run.next()) throw Error('This saved run has no question to continue with.');
+    return run;
+  }
   run.word = {
     ...recording,
     syllables: recording.syllables.map((syllable) => ({ ...syllable })),
@@ -748,21 +780,8 @@ export function createRun(
   };
   run.targets = [...snapshot.targets];
   run.choices = [...snapshot.choices];
-  run.opened = snapshot.opened;
-  run.cleared = snapshot.cleared;
-  run.attempts = snapshot.attempts;
-  run.mistakes = snapshot.mistakes;
-  run.guesses = snapshot.guesses;
-  run.lives = snapshot.lives;
-  run.status = snapshot.status;
-  run.missedIds = [...snapshot.missedIds];
-  run.missedPrompts = structuredClone(snapshot.missedPrompts);
-  run.confusions = { ...snapshot.confusions };
-  run.assisted = snapshot.assisted;
-  run.promptState = snapshot.promptState;
   run.lastAnswer = snapshot.lastAnswer;
   run.lastFailure = snapshot.lastFailure;
   run.lastResult = snapshot.lastResult && { ...snapshot.lastResult, expected: run.expected() };
-  run.stages = structuredClone(snapshot.stages);
   return run;
 }
