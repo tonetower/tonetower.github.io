@@ -206,7 +206,7 @@ test('Tower intro, crossing, mistake review and failed-run practice', async ({ p
   await page.locator('#share-score').click();
   const preview = page.getByRole('dialog');
   await expect(preview.getByRole('img')).toHaveAccessibleName(
-    /Tone Tower Cantonese.*4 misses.*1 floor climbed/,
+    /Tone Tower Cantonese.*4 misses.*1 floor climbed.*Missed . si\d$/,
   );
   await preview.getByRole('button', { name: 'Share image' }).click();
   await expect(page).toHaveTitle('tone-tower-cantonese-tower.png 960x960');

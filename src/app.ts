@@ -461,7 +461,7 @@ function finish(run: Run) {
   }
 }
 function shareScore(run: Run) {
-  showScoreCard(run, dialogBody, openDialog);
+  showScoreCard(run, textLanguage(profile, progress.settings.script), dialogBody, openDialog);
 }
 
 function showResults(run: Run) {

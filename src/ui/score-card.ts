@@ -1,54 +1,93 @@
-import type { Run } from '../types.ts';
+import type { Point, Run } from '../types.ts';
 import { languagePages, site } from '../site.ts';
-import { destinations, drawWorld, P } from '../world/pixel-world.ts';
+import { drawWorld, P } from '../world/pixel-world.ts';
 import { createRailJourney } from '../world/rail-journey.ts';
 import { sceneMotion } from '../world/world-motion.ts';
 import { progressUnit } from '../world/worlds.ts';
 import { required } from './dom.ts';
 
 const SIZE = 480;
-const SCENE_TOP = 62;
 const PANEL_TOP = 318;
+// The pixel scene is enlarged, with its left and top edges cropped to frame the player.
+const SCENE_SCALE = 1.5;
+const SCENE_LEFT = 60;
+
+function missedWord(run: Run) {
+  if (run.status !== 'lost') return null;
+  const { text } = run.word;
+  const spelling = run.word.syllables.map((s) => run.profile.format(s.transcription)).join(' ');
+  return { text: text || spelling, spelling: text && text !== spelling ? spelling : '' };
+}
 
 function scoreDetails(run: Run) {
   const { practice } = run.config;
   const rail = run.world === 'tide';
+  const won = run.status === 'won';
   const difficulty = rail ? run.config.difficulty : run.config.variant;
   const facts = practice
     ? [rail ? 'Spelling practice' : 'Tone practice']
-    : [rail ? 'Skyrail' : 'Tower', difficulty[0].toUpperCase() + difficulty.slice(1)];
+    : [difficulty[0].toUpperCase() + difficulty.slice(1)];
   if (rail) facts.push(run.config.variant === 'full' ? 'With tones' : 'Without tones');
   if (!practice) facts.push(run.mistakes + (run.mistakes === 1 ? ' miss' : ' misses'));
   const page = new URL(languagePages(run.profile).home.path, site.siteUrl);
   return {
     rail,
+    won,
     language: run.profile.label,
     facts,
     count: practice ? run.cleared : run.opened,
     unit: practice ? `of ${run.attempts} correct` : progressUnit(run.world, run.opened),
-    milestone: run.status === 'won' ? (rail ? 'Reached the final station' : 'Reached the top') : '',
+    milestone: won ? (rail ? 'Reached the final station' : 'Reached the top') : '',
+    missed: missedWord(run),
     // Practice has no height, so its tower lights up with the share of correct answers.
     progress: practice
       ? rail
         ? 0
         : Math.round((run.cleared / Math.max(1, run.attempts)) * 100)
       : run.opened,
+    climbed: practice ? 0 : run.opened,
     address: (page.host + page.pathname).replace(/\/$/, ''),
     filename: `tone-tower-${run.profile.slug}-${practice ? 'practice' : rail ? 'skyrail' : 'tower'}.png`,
   };
 }
 type ScoreDetails = ReturnType<typeof scoreDetails>;
 
-function drawScene(ctx: CanvasRenderingContext2D, { rail, progress }: ScoreDetails) {
+// Stand the explorer on the roof below the floor they reached, using the hub tower's geometry.
+function towerPerch(climbed: number): Point {
+  if (climbed >= 100) return { x: 170, y: 41 };
+  const stage = Math.floor(climbed / 20);
+  if (!stage) return { x: 214, y: 207 };
+  const tier = 5 - stage;
+  return {
+    x: Math.round(145 + 51 * (0.66 + tier * 0.085)),
+    y: Math.round(69 + tier * 32.2),
+  };
+}
+
+function drawScene(ctx: CanvasRenderingContext2D, details: ScoreDetails): Point {
+  const { rail, won, progress, climbed } = details;
+  const top = rail ? 12 : 6;
+  const actor = rail ? { x: 160, y: 164 } : towerPerch(climbed);
+  let journey = null;
+  if (rail) {
+    journey = createRailJourney(progress).tick(0, { reduced: true });
+    if (won)
+      journey = {
+        ...journey,
+        repaired: new Set([journey.segment]),
+        station: journey.camera + 206,
+      };
+  }
   ctx.save();
-  ctx.translate(0, SCENE_TOP);
+  ctx.scale(SCENE_SCALE, SCENE_SCALE);
+  ctx.translate(-SCENE_LEFT, -top);
   drawWorld(ctx, {
     ...sceneMotion({}),
     scene: rail ? 'rail' : 'hub',
     progress,
-    result: 'success',
+    result: details.missed ? '' : 'success',
     count: 2,
-    actor: destinations.tone,
+    actor,
     entry: 0,
     time: 0,
     homeTime: 0,
@@ -56,14 +95,11 @@ function drawScene(ctx: CanvasRenderingContext2D, { rail, progress }: ScoreDetai
     walking: false,
     reduced: true,
     elapsed: 0,
-    journey: rail ? createRailJourney(progress).tick(0, { reduced: true }) : null,
+    journey,
     towerCamera: 0,
   });
   ctx.restore();
-  // Each Skyrail region has its own sky, so continue the scene's color behind the title.
-  const [red, green, blue] = ctx.getImageData(2, SCENE_TOP * 2 + 2, 1, 1).data;
-  ctx.fillStyle = `rgb(${red} ${green} ${blue})`;
-  ctx.fillRect(0, 0, SIZE, SCENE_TOP);
+  return { x: (actor.x - SCENE_LEFT) * SCENE_SCALE, y: (actor.y - top) * SCENE_SCALE };
 }
 
 // The same lockup as the site header: sprout, wordmark and right-aligned language.
@@ -71,9 +107,14 @@ function drawLogo(ctx: CanvasRenderingContext2D, language: string) {
   ctx.font = 'bold 32px DM, sans-serif';
   ctx.letterSpacing = '-1.4px';
   const width = ctx.measureText('Tone Tower').width;
-  const left = Math.round((SIZE - width - 48) / 2);
+  const left = Math.round(SIZE - width - 48 - 28);
+  // A plaque, like the game's own signs, keeps the moon and clouds away from the letters.
+  ctx.fillStyle = P.stone;
+  ctx.fillRect(left - 15, 12, SIZE - left + 3, 66);
+  ctx.fillStyle = P.night;
+  ctx.fillRect(left - 12, 15, SIZE - left - 3, 60);
   ctx.save();
-  ctx.translate(left, 17);
+  ctx.translate(left, 20);
   ctx.scale(1.8, 1.8);
   for (const [shape, color] of [
     ['M9 7V3H5V0h5v3h5V0h4v4h-6v4', '#80b79a'],
@@ -85,22 +126,81 @@ function drawLogo(ctx: CanvasRenderingContext2D, language: string) {
   }
   ctx.restore();
   ctx.fillStyle = P.cream;
-  ctx.fillText('Tone Tower', left + 48, 42);
+  ctx.fillText('Tone Tower', left + 48, 45);
   ctx.font = 'bold 12px DM, sans-serif';
   ctx.letterSpacing = '2.2px';
   ctx.textAlign = 'right';
   ctx.fillStyle = P.glass;
-  ctx.fillText(language.toUpperCase(), left + 48 + width, 60);
+  ctx.fillText(language.toUpperCase(), left + 48 + width, 63);
   ctx.textAlign = 'left';
   ctx.letterSpacing = '0px';
+}
+
+function drawMissedWord(
+  ctx: CanvasRenderingContext2D,
+  { missed, rail }: ScoreDetails,
+  explorer: Point,
+) {
+  if (!missed) return;
+  const lines = [
+    { text: 'This one got me', weight: '', size: 14, color: P.wood, gap: 22 },
+    { text: missed.text, weight: 'bold ', size: 36, color: P.night, gap: 40 },
+    ...(missed.spelling
+      ? [{ text: missed.spelling, weight: 'bold ', size: 19, color: P.wood, gap: 25 }]
+      : []),
+  ].map((line) => {
+    const font = (size: number) => `${line.weight}${size}px DM, sans-serif`;
+    ctx.font = font(line.size);
+    const size = Math.min(
+      line.size,
+      Math.floor((line.size * 196) / ctx.measureText(line.text).width),
+    );
+    ctx.font = font(size);
+    return { ...line, font: ctx.font, width: ctx.measureText(line.text).width };
+  });
+  const width = Math.ceil(Math.max(...lines.map((line) => line.width))) + 32;
+  const height = lines.reduce((sum, line) => sum + line.gap, 0) + 18;
+  const left = rail
+    ? Math.max(18, Math.round(explorer.x - width / 2))
+    : Math.round(explorer.x) + 24;
+  const top = rail ? explorer.y - height - 16 : Math.max(90, Math.round(explorer.y) - height + 2);
+  const box = (x: number, y: number, w: number, h: number, color: string) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(Math.round(x), Math.round(y), w, h);
+  };
+  box(left, top + 3, width, height - 6, P.night);
+  box(left + 3, top, width - 6, height, P.night);
+  box(left + 3, top + 3, width - 6, height - 6, P.cream);
+  // A stepped tail keeps the bubble on the game's pixel grid.
+  for (let step = 0; step < 4; step++) {
+    if (rail) {
+      box(explorer.x - 12 + step * 3, top + height - 3 + step * 3, 24 - step * 6, 3, P.night);
+      if (step < 3)
+        box(explorer.x - 9 + step * 3, top + height - 3 + step * 3, 18 - step * 6, 3, P.cream);
+    } else {
+      const y = Math.min(top + height - 24, Math.max(top + 24, explorer.y - 22));
+      box(left - step * 3, y - 12 + step * 3, 3, 24 - step * 6, P.night);
+      if (step < 3) box(left - step * 3, y - 9 + step * 3, 3, 18 - step * 6, P.cream);
+    }
+  }
+  ctx.textAlign = 'center';
+  let y = top + 4;
+  for (const line of lines) {
+    y += line.gap;
+    ctx.font = line.font;
+    ctx.fillStyle = line.color;
+    ctx.fillText(line.text, left + width / 2, y);
+  }
+  ctx.textAlign = 'left';
 }
 
 function drawCard(canvas: HTMLCanvasElement, details: ScoreDetails) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return false;
   ctx.scale(2, 2);
-  drawScene(ctx, details);
+  const explorer = drawScene(ctx, details);
   drawLogo(ctx, details.language);
+  drawMissedWord(ctx, details, explorer);
 
   ctx.fillStyle = P.night;
   ctx.fillRect(0, PANEL_TOP, SIZE, SIZE - PANEL_TOP);
@@ -141,7 +241,12 @@ function drawCard(canvas: HTMLCanvasElement, details: ScoreDetails) {
   return true;
 }
 
-export function showScoreCard(run: Run, body: HTMLElement, openDialog: (html: string) => void) {
+export function showScoreCard(
+  run: Run,
+  textLanguage: string,
+  body: HTMLElement,
+  openDialog: (html: string) => void,
+) {
   const details = scoreDetails(run);
   openDialog(
     /* HTML */ `<h2 id="dialog-title">Your score card</h2>
@@ -153,6 +258,8 @@ export function showScoreCard(run: Run, body: HTMLElement, openDialog: (html: st
       <p role="status">Preparing image…</p>`,
   );
   const canvas = body.querySelector('canvas')!;
+  // Browsers pick regional character shapes from the canvas language.
+  canvas.lang = textLanguage;
   const status = required(body, '[role="status"]');
   const download = body.querySelector<HTMLButtonElement>('#download-image')!;
   const share = required(body, '#share-image');
@@ -161,6 +268,7 @@ export function showScoreCard(run: Run, body: HTMLElement, openDialog: (html: st
     ...details.facts,
     `${details.count} ${details.unit}`,
     details.milestone,
+    details.missed && `Missed ${details.missed.text} ${details.missed.spelling}`.trim(),
   ]
     .filter(Boolean)
     .join(' · ');
