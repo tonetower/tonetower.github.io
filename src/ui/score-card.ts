@@ -1,10 +1,11 @@
-import type { Point, Run } from '../types.ts';
+import type { Point, Run, Tone, ToneDefinition } from '../types.ts';
 import { languagePages, site } from '../site.ts';
 import { drawWorld, P } from '../world/pixel-world.ts';
 import { createRailJourney } from '../world/rail-journey.ts';
 import { sceneMotion } from '../world/world-motion.ts';
-import { progressUnit } from '../world/worlds.ts';
+import { doorSlots, progressUnit } from '../world/worlds.ts';
 import { required } from './dom.ts';
+import { BLANK_MARK_PATH, toneDefinition } from './tone-presentation.ts';
 
 const SIZE = 480;
 const PANEL_TOP = 318;
@@ -12,6 +13,8 @@ const CHALLENGE = 'Can you beat me?';
 // The pixel scene is enlarged, with its left and top edges cropped to frame the player.
 const SCENE_SCALE = 1.5;
 const SCENE_LEFT = 60;
+// A lost tower run shows the whole room at its original size, below the title.
+const ROOM_TOP = 78;
 
 function missedWord(run: Run) {
   if (run.status !== 'lost') return null;
@@ -19,6 +22,34 @@ function missedWord(run: Run) {
   const spelling = run.word.syllables.map((s) => run.profile.format(s.transcription)).join(' ');
   return { text: text || spelling, spelling: text && text !== spelling ? spelling : '' };
 }
+
+// The doors as they stood when the last life was lost.
+function lostRoom(run: Run) {
+  if (run.status !== 'lost' || run.world !== 'tone') return null;
+  const { profile, word, choices } = run;
+  const target = word.syllables[run.targets[0]];
+  const name = (tone: Tone) => toneDefinition(profile, tone).label.toLowerCase();
+  const picked = choices.find((tone) => tone === run.lastAnswer);
+  // Spoken tones can differ from the spelling, which would otherwise look like a mistake.
+  const spoken = target.dictionaryTone !== undefined && target.dictionaryTone !== target.tone;
+  return {
+    doors: choices.map((tone) => toneDefinition(profile, tone)),
+    picked: picked === undefined ? undefined : choices.indexOf(picked),
+    answer: choices.indexOf(target.tone),
+    target: run.targets[0],
+    floor: run.opened,
+    practice: run.config.practice,
+    syllables: word.syllables.map((s) => ({
+      text: s.text ?? '',
+      spelling: profile.format(s.transcription),
+    })),
+    mistake:
+      picked === undefined
+        ? 'This one got me'
+        : `I picked ${name(picked)}, ${spoken ? 'but it’s said with' : 'not'} ${name(target.tone)}`,
+  };
+}
+type Room = NonNullable<ReturnType<typeof lostRoom>>;
 
 function scoreDetails(run: Run) {
   const { practice } = run.config;
@@ -51,35 +82,91 @@ function scoreDetails(run: Run) {
       .join(' · '),
     message: `${achievement} ${CHALLENGE} ${page.href}`,
     missed: missedWord(run),
+    room: lostRoom(run),
     // Practice has no height, so its tower lights up with the share of correct answers.
     progress: practice
       ? rail
         ? 0
         : Math.round((run.cleared / Math.max(1, run.attempts)) * 100)
       : run.opened,
-    climbed: practice ? 0 : run.opened,
     address: (page.host + page.pathname).replace(/\/$/, ''),
     filename: `tone-tower-${run.profile.slug}-${practice ? 'practice' : rail ? 'skyrail' : 'tower'}.png`,
   };
 }
 type ScoreDetails = ReturnType<typeof scoreDetails>;
 
-// Stand the explorer on the roof below the floor they reached, using the hub tower's geometry.
-function towerPerch(climbed: number): Point {
-  if (climbed >= 100) return { x: 170, y: 41 };
-  const stage = Math.floor(climbed / 20);
-  if (!stage) return { x: 214, y: 207 };
-  const tier = 5 - stage;
-  return {
-    x: Math.round(145 + 51 * (0.66 + tier * 0.085)),
-    y: Math.round(69 + tier * 32.2),
-  };
+function drawToneSymbol(
+  ctx: CanvasRenderingContext2D,
+  tone: ToneDefinition,
+  { x, y, size, color }: Point & { size: number; color: string },
+) {
+  ctx.save();
+  ctx.translate(x, y);
+  if (tone.markPath === undefined) {
+    ctx.font = `bold ${size}px monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = color;
+    ctx.fillText(tone.symbol || tone.label, 0, 1);
+  } else {
+    ctx.scale(size / 30, size / 30);
+    ctx.translate(-20, -20);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.stroke(new Path2D(tone.markPath || BLANK_MARK_PATH));
+  }
+  ctx.restore();
+}
+
+function drawRoom(ctx: CanvasRenderingContext2D, room: Room, progress: number) {
+  const { doors, picked, answer } = room;
+  // Late enough for the door to be open and the explorer to be back at the entrance.
+  const elapsed = 1.9;
+  ctx.fillStyle = P.night;
+  ctx.fillRect(0, 0, SIZE, ROOM_TOP);
+  ctx.save();
+  ctx.translate(0, ROOM_TOP);
+  drawWorld(ctx, {
+    ...sceneMotion({ phase: 'review', reason: 'tone' }, elapsed),
+    scene: 'tone',
+    progress,
+    floor: room.floor,
+    practice: room.practice,
+    selected: picked,
+    answer,
+    count: doors.length,
+    actor: { x: 0, y: 0 },
+    entry: 0,
+    time: 0,
+    homeTime: 0,
+    direction: 1,
+    walking: false,
+    reduced: false,
+    elapsed,
+    journey: null,
+    towerCamera: 0,
+  });
+  doorSlots(doors.length).forEach(([x, y, w, h], i) => {
+    const center = x + w / 2;
+    if (i === picked)
+      drawToneSymbol(ctx, doors[i], { x: center, y: y + h * 0.23, size: h * 0.26, color: P.red });
+    else
+      drawToneSymbol(ctx, doors[i], {
+        x: center,
+        y: y + h * 0.46,
+        size: Math.min(52, h * 0.44),
+        color: i === answer ? P.night : P.cream,
+      });
+  });
+  ctx.restore();
 }
 
 function drawScene(ctx: CanvasRenderingContext2D, details: ScoreDetails): Point {
-  const { rail, won, progress, climbed } = details;
+  const { rail, won, progress } = details;
   const top = rail ? 12 : 6;
-  const actor = rail ? { x: 160, y: 164 } : towerPerch(climbed);
+  const actor = rail ? { x: 160, y: 164 } : won ? { x: 170, y: 41 } : { x: 214, y: 207 };
   let journey = null;
   if (rail) {
     journey = createRailJourney(progress).tick(0, { reduced: true });
@@ -115,16 +202,18 @@ function drawScene(ctx: CanvasRenderingContext2D, details: ScoreDetails): Point 
 }
 
 // The same lockup as the site header: sprout, wordmark and right-aligned language.
-function drawLogo(ctx: CanvasRenderingContext2D, language: string) {
+function drawLogo(ctx: CanvasRenderingContext2D, language: string, plain: boolean) {
   ctx.font = 'bold 32px DM, sans-serif';
   ctx.letterSpacing = '-1.4px';
   const width = ctx.measureText('Tone Tower').width;
-  const left = Math.round(SIZE - width - 48 - 28);
-  // A plaque, like the game's own signs, keeps the moon and clouds away from the letters.
-  ctx.fillStyle = P.stone;
-  ctx.fillRect(left - 15, 12, SIZE - left + 3, 66);
-  ctx.fillStyle = P.night;
-  ctx.fillRect(left - 12, 15, SIZE - left - 3, 60);
+  const left = plain ? 16 : Math.round(SIZE - width - 48 - 28);
+  if (!plain) {
+    // A plaque, like the game's own signs, keeps the moon and clouds away from the letters.
+    ctx.fillStyle = P.stone;
+    ctx.fillRect(left - 15, 12, SIZE - left + 3, 66);
+    ctx.fillStyle = P.night;
+    ctx.fillRect(left - 12, 15, SIZE - left - 3, 60);
+  }
   ctx.save();
   ctx.translate(left, 20);
   ctx.scale(1.8, 1.8);
@@ -148,11 +237,7 @@ function drawLogo(ctx: CanvasRenderingContext2D, language: string) {
   ctx.letterSpacing = '0px';
 }
 
-function drawMissedWord(
-  ctx: CanvasRenderingContext2D,
-  { missed, rail }: ScoreDetails,
-  explorer: Point,
-) {
+function drawMissedWord(ctx: CanvasRenderingContext2D, { missed }: ScoreDetails, explorer: Point) {
   if (!missed) return;
   const lines = [
     { text: 'This one got me', weight: '', size: 14, color: P.wood, gap: 22 },
@@ -172,10 +257,8 @@ function drawMissedWord(
   });
   const width = Math.ceil(Math.max(...lines.map((line) => line.width))) + 32;
   const height = lines.reduce((sum, line) => sum + line.gap, 0) + 18;
-  const left = rail
-    ? Math.max(18, Math.round(explorer.x - width / 2))
-    : Math.round(explorer.x) + 24;
-  const top = rail ? explorer.y - height - 16 : Math.max(90, Math.round(explorer.y) - height + 2);
+  const left = Math.max(18, Math.round(explorer.x - width / 2));
+  const top = explorer.y - height - 16;
   const box = (x: number, y: number, w: number, h: number, color: string) => {
     ctx.fillStyle = color;
     ctx.fillRect(Math.round(x), Math.round(y), w, h);
@@ -185,15 +268,9 @@ function drawMissedWord(
   box(left + 3, top + 3, width - 6, height - 6, P.cream);
   // A stepped tail keeps the bubble on the game's pixel grid.
   for (let step = 0; step < 4; step++) {
-    if (rail) {
-      box(explorer.x - 12 + step * 3, top + height - 3 + step * 3, 24 - step * 6, 3, P.night);
-      if (step < 3)
-        box(explorer.x - 9 + step * 3, top + height - 3 + step * 3, 18 - step * 6, 3, P.cream);
-    } else {
-      const y = Math.min(top + height - 24, Math.max(top + 24, explorer.y - 22));
-      box(left - step * 3, y - 12 + step * 3, 3, 24 - step * 6, P.night);
-      if (step < 3) box(left - step * 3, y - 9 + step * 3, 3, 18 - step * 6, P.cream);
-    }
+    box(explorer.x - 12 + step * 3, top + height - 3 + step * 3, 24 - step * 6, 3, P.night);
+    if (step < 3)
+      box(explorer.x - 9 + step * 3, top + height - 3 + step * 3, 18 - step * 6, 3, P.cream);
   }
   ctx.textAlign = 'center';
   let y = top + 4;
@@ -206,13 +283,69 @@ function drawMissedWord(
   ctx.textAlign = 'left';
 }
 
+// The word sits beside the logo, so every door stays visible.
+function drawMistake(ctx: CanvasRenderingContext2D, { syllables, target, mistake }: Room) {
+  const left = 240;
+  const width = SIZE - left - 14;
+  ctx.fillStyle = P.cream;
+  ctx.fillRect(left, 10, width, 60);
+  const chinese = syllables.some(({ text, spelling }) => text !== spelling);
+  const parts = [
+    ...syllables.map(({ text }, i) => ({
+      text,
+      size: 28,
+      space: chinese || !i ? 0 : 7,
+      color: i === target ? P.wood : P.night,
+      underline: i === target && syllables.length > 1,
+    })),
+    ...(chinese
+      ? syllables.map(({ spelling }, i) => ({
+          text: spelling,
+          size: 19,
+          space: i ? 5 : 10,
+          color: i === target ? P.wood : P.shade,
+          underline: false,
+        }))
+      : []),
+  ];
+  const measure = (scale: number) =>
+    parts.map((part) => {
+      ctx.font = `bold ${part.size * scale}px DM, sans-serif`;
+      return { ...part, font: ctx.font, width: ctx.measureText(part.text).width };
+    });
+  const total = (items: ReturnType<typeof measure>) =>
+    items.reduce((sum, part) => sum + part.width + part.space, 0);
+  let line = measure(1);
+  if (total(line) > width - 20) line = measure((width - 20) / total(line) - 0.03);
+  let x = left + (width - total(line)) / 2;
+  for (const part of line) {
+    x += part.space;
+    ctx.font = part.font;
+    ctx.fillStyle = part.color;
+    ctx.fillText(part.text, x, 40);
+    if (part.underline) ctx.fillRect(x, 45, part.width, 2);
+    x += part.width;
+  }
+  ctx.textAlign = 'center';
+  ctx.font = '14px DM, sans-serif';
+  ctx.fillStyle = P.night;
+  ctx.fillText(mistake, left + width / 2, 62, width - 16);
+  ctx.textAlign = 'left';
+}
+
 function drawCard(canvas: HTMLCanvasElement, details: ScoreDetails) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return false;
   ctx.scale(2, 2);
-  const explorer = drawScene(ctx, details);
-  drawLogo(ctx, details.language);
-  drawMissedWord(ctx, details, explorer);
+  if (details.room) {
+    drawRoom(ctx, details.room, details.progress);
+    drawLogo(ctx, details.language, true);
+    drawMistake(ctx, details.room);
+  } else {
+    const explorer = drawScene(ctx, details);
+    drawLogo(ctx, details.language, false);
+    drawMissedWord(ctx, details, explorer);
+  }
 
   ctx.fillStyle = P.night;
   ctx.fillRect(0, PANEL_TOP, SIZE, SIZE - PANEL_TOP);
@@ -250,11 +383,13 @@ function drawCard(canvas: HTMLCanvasElement, details: ScoreDetails) {
     ctx.font = 'bold 16px DM, sans-serif';
     const width = Math.ceil(ctx.measureText(details.milestone).width) + 32;
     ctx.fillStyle = P.night;
-    ctx.fillRect((SIZE - width) / 2 - 3, PANEL_TOP - 21, width + 6, 34);
+    // In the tower room the explorer stands in the middle.
+    const labelLeft = details.room ? SIZE - width - 22 : (SIZE - width) / 2;
+    ctx.fillRect(labelLeft - 3, PANEL_TOP - 21, width + 6, 34);
     ctx.fillStyle = P.gold;
-    ctx.fillRect((SIZE - width) / 2, PANEL_TOP - 18, width, 28);
+    ctx.fillRect(labelLeft, PANEL_TOP - 18, width, 28);
     ctx.fillStyle = P.night;
-    ctx.fillText(details.milestone, SIZE / 2, PANEL_TOP + 2);
+    ctx.fillText(details.milestone, labelLeft + width / 2, PANEL_TOP + 2);
   }
   return true;
 }
@@ -288,6 +423,7 @@ export function showScoreCard(
     `${details.count} ${details.unit}`,
     details.milestone,
     details.missed && `Missed ${details.missed.text} ${details.missed.spelling}`.trim(),
+    details.room?.picked !== undefined && details.room.mistake,
   ]
     .filter(Boolean)
     .join(' · ');
