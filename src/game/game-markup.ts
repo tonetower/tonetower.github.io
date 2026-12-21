@@ -23,6 +23,9 @@ const arrowSymbols: Partial<Record<string, string>> = {
   ArrowRight: '→',
 };
 
+export const typingButtonsLabel = (visible: boolean) =>
+  (visible ? 'Hide' : 'Show') + ' typing buttons';
+
 interface Presentation {
   run: Run;
   phase: ControllerPhase;
@@ -33,6 +36,7 @@ interface Presentation {
   answering: () => boolean;
   choosingTone: () => boolean;
   script: string;
+  typingButtons: boolean;
   unveiling: boolean;
 }
 export function createGameMarkup(state: () => Presentation) {
@@ -96,10 +100,16 @@ export function createGameMarkup(state: () => Presentation) {
       rail ? null : (profile.concealTone?.(s.text ?? '') ?? null),
     );
     const covered = concealed.some(Boolean);
+    // The written word is the answer. One syllable stays as a clue until the second stretch.
+    const gaps = Boolean(rail && profile.concealWord);
+    const gapAt = (i: number) =>
+      gaps && !reveal && (run.targets.includes(i) || (!run.config.practice && run.opened >= 20));
     const meaning =
-      covered && !reveal && run.word.gloss
-        ? (profile.concealMeaning?.(run.word.gloss) ?? run.word.gloss)
-        : run.word.gloss;
+      gaps && !reveal
+        ? profile.concealWord?.(run.word.gloss ?? '', run.word.text)
+        : covered && !reveal && run.word.gloss
+          ? (profile.concealMeaning?.(run.word.gloss) ?? run.word.gloss)
+          : run.word.gloss;
     // A written word is as wide as its letters; its size follows their count.
     const letters = covered
       ? run.word.syllables.reduce((n, s) => n + [...(s.text ?? '')].length, 0)
@@ -111,7 +121,12 @@ export function createGameMarkup(state: () => Presentation) {
           '',
         )
       : '';
-    const spaceOnly = rail && profile.allowWordSpaces;
+    const replayKeys =
+      rail && profile.spaceInAnswer
+        ? ['ArrowUp', '↑']
+        : rail && profile.allowWordSpaces
+          ? ['Space', 'Space']
+          : ['Space R', 'Space or R'];
     const wordLanguage = escape(textLanguage(profile, script));
     const syllables = run.word.syllables.length;
     const singleTarget = run.targets.length === 1;
@@ -121,6 +136,7 @@ export function createGameMarkup(state: () => Presentation) {
         class="word-prompt"
         data-length="${syllables}"
         ${syllables >= 3 ? 'data-long="true"' : ''}
+        ${gaps ? 'data-gaps' : ''}
         ${covered ? 'data-letters="' + letters + '"' : ''}
         style="--syllables:${syllables}${covered ? ';--letters:' + letters : ''}"
       >
@@ -137,14 +153,16 @@ export function createGameMarkup(state: () => Presentation) {
                       ? toneDefinition(profile, s.tone).label
                       : reservedTone
                     : ''
-                  : rail || reveal
-                    ? profile.format(s.transcription)
-                    : profile.withoutTones(s.transcription);
+                  : gaps
+                    ? ''
+                    : rail || reveal
+                      ? profile.format(s.transcription)
+                      : profile.withoutTones(s.transcription);
               return /* HTML */ `<span class="prompt-syllable${target ? ' is-target' : ''}"
                 >${target && singleTarget ? listenLabel : ''}<span
                   class="prompt-character"
                   lang="${wordLanguage}"
-                  >${hidden ? concealedMarkup(reveal ? (s.text ?? '') : hidden.base, hidden.index, reveal) : escape(s.text)}</span
+                  >${hidden ? concealedMarkup(reveal ? (s.text ?? '') : hidden.base, hidden.index, reveal) : gapAt(i) ? '<span class="prompt-gap" role="img" aria-label="hidden syllable"></span>' : escape(s.text)}</span
                 ><span
                   class="prompt-romanization${reserved ? ' is-reserved' : ''}"
                   lang="${escape(profile.id + '-Latn')}"
@@ -162,8 +180,8 @@ export function createGameMarkup(state: () => Presentation) {
           class="secondary"
           id="replay-word"
           type="button"
-          aria-keyshortcuts="${spaceOnly ? 'Space' : 'Space R'}"
-          title="Replay (${spaceOnly ? 'Space' : 'Space or R'})"
+          aria-keyshortcuts="${replayKeys[0]}"
+          title="Replay (${replayKeys[1]})"
         >
           <span class="replay-icon" aria-hidden="true">▶</span> Replay
         </button>
@@ -207,18 +225,24 @@ export function createGameMarkup(state: () => Presentation) {
     const { run, profile } = state();
     const focus = run.config.practice ? run.config.spellingFocus : 'full';
     const spelling =
-      focus === 'initials' ? 'Initials' : focus === 'finals' ? 'Finals' : profile.romanization;
+      focus === 'initials'
+        ? 'Initials'
+        : focus === 'finals'
+          ? 'Finals'
+          : (profile.spellingName ?? profile.romanization);
     const target =
       run.targets.length === 1
-        ? `the highlighted syllable, ${run.word.syllables[run.targets[0]].text}`
+        ? 'the highlighted syllable' +
+          (profile.concealWord ? '' : ', ' + run.word.syllables[run.targets[0]].text)
         : 'the whole word';
     return `${spelling} for ${target}`;
   }
   function typedForm(reviewActions: string) {
-    const { run, phase, profile, paused, inputValue, message, answering } = state();
+    const { run, phase, profile, paused, inputValue, message, answering, typingButtons } = state();
     if (!isTide()) return '';
     const full = run.config.variant === 'full',
-      focus = run.config.practice ? run.config.spellingFocus : 'full';
+      focus = run.config.practice ? run.config.spellingFocus : 'full',
+      helpers = profile.typingHelpers.filter((helper) => full || helper.letter);
     return /* HTML */ `<form id="typed-form" class="form-controls">
       <label class="sr-only" for="transcription-answer">${escape(answerLabel())}</label>
       <div class="rail-answer-controls">
@@ -236,7 +260,7 @@ export function createGameMarkup(state: () => Presentation) {
             enterkeyhint="go"
             aria-describedby="input-status"
             ${paused || !['listening', 'answering', 'correct'].includes(phase) ? 'disabled' : ''}
-          /><button
+          />${helpers.length ? '<button class="quiet" id="toggle-typing" type="button" aria-label="Typing buttons" aria-controls="typing-tools" aria-expanded="' + typingButtons + '" title="' + typingButtonsLabel(typingButtons) + '"><svg viewBox="0 0 24 16" aria-hidden="true"><path d="M1 1h22v14H1zM5 5h1M9 5h1M14 5h1M18 5h1M5 8h1M9 8h1M14 8h1M18 8h1M7 11.5h10"/></svg></button>' : ''}<button
             class="primary"
             id="check-answer"
             type="submit"
@@ -248,7 +272,7 @@ export function createGameMarkup(state: () => Presentation) {
         </div>
         <div class="rail-review-actions">${reviewActions}</div>
       </div>
-      ${full && profile.typingHelpers.length ? '<div class="typing-tools" role="group" aria-label="' + escape(profile.romanization) + ' typing helpers">' + profile.typingHelpers.map((helper) => '<button type="button" data-insert="' + escape(helper.value) + '" aria-label="' + escape(helper.description) + '">' + escape(helper.label) + '</button>').join('') + '</div>' : ''}
+      ${helpers.length ? '<div class="typing-tools' + (helpers.some((helper) => helper.letter) ? ' has-letters' : '') + '" id="typing-tools"' + (typingButtons ? '' : ' hidden') + ' role="group" aria-label="' + escape(profile.spellingName ?? profile.romanization) + ' typing helpers">' + helpers.map((helper) => '<button type="button" data-insert="' + escape(helper.value) + '" aria-label="' + escape(helper.description) + '">' + escape(helper.label) + '</button>').join('') + '</div>' : ''}
       <p id="input-status" class="game-message" role="status">${escape(message)}</p>
     </form>`;
   }

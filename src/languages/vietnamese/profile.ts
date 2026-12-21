@@ -1,12 +1,26 @@
 import type { LanguageProfile } from '../../types.ts';
-import { quocNgu } from '../vietnamese.ts';
+import { quocNgu, applyVietnameseTone } from '../vietnamese.ts';
 export const vietnamese = Object.freeze<LanguageProfile>({
   ...quocNgu,
   id: 'vi',
   scriptLabels: { latin: 'Quốc ngữ' },
   textLanguages: { latin: 'vi' },
   toneNotation: 'marks',
-  typingHelpers: [],
+  typingHelpers: [
+    ...[...'đăâêôơư'].map((letter) => ({
+      value: letter,
+      label: letter,
+      description: 'Letter ' + letter,
+      letter: true,
+    })),
+    ...(['sắc', 'huyền', 'hỏi', 'ngã', 'nặng'] as const).map((tone) => ({
+      value: tone,
+      label: tone,
+      description: 'Dấu ' + tone,
+      apply: (value: string, start: number, end: number) =>
+        applyVietnameseTone(value, start, end, tone),
+    })),
+  ],
   dictionarySources: [],
   slug: 'vietnamese',
   label: 'Vietnamese',
@@ -24,7 +38,11 @@ export const vietnamese = Object.freeze<LanguageProfile>({
   tones: ['sắc', 'huyền', 'hỏi', 'ngã', 'nặng', 'ngang'],
   choiceCounts: [2, 3, 4, 6],
   stageChoices: [2, 3, 4, 6, 6],
-  challenges: ['tone'],
+  challenges: ['tone', 'tide'],
+  tieredChallenges: ['tide'],
+  railSyllables: 2,
+  spaceInAnswer: true,
+  spellingName: 'Vietnamese',
   spellingFocuses: ['full'],
   // `mark` draws the written tone mark on its door; `path` is the pitch shape.
   toneDefinitions: [
@@ -69,12 +87,12 @@ export const vietnamese = Object.freeze<LanguageProfile>({
   copy: {
     homeTitle: 'Vietnamese Tone Trainer & Listening Games – Tone Tower',
     homeDescription:
-      'Play a free Vietnamese tone listening game. Hear a word and choose the matching tone mark as you climb Tone Tower.',
+      'Listen to Vietnamese words and pick the matching tone mark in Tone Tower. Type what you hear in Skyrail, with or without tones.',
     guideDescription:
       'Explore the six Vietnamese tones and five written tone marks. Listen to examples and compare how each tone sounds.',
     practiceDescription:
-      'Choose Vietnamese tones to compare, replay words and practise matching sounds to tone marks without a timer or lives.',
-    loading: 'Play Tone Tower to practise the six Vietnamese tones.',
+      'Choose Vietnamese tones to compare, or practise typing the words you hear. Go at your own pace without a timer or lives.',
+    loading: 'Play Tone Tower and Skyrail to practise Vietnamese tones and spelling.',
     recordings:
       'The recordings use synthetic speech generated with the ElevenLabs voice “Tuan Anh”. The generated speech can get a tone wrong.',
   },

@@ -24,7 +24,7 @@ export function soundPageMarkup(
 const aboutIntroductions: Record<string, string> = {
   yue: 'Tone Tower is a browser game for practising Jyutping. Listen to Cantonese audio recordings and choose the correct tone or type the correct Jyutping spelling.',
   cmn: 'Tone Tower is a browser game for practising Pinyin. Listen to Mandarin audio recordings and choose the correct tone or type the correct Pinyin spelling.',
-  vi: 'Tone Tower is a browser game for practising Vietnamese. Listen to a whole audio recordings and choose the correct tone.',
+  vi: 'Tone Tower is a browser game for practising Vietnamese. Listen to audio recordings of whole words and choose the correct tone or type the word.',
 };
 
 export function aboutPageMarkup(profile: LanguageProfile) {
@@ -78,8 +78,8 @@ export function aboutPageMarkup(profile: LanguageProfile) {
             ? /* HTML */ `<div class="info-card">
                 <h3>Skyrail</h3>
                 <p>
-                  Type the ${romanization} spelling before time runs out. This game can be played
-                  with and without tones.
+                  Type the ${escape(profile.spellingName ?? profile.romanization)} spelling before
+                  time runs out. This game can be played with and without tones.
                 </p>
                 <button class="text-button" data-start-world="tide" type="button">
                   Choose Skyrail settings →

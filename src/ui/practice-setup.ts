@@ -25,7 +25,8 @@ function practiceSetupMarkup(
   const numbered = profile.toneNotation === 'numbers';
   const exampleParts = profile.example.parts.map((part) => {
     const value = profile.practiceSpelling(part, config.spellingFocus);
-    return includeTones ? value : value.replace(/[0-9]/g, '');
+    if (includeTones) return value;
+    return profile.concealWord ? profile.withoutTones(value) : value.replace(/[0-9]/g, '');
   });
   return /* HTML */ `<div class="practice-setup">
     ${
@@ -65,26 +66,30 @@ function practiceSetupMarkup(
                 )}
               </select></label
             >`
-        : /* HTML */ `<label
-              >What to practise<select data-practice-setting="spellingFocus">
-                ${options(
-                  [
-                    ...profile.spellingFocuses.map(
-                      (focus) =>
+        : /* HTML */ `${
+              profile.spellingFocuses.length > 1
+                ? /* HTML */ `<label
+                    >What to practise<select data-practice-setting="spellingFocus">
+                      ${options(
                         [
-                          focus,
-                          focus === 'full'
-                            ? 'Full spelling'
-                            : focus === 'initials'
-                              ? 'Initials only'
-                              : 'Finals only',
-                        ] as const,
-                    ),
-                  ],
-                  config.spellingFocus,
-                )}
-              </select></label
-            >
+                          ...profile.spellingFocuses.map(
+                            (focus) =>
+                              [
+                                focus,
+                                focus === 'full'
+                                  ? 'Full spelling'
+                                  : focus === 'initials'
+                                    ? 'Initials only'
+                                    : 'Finals only',
+                              ] as const,
+                          ),
+                        ],
+                        config.spellingFocus,
+                      )}
+                    </select></label
+                  >`
+                : ''
+            }
             <div class="practice-spelling-options">
               <label class="practice-tone-toggle"
                 ><input

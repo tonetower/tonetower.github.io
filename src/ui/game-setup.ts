@@ -52,10 +52,11 @@ export function bindGameSetup(
                 .join('')}
             </div>
             <div class="skyrail-example">
+              ${profile.concealWord ? 'Hear' : ''}
               <span lang="${escape(textLanguage(profile, settings.script))}"
                 >${escape(profile.example.text)}</span
               ><span>
-                →
+                → ${profile.concealWord ? 'type' : ''}
                 ${
                   variant === 'full'
                     ? profile.format(profile.example.parts.join(' '))

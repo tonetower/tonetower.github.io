@@ -106,3 +106,30 @@
     white-space: normal;
   }
 }
+
+/* Skyrail asks for the written word: a gap of constant width holds each hidden syllable. */
+#app[data-world='tide'] .word-prompt[data-gaps] .prompt-syllable {
+  max-width: none;
+  padding-inline: 6px;
+}
+#app[data-world='tide'] .word-prompt[data-gaps] .prompt-character {
+  --gap-width: 4.2;
+  font-size: clamp(
+    14px,
+    calc((100cqw - 32px) / var(--syllables) / var(--gap-width)),
+    min(40px, var(--max-character-size))
+  );
+  inline-size: calc(var(--gap-width) * 1em);
+  text-align: center;
+  white-space: nowrap;
+}
+#app[data-world='tide'] .word-prompt[data-gaps] .prompt-romanization {
+  display: none;
+}
+.prompt-gap {
+  display: block;
+  block-size: 1.2em;
+  border: 2px dashed currentColor;
+  border-radius: 4px;
+  opacity: 0.55;
+}

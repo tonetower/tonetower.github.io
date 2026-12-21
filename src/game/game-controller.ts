@@ -1,6 +1,12 @@
 import { renderGameView, setGameOutcome } from './game-view.ts';
 import { recordingIssueUrl } from '../ui/recording-report.ts';
-import { createGameMarkup, doorArrowKeys, endingWord, interruptionMarkup } from './game-markup.ts';
+import {
+  createGameMarkup,
+  doorArrowKeys,
+  endingWord,
+  interruptionMarkup,
+  typingButtonsLabel,
+} from './game-markup.ts';
 import { textLanguage } from '../languages/text-language.ts';
 import { query, queryAll } from '../ui/dom.ts';
 import type {
@@ -40,6 +46,8 @@ interface ControllerOptions {
   onDiscard?: (run: Run) => void;
   onAnswer?: (run: Run) => void;
   onAudioError?: () => void;
+  typingButtons?: boolean;
+  onTypingButtons?: (visible: boolean) => void;
   recoveryWarning?: () => string;
   victoryMessage?: (run: Run) => string;
   onRetry?: (config: RunInput) => void;
@@ -64,6 +72,8 @@ export function createGameController({
   onDiscard = () => {},
   onAnswer = () => {},
   onAudioError = () => {},
+  typingButtons: initialTypingButtons = true,
+  onTypingButtons = () => {},
   recoveryWarning = () => '',
   victoryMessage = () => '',
   onRetry = () => {},
@@ -98,7 +108,8 @@ export function createGameController({
     spaceTarget: HTMLElement | null = null,
     sceneAnimator: ReturnType<typeof animateWorld> | null = null,
     entryVisual = false;
-  let script = initialScript;
+  let script = initialScript,
+    typingButtons = initialTypingButtons;
   const boundTyping = new WeakSet();
   const q = <S extends string>(selector: S) => query(app, selector);
   const qa = <S extends string>(selector: S) => queryAll(app, selector);
@@ -220,6 +231,7 @@ export function createGameController({
     answering,
     choosingTone,
     script,
+    typingButtons,
     unveiling,
   }));
   const towerStop = () => !isTide() && (phase === 'landing' || run.status !== 'playing');
@@ -369,6 +381,21 @@ export function createGameController({
         submit(true);
       });
     });
+    // The form stays mounted between questions, so the button is bound once.
+    const toggle = q('#toggle-typing');
+    if (toggle && !boundTyping.has(toggle)) {
+      boundTyping.add(toggle);
+      // The answer keeps its focus, and a phone keeps its keyboard as it was.
+      toggle.addEventListener('mousedown', (event) => event.preventDefault());
+      toggle.addEventListener('click', () => {
+        typingButtons = !typingButtons;
+        const tools = q('.typing-tools');
+        if (tools) tools.hidden = !typingButtons;
+        toggle.setAttribute('aria-expanded', String(typingButtons));
+        toggle.title = typingButtonsLabel(typingButtons);
+        onTypingButtons(typingButtons);
+      });
+    }
     const form = q('#typed-form')!,
       input = q('#transcription-answer')!;
     if (form && !boundTyping.has(form)) {
@@ -796,8 +823,10 @@ export function createGameController({
     const typing = target?.closest('input, textarea, select, [contenteditable]');
     if (typing && typing !== input) return;
 
+    if (event.key === ' ' && typing && profile.spaceInAnswer) return;
     if (
       event.key === ' ' ||
+      (isTide() && profile.spaceInAnswer && event.key === 'ArrowUp') ||
       (event.key.toLowerCase() === 'r' && (!isTide() || !profile.allowWordSpaces))
     ) {
       event.preventDefault();

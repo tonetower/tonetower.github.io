@@ -13,6 +13,7 @@ export function bindKeyboardViewport(app: HTMLElement) {
         110 ||
         viewport.height < 540);
     document.body.classList.toggle('keyboard-open', keyboardOpen);
+    document.body.classList.toggle('keyboard-tight', keyboardOpen && viewport.height < 400);
     document.documentElement.style.setProperty('--visual-height', viewport.height + 'px');
 
     const scene = keyboardOpen && query(app, '.scene-frame');
@@ -20,7 +21,9 @@ export function bindKeyboardViewport(app: HTMLElement) {
     const top = viewport.offsetTop + 8;
     const bottom = viewport.offsetTop + viewport.height - 8;
     const sceneTop = scene.getBoundingClientRect().top;
-    const inputBottom = input.getBoundingClientRect().bottom;
+    // Keep the typing buttons in view with the answer.
+    const inputBottom = (query(app, '.typing-tools:not([hidden])') ?? input).getBoundingClientRect()
+      .bottom;
     const scroll = Math.min(sceneTop - top, Math.max(0, inputBottom - bottom));
     if (scroll) window.scrollBy({ top: scroll, behavior: 'instant' });
   }

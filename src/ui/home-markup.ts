@@ -51,7 +51,8 @@ export function homeMarkup(profile: LanguageProfile, rewards: HomeRewards, guide
               >
                 <strong>Skyrail</strong
                 ><span id="rail-mode-description"
-                  >Type the correct ${profile.romanization} spelling before the time runs out.</span
+                  >Type the correct ${profile.spellingName ?? profile.romanization} spelling before
+                  the time runs out.</span
                 >
               </button>
             </div>
