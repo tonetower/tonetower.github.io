@@ -678,6 +678,58 @@
       "recordingSha256": "869fa07e01c652ccfbbfa32f4085568aa436b0555f7ed909be36317af53f6682",
       "contentSha256": "95cbebfbd0bfce82a3c759a866f0ab0144e4b5b03ed87a8e6e19ee04f8e186c1",
       "pronunciationId": "word-commons-90812424"
+    },
+    "commons-90442624": {
+      "status": "rejected",
+      "reviewer": "Catalog curation",
+      "reviewedAt": "2026-12-21T20:23:22.723Z",
+      "reason": "#48 Listener: incorrect recording for this word. The stop gap and noisy onset before the second syllable do not fit gin3 ji5. Spoken word unidentified.",
+      "qualityIssues": ["other"],
+      "recordingSha256": "4fc8a7d8b8cfce2ce41ddf67dcb6dfcfd852383f43ef7a4e90167a5075cdbcbc",
+      "contentSha256": "39945a4832b3f114a6c1bb5bb6e875e413bb4466898e1882a4b2e0dd4d304b70"
+    },
+    "commons-92259289": {
+      "status": "rejected",
+      "reviewer": "Catalog curation",
+      "reviewedAt": "2026-12-21T20:23:22.723Z",
+      "reason": "#49 Listener: recording is fast. Audio is missing inside the word, with abrupt cuts at the same offsets as the rejected #40 clip.",
+      "qualityIssues": ["truncated"],
+      "recordingSha256": "35b40e722a279364687ccc34c27d68a2f0d74374944155da58782ded0e859ca1",
+      "contentSha256": "89a3d593e2f8fb9864eb20607f03d88c92137116563c78bb5b94f29cb3a8ef19"
+    },
+    "commons-92259214": {
+      "status": "rejected",
+      "reviewer": "Catalog curation",
+      "reviewedAt": "2026-12-21T20:23:22.723Z",
+      "reason": "#51 Listener: recording is fast. Audio is missing inside the word, with abrupt cuts at the same offsets as the rejected #40 clip.",
+      "qualityIssues": ["truncated"],
+      "recordingSha256": "98bfe27a4dd17b80b30eb8860a684cb9582b5e36c403c05368d1f48706fd1d01",
+      "contentSha256": "9332245545475c255b294d78989364a7c273dd0c265a24b128fdc7805bec8d3e"
+    },
+    "commons-90889633": {
+      "status": "approved",
+      "reviewer": "Catalog curation",
+      "reviewedAt": "2026-12-21T20:23:22.723Z",
+      "reason": "#50 Listener: ngau for the first syllable. Accept the variant au2 daa2 for full spelling.",
+      "correction": true,
+      "realizedTones": [2, 2],
+      "recordedJyutping": ["ngau2", "daa2"],
+      "alternateJyutping": [["au2", "daa2"]],
+      "recordingSha256": "e20daf245f9745d2c90f76ef68332a4efdfd3a5b088b68547192c86f4b544d4a",
+      "contentSha256": "9cc323f3f3b1b825781380bb0010b2d1f503034e9dc676085cae43a409b20501",
+      "pronunciationId": "word-commons-90889633"
+    },
+    "commons-58225730": {
+      "status": "approved",
+      "reviewer": "Catalog curation",
+      "reviewedAt": "2026-12-21T20:23:22.723Z",
+      "reason": "#52 Listener: zi6 si1.",
+      "correction": true,
+      "realizedTones": [6, 1],
+      "recordedJyutping": ["zi6", "si1"],
+      "recordingSha256": "37997c14e04b32cef4b0e09457a530485e29980cedfc796ad9dae05eb6d1f83a",
+      "contentSha256": "d4af5b36b4905f3aa77e0d3e24bd21470538ae74af78782f18b87880eeaa0ef9",
+      "pronunciationId": "word-commons-58225730-2"
     }
   }
 }

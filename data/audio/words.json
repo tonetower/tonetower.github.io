@@ -93704,6 +93704,26 @@
       ],
       "dictionarySource": "https://github.com/amadeusine/cc-canto-data",
       "glossSource": "https://www.mdbg.net/chinese/dictionary?page=cc-cedict"
+    },
+    {
+      "id": "word-commons-58225730-2",
+      "character": "自私",
+      "jyutping": "zi6 si1",
+      "gloss": "selfish; selfishness",
+      "syllables": [
+        {
+          "character": "自",
+          "jyutping": "zi6",
+          "tone": 6
+        },
+        {
+          "character": "私",
+          "jyutping": "si1",
+          "tone": 1
+        }
+      ],
+      "dictionarySource": "https://github.com/amadeusine/cc-canto-data",
+      "glossSource": "https://www.mdbg.net/chinese/dictionary?page=cc-cedict"
     }
   ],
   "recordingWords": {

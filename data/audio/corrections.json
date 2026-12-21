@@ -110,6 +110,10 @@
     "man2": {
       "excluded": true,
       "reason": "Isolated man2 has no suitable standalone character for practice. The original association with 吻 (man5) is misleading. Preserve the source recording."
+    },
+    "commons-58225730": {
+      "wordId": "word-commons-58225730-2",
+      "reason": "#52 Listener: 自私 zi6 si1, not 義師 ji6 si1."
     }
   }
 }
