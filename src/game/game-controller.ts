@@ -496,7 +496,7 @@ export function createGameController({
       if (error) error.textContent = '';
       if (status)
         status.textContent = run.heartAhead
-          ? 'Type your answer. Clear this span to restore a heart.'
+          ? 'Type your answer. Build this bridge to restore a heart.'
           : isTide()
             ? 'Type your answer.'
             : 'Choose the tone you heard.';

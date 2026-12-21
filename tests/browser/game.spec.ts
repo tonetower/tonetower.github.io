@@ -67,7 +67,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
       'Listen here',
     );
     await expect(page.locator('#audio-status')).toContainText(
-      'Clear this span to restore a heart.',
+      'Build this bridge to restore a heart.',
     );
     await page.locator('#transcription-answer').fill('si');
     await expect(page.locator('#audio-status')).toHaveText(
@@ -205,7 +205,9 @@ test('Tower intro, crossing, mistake review and failed-run practice', async ({ p
   });
   await page.locator('#share-score').click();
   const preview = page.getByRole('dialog');
-  await expect(preview.getByRole('img')).toHaveAccessibleName(/1 floor lit · 4 misses/);
+  await expect(preview.getByRole('img')).toHaveAccessibleName(
+    /Tone Tower Cantonese.*4 misses.*1 floor climbed/,
+  );
   await preview.getByRole('button', { name: 'Share image' }).click();
   await expect(page).toHaveTitle('tone-tower-cantonese-tower.png 960x960');
   await expect(preview.getByRole('status')).toContainText('Download the PNG');
