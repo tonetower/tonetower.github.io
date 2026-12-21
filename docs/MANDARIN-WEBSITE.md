@@ -1,4 +1,4 @@
-# Language sites and the Mandarin beta
+# Language sites and Mandarin
 
 The root is a language chooser. Cantonese lives at `/cantonese/`; Mandarin lives
 at `/mandarin/`; [Vietnamese](VIETNAMESE.md) lives at `/vietnamese/`. Each has its
@@ -12,7 +12,7 @@ npm start
 ```
 
 Open http://127.0.0.1:4173/mandarin/. Both games and practice use real downloaded
-speech. The beta trusts source labels and unambiguous CC-CEDICT matches; listening
+speech. The catalog trusts source labels and unambiguous CC-CEDICT matches; listening
 approval is optional and is not required to play or build.
 
 To include newly downloaded written forms, refresh the pinned dictionary subset:
@@ -35,7 +35,7 @@ content files, and MP3s together when preparing a committed release.
 
 ## Content assumptions and corrections
 
-The beta includes a clip when its source text and any supplied Pinyin resolve
+The catalog includes a clip when its source text and any supplied Pinyin resolve
 to one dictionary reading and its bytes match the recording inventory. Equivalent senses with the same
 reading do not create a pronunciation ambiguity; ordinary definitions are
 preferred over surname/variant-only entries. Unresolved readings, missing matches,
@@ -105,7 +105,7 @@ A reference identifies a recording and target syllable, preserving neutral-tone
 word context. `toneTargets` can restrict eligible listening targets without
 removing spelling exercises.
 
-`toneEvidence` distinguishes beta assumptions, explicit corrections, and optional
+`toneEvidence` distinguishes automatic assumptions, explicit corrections, and optional
 listening review. Automatically matching a clip never fabricates a human review.
 Selection chooses a pronunciation before its recording, preventing additional
 speakers from increasing one item's probability.
@@ -128,7 +128,7 @@ npm run check:dist
 The readiness check requires five tone references (neutral in word context),
 coverage of all enabled tones, 20 single-syllable clips covering tones 1–4, and
 80 multi-syllable clips. These pools support both complete 100-question games.
-It checks the beta's playable coverage, without requiring manual approval.
+It checks playable coverage, without requiring manual approval.
 
 Only referenced catalog audio is published. Dictionaries, correction registries,
 review tooling, unmatched archive clips, and caches stay out of the distribution.
@@ -144,25 +144,17 @@ and exported annotation batches remain supported. Confirmed readings and tones
 override automatic estimates, rejected clips are excluded, and uncertain clips
 can retain spelling exercises without tone questions. See the
 [shared workflow and coverage instructions](AUDIO-REVIEW.md).
-This is optional quality improvement, not a beta launch prerequisite.
+This is optional quality improvement, not a launch prerequisite.
 
-## Moving beyond beta
+## Launch status
 
-Passing the coverage check establishes playable variety, not listening accuracy.
-The beta label remains until a release review records:
+Mandarin is no longer labelled as a beta. Listening checks and a recorded release
+review are not required. Unreviewed spoken tones are automatic estimates, so do not
+describe them as reviewed. Correct or exclude clips when players report problems.
 
-- Listening checks of all five teaching references, including neutral tone in context.
-- Focused checks of third-tone changes, 一, 不, and neutral-tone targets, plus a
-  documented sample across the available speakers.
-- Corrections or exclusions for the issues found, with uncertain targets left out
-  of tone questions rather than labelled as reviewed.
-- Passing type, format, game/controller, tooling, distribution, and browser checks,
-  plus a real-phone check of audio, typing, and the five-door layout.
-
-The reviewer should record the sample, decisions, and remaining limitations in
-`data/content/cmn/` using the content commands. This is a release decision;
-`mandarin:status -- --release` remains the beta coverage gate and does not certify
-human review. UI polish alone does not change the catalog's evidence or beta mode.
+The catalog keeps `mode: "beta"` as an internal value for a catalog that includes
+unreviewed recordings. It is not shown to players. `mandarin:status -- --release`
+checks playable coverage and does not certify human review.
 
 ## Adding another language
 

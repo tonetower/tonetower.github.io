@@ -69,10 +69,10 @@ To resume downloads, run `npm run audio:download`. After downloading stops, run 
 
 Download the separate Mandarin archive with `npm run audio:download:mandarin`;
 check it with `npm run audio:status:mandarin`. It resumes safely and preserves
-source credits across speakers. The playable Mandarin beta uses unambiguous dictionary matches and common tone changes; incorrect clips can be corrected or excluded afterward. Existing Cantonese recordings do not need to
+source credits across speakers. The playable Mandarin catalog uses unambiguous dictionary matches and common tone changes; incorrect clips can be corrected or excluded afterward. Existing Cantonese recordings do not need to
 move. See [the Mandarin download instructions](docs/MANDARIN-DOWNLOAD.md).
 
-The root is a language chooser. Open `/cantonese/`, `/mandarin/` or `/vietnamese/` for the independent language sites. Vietnamese uses a synthetic voice and conceals tone marks until a door is chosen; see [Vietnamese tones](docs/VIETNAMESE.md). The Mandarin beta includes Tone Tower, Skyrail, practice, and a Pinyin guide using real downloaded audio. See [language architecture and Mandarin beta](docs/MANDARIN-WEBSITE.md) for the content workflow and future language integration.
+The root is a language chooser. Open `/cantonese/`, `/mandarin/` or `/vietnamese/` for the independent language sites. Vietnamese uses a synthetic voice and conceals tone marks until a door is chosen; see [Vietnamese tones](docs/VIETNAMESE.md). The Mandarin site includes Tone Tower, Skyrail, practice, and a Pinyin guide using real downloaded audio. See [language architecture and Mandarin](docs/MANDARIN-WEBSITE.md) for the content workflow and future language integration.
 
 ## Checks
 
@@ -111,7 +111,7 @@ See [publishing](docs/PUBLISHING.md) for setup and release checks. Stop audio do
 - [Audio catalog and manual corrections](docs/AUDIO-CATALOG.md)
 - [Optional listening review, speaker coverage, and audio measurements](docs/AUDIO-REVIEW.md)
 - [Downloading recordings](docs/AUDIO-DOWNLOAD.md)
-- [Language architecture and Mandarin beta](docs/MANDARIN-WEBSITE.md)
+- [Language architecture and Mandarin](docs/MANDARIN-WEBSITE.md)
 - [Downloading the separate Mandarin archive](docs/MANDARIN-DOWNLOAD.md)
 - [Mandarin sources and multilingual audio design](docs/MULTILINGUAL-AUDIO.md)
 - [Publishing and rollback](docs/PUBLISHING.md)

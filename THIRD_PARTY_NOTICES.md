@@ -19,7 +19,7 @@ remain under their indicated licence.
 
 ### Mandarin collection archive
 
-The Mandarin collection comes from Wikimedia Commons. Selected dictionary-matched clips are used in the playable beta.
+The Mandarin collection comes from Wikimedia Commons. Selected dictionary-matched clips are used in the playable games.
 Its per-recording credits, source URLs, selected licences, original licence
 evidence, source versions, file hashes and conversion notes live in
 data/audio/collections/cmn/recordings.json. Downloaded MP3s live in audio/cmn/.

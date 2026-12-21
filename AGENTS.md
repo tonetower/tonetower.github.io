@@ -10,7 +10,7 @@
 ## Content and compatibility
 
 - Source inventories, dictionary evidence, corrections and listening reviews live in data/. Catalogs and dist/ are generated; never edit them directly. Preserve recording IDs, attribution and licences.
-- Mandarin dictionary Pinyin and estimated/reviewed spoken tones are separate. Do not describe automatic estimates as human review. Manual review remains optional for the beta.
+- Mandarin dictionary Pinyin and estimated/reviewed spoken tones are separate. Do not describe automatic estimates as human review. Manual review is optional.
 - Use the content commands for corrections. Curation operations use their own lock; audio downloads use a separate lock. Do not bypass locks, silently merge conflicting writers or run two curation/build commands concurrently.
 - Preserve storage keys, save version, catalog version, public routes and gameplay unless a task explicitly requests a compatibility change. Validate external JSON; TypeScript types do not validate runtime data.
 
