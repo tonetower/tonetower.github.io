@@ -4,12 +4,13 @@ import { bindToneAudio } from './ui/guide-audio.ts';
 import { bindKeyboardViewport } from './ui/keyboard-viewport.ts';
 import { createRunRecovery } from './ui/run-recovery.ts';
 import { query, queryAll, required, escape, errorMessage } from './ui/dom.ts';
-import type { Challenge, RunInput, Run, RunCheckpoint } from './types.ts';
+import type { Challenge, ExerciseConfig, RunInput, Run, RunCheckpoint } from './types.ts';
 import { createAnalytics, gameAnalytics } from './analytics.ts';
 import { siteRoot, siteURL, localizeAssets } from './site-root.ts';
 import { languages } from './languages/profiles.ts';
 import { requireProfile } from './languages/profile.ts';
-import { site, languagePages, pageFromLocation } from './site.ts';
+import { site, languagePages, pageFromLocation, structuredData } from './site.ts';
+import { linkedPractice, practiceSearch } from './practice-link.ts';
 import { practiceConfigsFor, bindPracticeSetup, practiceDrill } from './ui/practice-setup.ts';
 import { createCreditsDialog } from './ui/credits-dialog.ts';
 import { createLibrary } from './content/library.ts';
@@ -124,7 +125,7 @@ function victoryMessage(run: Run): string {
 function best(world: Challenge) {
   return Math.max(0, ...challengeRecords(progress, world).map((r) => r.best || 0));
 }
-function resetView(view: string) {
+function resetView(view: string, page = view) {
   mapNavigationCleanup?.();
   mapNavigationCleanup = null;
   worldAnimation?.dispose();
@@ -143,7 +144,7 @@ function resetView(view: string) {
     if (link.dataset.navPage === view) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   });
-  setPageLocation(['sounds', 'about', 'home'].includes(view) ? view : 'home', true);
+  setPageLocation(['sounds', 'about', 'home', 'practice'].includes(page) ? page : 'home', true);
   setRunHistory(null);
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
@@ -167,11 +168,15 @@ function home(world?: Challenge, initialPractice = false) {
   progress = loadProgress(profile);
   let practiceMode = initialPractice;
   const practiceConfigs = practiceConfigsFor(profile, progress);
+  const linked = initialPractice && linkedPractice(new URLSearchParams(location.search), profile);
+  if (linked) {
+    practiceConfigs[linked.challenge] = linked;
+    world = linked.challenge;
+  }
   if (world === 'tone' || world === 'tide') {
     mapDestination = world === 'tide' ? 'rail' : 'tone';
   }
-  resetView('home');
-  if (initialPractice) setPageLocation('practice', true);
+  resetView('home', initialPractice ? 'practice' : 'home');
   const rewards = homeRewards(progress);
   app.innerHTML = homeMarkup(profile, rewards, siteURL(pages.sounds.path).href);
   const rewardStatus = required(app, '#home-reward-status');
@@ -236,7 +241,8 @@ function home(world?: Challenge, initialPractice = false) {
     required(app, '#destination-title').textContent = challenges[challenge].title;
     const variants = required(app, '#map-variants');
     const config = practiceConfigs[challenge];
-    setPageLocation(practiceMode ? 'practice' : 'home');
+    if (practiceMode) setPageLocation('practice', false, config);
+    else setPageLocation('home');
     required(app, '#setup-game').setAttribute('aria-pressed', String(!practiceMode));
     const practiceTab = required(app, '#setup-practice');
     practiceTab.textContent = 'Practice';
@@ -484,13 +490,18 @@ function runHistoryId() {
 function setRunHistory(id: string | null) {
   if (id !== runHistoryId()) history.replaceState(id === null ? null : { toneTowerRun: id }, '');
 }
-function setPageLocation(page: string, replace = false) {
+function setPageLocation(page: string, replace = false, practice?: ExerciseConfig) {
   analytics.page('/' + pages[page].path);
   const destination = new URL(pages[page].path, appBase);
-  destination.search = location.search;
+  const wasPractice = location.pathname === siteURL(pages.practice.path).pathname;
+  const leavingPractice = page !== 'practice' && wasPractice;
+  if (practice && wasPractice) replace = true;
+  destination.search =
+    practice || leavingPractice ? practiceSearch(location.search, practice) : location.search;
   if (location.href !== destination.href)
     history[replace ? 'replaceState' : 'pushState'](null, '', destination.href);
-  required(document, '.skip-link').href = new URL(pages[page].path + '#app', appBase).href;
+  // Keep the query so skipping to the content never reloads the page or drops a shared exercise.
+  required(document, '.skip-link').href = new URL('#app', destination).href;
   required(document, '.brand').href = new URL(pages.home.path, appBase).href;
   queryAll(document, '[data-nav-page]').forEach((link) => {
     const target = pages[link.dataset.navPage ?? ''];
@@ -500,6 +511,9 @@ function setPageLocation(page: string, replace = false) {
   });
   const metadata = pages[page];
   document.title = metadata.title;
+  required(document, '#page-schema').textContent = JSON.stringify(
+    structuredData(metadata, profile, page),
+  );
   for (const selector of [
     'meta[name="description"]',
     'meta[property="og:description"]',

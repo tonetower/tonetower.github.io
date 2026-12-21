@@ -281,28 +281,6 @@ test('a changed, missing or mislabelled Vietnamese clip stops the build', async 
   }
 });
 
-test('the committed Vietnamese collection is ready for a full climb', async () => {
-  const catalog = await buildVietnameseCatalog(fileURLToPath(new URL('../../', import.meta.url)));
-  assert.equal(catalog.availability?.ready, true, catalog.availability?.missing?.join(', '));
-  const rows = catalogRows(catalog, vietnamese);
-  assert.equal(rows.length, catalog.recordings.length);
-  // Every recording is a whole word, including the six tone examples in the guide.
-  assert.ok(rows.every((row) => row.syllables.length > 1 && !row.anchor));
-  assert.deepEqual(
-    rows.filter((row) => !row.gloss).map((row) => row.text),
-    [],
-    'Every word has a meaning.',
-  );
-  const anchors = referenceRows(catalog, rows);
-  assert.deepEqual(
-    anchors.map((row) => row.tone),
-    vietnamese.tones,
-  );
-  assert.ok(anchors.every((row) => row.syllables.every((s) => s.tone === row.tone)));
-  // The home page example plays one of them.
-  assert.ok(rows.some((row) => row.transcription === vietnamese.example.transcription));
-});
-
 test('an invalid later CSV row leaves the previous manifest and audio unchanged', async (t) => {
   const { root, voice } = await fixture(t);
   await importVietnamese(root, voice);

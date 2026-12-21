@@ -2,16 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { pages, site, pageFromLocation } from '../../src/site.ts';
+import { escape } from '../../src/ui/dom.ts';
 import { languages } from '../../src/languages/profiles.ts';
-import { renderPage, sitemap } from '../../tools/publishing/pages.ts';
+import { renderChooser, renderPage, sitemap } from '../../tools/publishing/pages.ts';
 
 const productionUrl = 'https://tonetower.github.io/';
 const repositoryUrl = 'https://github.com/tonetower/tonetower.github.io';
 
-function assertPublicMetadata(html: string, url: string) {
+function assertPublicMetadata(html: string, url: string, slug = 'card') {
   assert.ok(html.includes(`rel="canonical" href="${url}"`));
   assert.ok(html.includes(`property="og:url" content="${url}"`));
-  const shareImage = productionUrl + 'assets/brand/share-card.png';
+  const shareImage = productionUrl + 'assets/brand/share-' + slug + '.png';
   assert.ok(html.includes(`property="og:image" content="${shareImage}"`));
   assert.ok(html.includes(`name="twitter:image" content="${shareImage}"`));
 }
@@ -22,9 +23,9 @@ test('language pages have static content, independent navigation, metadata and p
     const profile = languages[metadata.language],
       html = renderPage(template, key),
       url = productionUrl + metadata.path;
-    assert.ok(html.includes('<title>' + metadata.title + '</title>'));
-    assertPublicMetadata(html, url);
-    assert.ok(html.includes('content="' + metadata.description + '"'));
+    assert.ok(html.includes('<title>' + escape(metadata.title) + '</title>'));
+    assertPublicMetadata(html, url, profile.slug);
+    assert.ok(html.includes('content="' + escape(metadata.description) + '"'));
     assert.ok(html.includes('data-language="' + profile.id + '"'));
     const prefix = '../'.repeat(metadata.path.split('/').filter(Boolean).length);
     assert.ok(html.includes('href="' + prefix + profile.slug + '/guide/"'));
@@ -82,7 +83,7 @@ test('language pages have static content, independent navigation, metadata and p
   assert.ok(!Object.values(pages).some((p) => ['guide/', 'about/', 'practice/'].includes(p.path)));
 });
 test('root chooser has links to all three sites and loads no game JavaScript or recordings', async () => {
-  const html = await readFile(new URL('../../index.html', import.meta.url), 'utf8');
+  const html = renderChooser(await readFile(new URL('../../index.html', import.meta.url), 'utf8'));
   assertPublicMetadata(html, productionUrl);
   assert.ok(html.includes(`href="${repositoryUrl}"`));
   assert.ok(html.includes('href="cantonese/"'));
@@ -90,7 +91,12 @@ test('root chooser has links to all three sites and loads no game JavaScript or 
   assert.ok(html.includes('href="vietnamese/"'));
   const chooser = '<script type="module" src="src/chooser.ts"></script>';
   assert.ok(html.includes(chooser));
-  assert.doesNotMatch(html.replace(chooser, ''), /<script|catalogs\/|<audio|\.mp3/);
+  assert.doesNotMatch(
+    html
+      .replace(chooser, '')
+      .replace(/<script type="application\/ld\+json"[^>]*>[^<]*<\/script>/, ''),
+    /<script|catalogs\/|<audio|\.mp3/,
+  );
 });
 test('sitemap lists the chooser and every language page at the production origin', () => {
   assert.equal(site.siteUrl, productionUrl);

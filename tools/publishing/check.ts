@@ -1,3 +1,5 @@
+import { site } from '../../src/site.ts';
+import { sitemap } from './pages.ts';
 import { sha256 } from '../lib/checksum.ts';
 import assert from 'node:assert/strict';
 import { readdir, readFile, lstat } from 'node:fs/promises';
@@ -66,6 +68,11 @@ export async function checkDistribution(root = path.resolve('dist'), { verifyGam
     }
     console.log('Completed ' + completed + ' deterministic 100-question catalog runs.');
   }
+  assert.equal(
+    await readFile(path.join(root, 'robots.txt'), 'utf8'),
+    'User-agent: *\nAllow: /\n\nSitemap: ' + new URL('sitemap.xml', site.siteUrl).href + '\n',
+  );
+  assert.equal(await readFile(path.join(root, 'sitemap.xml'), 'utf8'), sitemap());
   const entries = await publicationEntries(root);
   const expected = [...entries.map((row) => row.name), publicationManifest].sort();
   for (let start = 0; start < entries.length; start += 32) {

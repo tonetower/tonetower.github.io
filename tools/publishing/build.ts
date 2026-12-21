@@ -5,7 +5,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { publicationManifest, safePublicationPath } from './manifest.ts';
 import { buildCatalogs } from '../catalog/catalog.ts';
-import { prepareSite, buildSite, sitemap } from './vite.ts';
+import { prepareSite, buildSite } from './vite.ts';
+import { languages } from '../../src/languages/profiles.ts';
+import { robots, sitemap, shareImagePath } from './pages.ts';
 export async function publish(root = process.cwd()) {
   root = await realpath(root);
   const catalogs: Record<string, import('../../src/types.ts').Catalog> = await buildCatalogs(root);
@@ -23,7 +25,8 @@ export async function publish(root = process.cwd()) {
       'LICENSE',
       'THIRD_PARTY_NOTICES.md',
       '.nojekyll',
-      'assets/brand/share-card.png',
+      shareImagePath(),
+      ...Object.values(languages).map((profile) => shareImagePath(profile.slug)),
       ...Object.keys(catalogs).map((id) => 'catalogs/' + id + '.json'),
       ...Object.values(catalogs).flatMap((c) => c.recordings.map((r) => r.audio)),
     ];
@@ -46,7 +49,8 @@ export async function publish(root = process.cwd()) {
       );
     }
     await writeFile(path.join(destination, 'sitemap.xml'), sitemap());
-    const names = [...new Set([...outputs, ...staticFiles, 'sitemap.xml'])].sort();
+    await writeFile(path.join(destination, 'robots.txt'), robots());
+    const names = [...new Set([...outputs, ...staticFiles, 'sitemap.xml', 'robots.txt'])].sort();
     const files = [];
     for (let start = 0; start < names.length; start += 32) {
       files.push(

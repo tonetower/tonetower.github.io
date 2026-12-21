@@ -18,7 +18,8 @@
 
 - Use Node 22.12 or later and npm ci. Install Chromium with npx playwright install chromium; tooling tests also require FFmpeg and FFprobe.
 - npm start builds catalogs and runs Vite. npm run build generates language HTML in temporary staging, bundles source with Vite and copies only selected public content.
-- Run npm run typecheck, npm run format:check, npm run test:all, npm run build and npm run check:dist for substantial changes. Run npm run test:browser for UI or publishing changes; it builds first, then tests development and production routes.
+- During routine edits, run focused tests or npm run test:quick for game and controller coverage. For UI edits, run relevant specs with npm run test:ui -- <spec> using existing catalogs. Run npm run catalog first if catalogs are missing or content changed. For importer or tooling edits, include the relevant tooling tests.
+- For substantial changes, run npm run typecheck, npm run format:check, npm run test:all, npm run build and npm run check:dist. For substantial UI changes, publishing changes or releases, include the full browser suite. Use npx playwright test after a current build, or npm run test:browser to build and test in one step. Build only once per revision.
 - Game tests use Vitest. Controller tests run in real Chromium DOM through Vitest Browser Mode; do not restore an artificial DOM harness. Importer/tooling tests keep Node's test runner and inherit the tsx loader.
 - Keep strict TypeScript checking. Narrow unknown values and use explicit boundary types; do not hide errors with blanket any, unchecked casts or suppression comments.
 - Never publish source, caches, archive-only audio or review files. Build commands must leave data/audio and data/content unchanged. Retain root and nested-path distribution checks.

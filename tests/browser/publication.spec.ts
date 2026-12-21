@@ -1,3 +1,4 @@
+import { chooser, pages, site } from '../../src/site.ts';
 import { validateCatalog } from '../../src/content/catalog.ts';
 import { vietnamese } from '../../src/languages/profiles.ts';
 import { test, expect } from '@playwright/test';
@@ -6,6 +7,121 @@ for (const base of [
   'http://127.0.0.1:4176/',
   'http://127.0.0.1:4177/release-check/renamed-project/',
 ]) {
+  test(
+    'shared practice links preselect without starting or changing saved settings at ' + base,
+    async ({ page }) => {
+      const route = base + 'cantonese/practice/';
+      const selected = page.locator('[data-practice-tone][aria-pressed="true"]');
+      const tones = () =>
+        selected.evaluateAll((nodes) =>
+          nodes.map((node) => node.getAttribute('data-practice-tone')),
+        );
+      await page.goto(route + '?mode=tone&tones=2,5&source=teacher');
+      await expect.poll(tones).toEqual(['2', '5']);
+      await expect(page.locator('#start-adventure')).toBeEnabled();
+      await expect(page.locator('.tone-door')).toHaveCount(0);
+      await page.locator('.skip-link').focus();
+      await page.keyboard.press('Enter');
+      await expect(page.locator('#app')).toBeFocused();
+      await expect.poll(tones).toEqual(['2', '5']);
+      expect(new URL(page.url()).search).toContain('source=teacher');
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+        'href',
+        site.siteUrl + 'cantonese/practice/',
+      );
+      await page.goto(route);
+      await expect(selected).toHaveCount(6);
+      await page.locator('[data-practice-tone="1"]').click();
+      await expect.poll(tones).toEqual(['2', '3', '4', '5', '6']);
+      expect(new URL(page.url()).searchParams.get('tones')).toBe('2,3,4,5,6');
+      await page.goto(route + '?mode=spelling&focus=initials&source=teacher');
+      await expect(page.locator('[data-practice-setting="spellingFocus"]')).toHaveValue('initials');
+      await page.locator('#setup-game').click();
+      expect(new URL(page.url()).search).toBe('?source=teacher');
+      await page.goBack();
+      await expect(page.locator('[data-practice-setting="spellingFocus"]')).toHaveValue('initials');
+    },
+  );
+  test('public metadata without JavaScript at ' + base, async ({ browser }) => {
+    const page = await browser.newPage({ javaScriptEnabled: false });
+    try {
+      const titles = new Set<string>(),
+        descriptions = new Set<string>();
+      for (const entry of [chooser, ...Object.values(pages)]) {
+        const { path, title, description } = entry;
+        const url = new URL(path, site.siteUrl).href;
+        await page.goto(base + path);
+        await expect(page).toHaveTitle(title);
+        titles.add(title);
+        descriptions.add(description);
+        await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', url);
+        await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', url);
+        await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+          'content',
+          description,
+        );
+        for (const prefix of ['property="og:', 'name="twitter:']) {
+          await expect(page.locator('meta[' + prefix + 'title"]')).toHaveAttribute(
+            'content',
+            title,
+          );
+          await expect(page.locator('meta[' + prefix + 'description"]')).toHaveAttribute(
+            'content',
+            description,
+          );
+        }
+        const data: unknown = JSON.parse(
+          (await page.locator('script[type="application/ld+json"]').textContent()) ?? '',
+        );
+        const type = !path
+          ? 'WebSite'
+          : path.endsWith('about/')
+            ? 'AboutPage'
+            : path.split('/').length === 2
+              ? 'WebApplication'
+              : 'LearningResource';
+        expect(data).toMatchObject({
+          '@context': 'https://schema.org',
+          '@type': type,
+          url,
+          description,
+          isAccessibleForFree: true,
+        });
+      }
+      expect(titles.size).toBe(13);
+      expect(descriptions.size).toBe(13);
+    } finally {
+      await page.close();
+    }
+  });
+  test('metadata follows in-app navigation at ' + base, async ({ page }) => {
+    await page.goto(base + 'cantonese/?source=test');
+    await expect(page.locator('#welcome-heading')).toBeVisible();
+    await openHeaderMenu(page);
+    await page.locator('#about').click();
+    const about = pages['yue:about'];
+    await expect(page).toHaveTitle(about.title);
+    await expect(page.locator('meta[property="og:description"]')).toHaveAttribute(
+      'content',
+      about.description,
+    );
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      'href',
+      site.siteUrl + about.path,
+    );
+    const schema = async (): Promise<unknown> =>
+      JSON.parse((await page.locator('#page-schema').textContent()) ?? '');
+    await expect.poll(schema).toMatchObject({
+      '@type': 'AboutPage',
+      url: site.siteUrl + about.path,
+      description: about.description,
+    });
+    await page.goBack();
+    await expect.poll(schema).toMatchObject({
+      '@type': 'WebApplication',
+      url: site.siteUrl + pages['yue:home'].path,
+    });
+  });
   test(
     'static About links work with JavaScript disabled at ' + new URL(base).pathname,
     async ({ browser }) => {

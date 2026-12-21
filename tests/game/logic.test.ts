@@ -5,9 +5,9 @@ import { buildChoices, shuffle } from '../../src/game/logic.ts';
 test('every supported tone subset offers unique doors including the answer', () => {
   for (let mask = 1; mask < 64; mask++) {
     const pool = [1, 2, 3, 4, 5, 6].filter((tone) => mask & (1 << (tone - 1)));
-    for (const count of [2, 3, 4, 6].filter((count) => count <= pool.length)) {
+    for (let count = 2; count <= pool.length; count++) {
       for (const tone of pool) {
-        const doors = buildChoices(tone, count, pool);
+        const doors = buildChoices(tone, count, pool, () => 0.5);
         assert.equal(doors.length, count);
         assert.equal(new Set(doors).size, count);
         assert.ok(doors.includes(tone));
@@ -20,6 +20,27 @@ test('every supported tone subset offers unique doors including the answer', () 
       }
     }
   }
+});
+
+test('doors follow the language order even when the practice pool is reordered', () => {
+  const order = ['high', 'rising', 'low', 'falling', 'neutral'];
+  const pool = ['neutral', 'low', 'high'];
+  assert.deepEqual(
+    buildChoices('low', 3, pool, () => 0, order),
+    ['high', 'low', 'neutral'],
+  );
+  assert.throws(() => buildChoices('low', 2, [...pool, 'unknown'], () => 0, order));
+});
+
+test('two-door questions can place the answer on either side', () => {
+  assert.deepEqual(
+    buildChoices(1, 2, [1, 2], () => 0),
+    [2, 1],
+  );
+  assert.deepEqual(
+    buildChoices(1, 2, [1, 2], () => 0.99),
+    [1, 2],
+  );
 });
 
 test('invalid door configurations fail before selecting questions', () => {
