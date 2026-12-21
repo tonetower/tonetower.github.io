@@ -15,7 +15,8 @@ test('reported recordings retain one spoken reading per voice and private notes 
   );
   const rows = new Map(catalogRows(catalog, cantonese).map((r) => [r.id, r]));
   const get = (id: number) => rows.get('commons-' + id);
-  for (const id of [149276851, 92259324, 92040584, 90812337]) assert.ok(!get(id));
+  for (const id of [149276851, 92259324, 92040584, 90812337, 90442624, 92259289, 92259214])
+    assert.ok(!get(id));
   for (const [id, expected] of [
     [147747408, 'maan5 tau2'],
     [90750878, 'zaau2 gan2'],
@@ -25,6 +26,8 @@ test('reported recordings retain one spoken reading per voice and private notes 
     [90558788, 'gin3 man4'],
     [91987345, 'kwong3 zoeng1'],
     [149277012, 'kwok3 zoeng1'],
+    [90889633, 'ngau2 daa2'],
+    [58225730, 'zi6 si1'],
   ] as const) {
     const row = get(id);
     assert.ok(row);
@@ -37,6 +40,10 @@ test('reported recordings retain one spoken reading per voice and private notes 
   assert.equal(get(147747408)?.transcription, 'maan5 tau4');
   assert.equal(get(90442989)?.transcription, 'on3 ziu3');
   assert.deepEqual(get(90442989)?.alternateJyutping, [['on3', 'ziu3']]);
+  assert.equal(get(90889633)?.transcription, 'au2 daa2');
+  assert.deepEqual(get(90889633)?.alternateJyutping, [['au2', 'daa2']]);
+  assert.equal(get(58225730)?.text, '自私');
+  assert.equal(get(58225730)?.transcription, 'zi6 si1');
   assert.equal(get(91987345)?.toneEvidence?.status, 'corrected');
   assert.equal(get(149277012)?.toneEvidence?.status, 'reviewed');
   assert.equal(rows.has('man2'), false);
