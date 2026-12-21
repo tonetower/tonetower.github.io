@@ -843,19 +843,23 @@ export function createGameController({
         snapshot: saved.run,
       });
       const limit = run.timeLimit();
-      if (
-        saved.deadline !== null &&
-        (!limit || run.promptState !== 'ready' || saved.deadline > now() + limit)
-      )
+      const current = run.snapshot();
+      // A question replaced after a recording correction starts its own clock.
+      const deadline =
+        current.recordingSignature === saved.run.recordingSignature &&
+        current.promptState === saved.run.promptState
+          ? saved.deadline
+          : null;
+      if (deadline !== null && (!limit || run.promptState !== 'ready' || deadline > now() + limit))
         throw Error('The saved prompt has an invalid deadline.');
 
       active = true;
       entryVisual = false;
       audioFailed = false;
-      audioReady = saved.deadline !== null;
+      audioReady = deadline !== null;
       promptPlaybackStarted = audioReady;
       attach();
-      if (run.promptState === 'ready' && saved.deadline === null) {
+      if (run.promptState === 'ready' && deadline === null) {
         paused = reloadPause = pauseOnReload;
         beginPrompt();
         return run;
@@ -878,9 +882,9 @@ export function createGameController({
         pauseOnReload &&
         run.status === 'playing' &&
         (phase === 'answering' || (phase === 'correct' && !towerStop()));
-      checkpoint(saved.deadline);
-      if (saved.deadline !== null) {
-        clock.start(limit, saved.deadline);
+      checkpoint(deadline);
+      if (deadline !== null) {
+        clock.start(limit, deadline);
         if (run.promptState === 'failed') return run;
       }
       render();

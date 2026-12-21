@@ -57,6 +57,9 @@ test('tone helpers edit the current syllable, replace old tones, preserve umlaut
     ['lu\u0308\u0300', 4, 4, 3, 'lǚ', 2],
     ['nǐ hǎo', 6, 6, 5, 'nǐ hao', 6],
     ['ni3 hao', 4, 7, 4, 'ni3 hào', 7],
+    ['fanguan', 7, 7, 3, 'fan guǎn', 8],
+    ['kěneng', 6, 6, 2, 'kěnéng', 6],
+    ['xi1an', 5, 5, 1, 'xi1ān', 5],
     ['n', 1, 1, 2, 'n2', 2],
     ['', 0, 0, 1, '', 0],
   ] as const)

@@ -117,6 +117,56 @@ test('a restored landing keeps the exact result and recording selection history'
   assert.deepEqual(continued.snapshot(), run.snapshot());
 });
 
+test.each(['tone', 'tide'] as const)(
+  'a %s run survives corrections to recordings it already used',
+  (challenge) => {
+    const options = { profile: cantonese, random, heartRandom: () => 1 };
+    const run = createRun({ challenge }, words, options);
+    const first = run.word.id;
+    if (challenge === 'tone') run.answer(run.choices.find((tone) => tone !== run.word.tone));
+    else run.fail('timeout');
+    run.next();
+    clear(run);
+    run.next();
+    const snapshot = JSON.parse(JSON.stringify(run.snapshot()));
+    const score = ({ opened, attempts, mistakes, lives, stages }: Run) =>
+      structuredClone({ opened, attempts, mistakes, lives, stages });
+    const without = (id: string) => words.filter((word) => word.id !== id);
+
+    const history = createRun(snapshot.config, without(first), { ...options, snapshot });
+    assert.equal(history.word.id, run.word.id);
+    assert.deepEqual(score(history), score(run));
+    assert.ok(!history.missedIds.includes(first));
+    assert.ok(history.missedPrompts.every((prompt) => prompt.id !== first));
+
+    const relabelled = words.map((word) =>
+      word.id === run.word.id ? { ...word, audio: 'corrected.mp3' } : word,
+    );
+    for (const pool of [without(run.word.id), relabelled]) {
+      const replaced = createRun(snapshot.config, pool, { ...options, snapshot });
+      assert.notEqual(replaced.word.id, run.word.id);
+      assert.equal(replaced.promptState, 'ready');
+      assert.deepEqual(score(replaced), score(run));
+    }
+
+    clear(run);
+    const answered = JSON.parse(JSON.stringify(run.snapshot()));
+    const advanced = createRun(answered.config, without(run.word.id), {
+      ...options,
+      snapshot: answered,
+    });
+    assert.equal(advanced.promptState, 'ready');
+    assert.deepEqual(score(advanced), score(run));
+  },
+);
+
+test('a saved prompt that never matched its unchanged recording is rejected', () => {
+  const options = { profile: cantonese, random };
+  const snapshot = createRun({ challenge: 'tone' }, words, options).snapshot();
+  snapshot.targets = [9];
+  assert.throws(() => createRun(snapshot.config, words, { ...options, snapshot }));
+});
+
 test('official tone climb retains stage, recovery, win, and difficulty rules', () => {
   let rolls = 0;
   const run = createRun({ challenge: 'tone', variant: 'normal' }, words, {
