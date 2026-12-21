@@ -194,11 +194,11 @@ test('Tower intro, crossing, mistake review and failed-run practice', async ({ p
   await expect(page.getByRole('button', { name: 'Practice your mistakes' })).toBeEnabled();
   await page.evaluate(() => {
     navigator.canShare = ({ files } = {}) => files?.[0]?.type === 'image/png';
-    navigator.share = async ({ files } = {}) => {
+    navigator.share = async ({ files, text } = {}) => {
       const file = files?.[0];
       if (file) {
         const bitmap = await createImageBitmap(file);
-        document.title = `${file.name} ${bitmap.width}x${bitmap.height}`;
+        document.title = `${file.name} ${bitmap.width}x${bitmap.height} ${text}`;
       }
       throw new DOMException('Sharing blocked', 'NotAllowedError');
     };
@@ -206,11 +206,21 @@ test('Tower intro, crossing, mistake review and failed-run practice', async ({ p
   await page.locator('#share-score').click();
   const preview = page.getByRole('dialog');
   await expect(preview.getByRole('img')).toHaveAccessibleName(
-    /Tone Tower Cantonese.*4 misses.*1 floor climbed.*Missed . si\d$/,
+    /Tone Tower Cantonese.*4 misses.*1 floor climbed.*Missed \S+( [a-z]+\d)+$/,
   );
   await preview.getByRole('button', { name: 'Share image' }).click();
-  await expect(page).toHaveTitle('tone-tower-cantonese-tower.png 960x960');
+  await expect(page).toHaveTitle(
+    'tone-tower-cantonese-tower.png 960x960 I climbed 1 floor on Normal in Tone Tower (Cantonese). Can you beat me? https://tonetower.github.io/cantonese/',
+  );
   await expect(preview.getByRole('status')).toContainText('Download the PNG');
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = async (text) => {
+      document.title = text;
+    };
+  });
+  await preview.getByRole('button', { name: 'Copy message' }).click();
+  await expect(preview.getByRole('status')).toContainText('Message copied');
+  await expect(page).toHaveTitle(/^I climbed 1 floor .* Can you beat me\? https:/);
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Practice this tone combination' }).click();
   await expect(page.getByRole('heading', { name: 'Practice tones' })).toBeVisible();

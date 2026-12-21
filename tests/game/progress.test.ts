@@ -203,3 +203,19 @@ test('Skyrail difficulty records save independently', () => {
   saveProgress(cantonese, progress, target);
   assert.deepEqual(loadProgress(cantonese, target), progress);
 });
+
+test('a new best must beat an earlier run at the same difficulty', () => {
+  const progress = emptyProgress(cantonese);
+  const finish = (variant: string, opened: number) => {
+    const run = createRun({ challenge: 'tone', variant }, words, { profile: cantonese });
+    run.opened = opened;
+    run.status = 'lost';
+    recordRun(progress, run);
+    return run.newBest;
+  };
+  assert.equal(finish('normal', 5), false);
+  assert.equal(finish('normal', 5), false);
+  assert.equal(finish('normal', 6), true);
+  assert.equal(finish('hard', 7), false);
+  assert.equal(progress.records.tone.normal.best, 6);
+});

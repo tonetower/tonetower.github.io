@@ -8,6 +8,7 @@ import { required } from './dom.ts';
 
 const SIZE = 480;
 const PANEL_TOP = 318;
+const CHALLENGE = 'Can you beat me?';
 // The pixel scene is enlarged, with its left and top edges cropped to frame the player.
 const SCENE_SCALE = 1.5;
 const SCENE_LEFT = 60;
@@ -30,6 +31,11 @@ function scoreDetails(run: Run) {
   if (rail) facts.push(run.config.variant === 'full' ? 'With tones' : 'Without tones');
   if (!practice) facts.push(run.mistakes + (run.mistakes === 1 ? ' miss' : ' misses'));
   const page = new URL(languagePages(run.profile).home.path, site.siteUrl);
+  const place = `Tone Tower (${run.profile.label})`;
+  const [unit, verb] = progressUnit(run.world, run.opened).split(' ');
+  const achievement = practice
+    ? `I got ${run.cleared} of ${run.attempts} right practising in ${place}.`
+    : `I ${verb} ${run.opened} ${unit} on ${facts[0]} in ${place}.`;
   return {
     rail,
     won,
@@ -37,7 +43,13 @@ function scoreDetails(run: Run) {
     facts,
     count: practice ? run.cleared : run.opened,
     unit: practice ? `of ${run.attempts} correct` : progressUnit(run.world, run.opened),
-    milestone: won ? (rail ? 'Reached the final station' : 'Reached the top') : '',
+    milestone: [
+      run.newBest && 'New best',
+      won && (rail ? 'Reached the final station' : 'Reached the top'),
+    ]
+      .filter(Boolean)
+      .join(' · '),
+    message: `${achievement} ${CHALLENGE} ${page.href}`,
     missed: missedWord(run),
     // Practice has no height, so its tower lights up with the share of correct answers.
     progress: practice
@@ -226,7 +238,13 @@ function drawCard(canvas: HTMLCanvasElement, details: ScoreDetails) {
   ctx.fillText(details.facts.join('  ·  '), SIZE / 2, 420, 440);
   ctx.font = 'bold 15px DM, sans-serif';
   ctx.fillStyle = P.teal;
-  ctx.fillText(details.address, SIZE / 2, 458, 440);
+  const challengeWidth = ctx.measureText(CHALLENGE + '  ').width;
+  const footerLeft = (SIZE - challengeWidth - ctx.measureText(details.address).width) / 2;
+  ctx.textAlign = 'left';
+  ctx.fillText(details.address, footerLeft + challengeWidth, 458);
+  ctx.fillStyle = P.cream;
+  ctx.fillText(CHALLENGE, footerLeft, 458);
+  ctx.textAlign = 'center';
 
   if (details.milestone) {
     ctx.font = 'bold 16px DM, sans-serif';
@@ -254,6 +272,7 @@ export function showScoreCard(
       <div class="results-actions">
         <button type="button" class="primary" id="share-image" hidden>Share image</button>
         <button type="button" class="secondary" id="download-image" disabled>Download PNG</button>
+        <button type="button" class="secondary" id="copy-message">Copy message</button>
       </div>
       <p role="status">Preparing image…</p>`,
   );
@@ -273,6 +292,14 @@ export function showScoreCard(
     .filter(Boolean)
     .join(' · ');
   canvas.setAttribute('aria-label', summary);
+  required(body, '#copy-message').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(details.message);
+      status.textContent = 'Message copied. Paste it next to your picture.';
+    } catch {
+      status.textContent = 'Couldn’t copy. Your message: ' + details.message;
+    }
+  };
   function unavailable() {
     status.textContent = 'Couldn’t create the image. ' + summary;
   }
@@ -288,7 +315,10 @@ export function showScoreCard(
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 30000);
     };
-    const data = { files: [new File([blob], details.filename, { type: blob.type })] };
+    const picture = { files: [new File([blob], details.filename, { type: blob.type })] };
+    // The link travels inside the text: a separate URL makes some apps drop the picture.
+    const challenge = { ...picture, text: details.message };
+    const data = navigator.canShare?.(challenge) ? challenge : picture;
     if (!navigator.canShare?.(data)) return;
     share.hidden = false;
     share.onclick = async () => {

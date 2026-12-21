@@ -303,6 +303,7 @@ export interface Run {
   lastResult: RunResult | null;
   stages: { attempts: number; correct: number; mistakes: number }[];
   recorded?: boolean;
+  newBest?: boolean;
   readonly goal: number | 'endless';
   readonly stage: number;
   evaluateSpelling(value: unknown): boolean | null;
