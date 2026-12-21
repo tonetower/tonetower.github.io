@@ -170,7 +170,7 @@ After deployment, share the home and guide URLs in a messaging app and check the
 preview image and text. Also check favicon, touch icon, footer links, issue forms
 and the Ideas & Feedback discussion link.
 
-Mandarin beta readiness depends on playable coverage; manual listening approval is optional. See [Mandarin website and curation](MANDARIN-WEBSITE.md). The beta uses dictionary matches and common tone-change estimates, with separate corrections for reported problems. Builds never modify `data/content/` or the downloader archive. No old root-level route aliases or redirects are generated.
+Mandarin readiness depends on playable coverage; manual listening approval is optional. See [Mandarin website and curation](MANDARIN-WEBSITE.md). The catalog uses dictionary matches and common tone-change estimates, with separate corrections for reported problems. Builds never modify `data/content/` or the downloader archive. No old root-level route aliases or redirects are generated.
 
 ## Tooling boundaries
 

@@ -595,9 +595,9 @@ export function mandarinGuide(
           they differ.
         </p>
         <p>
-          Mandarin is in beta. Spoken-tone labels can be automatic estimates from dictionary
-          readings and common tone changes; an estimate is not a human listening review. If a
-          recording or answer seems wrong, use its feedback link to report it.
+          Spoken-tone labels can be automatic estimates from dictionary readings and common tone
+          changes; an estimate is not a human listening review. If a recording or answer seems
+          wrong, use its feedback link to report it.
         </p>
       </details>
       <p class="small">
