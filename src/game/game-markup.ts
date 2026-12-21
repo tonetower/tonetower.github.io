@@ -23,6 +23,9 @@ const arrowSymbols: Partial<Record<string, string>> = {
   ArrowRight: '→',
 };
 
+export const typingButtonsLabel = (visible: boolean) =>
+  (visible ? 'Hide' : 'Show') + ' typing buttons';
+
 interface Presentation {
   run: Run;
   phase: ControllerPhase;
@@ -33,6 +36,7 @@ interface Presentation {
   answering: () => boolean;
   choosingTone: () => boolean;
   script: string;
+  typingButtons: boolean;
   unveiling: boolean;
 }
 export function createGameMarkup(state: () => Presentation) {
@@ -242,7 +246,7 @@ export function createGameMarkup(state: () => Presentation) {
     return `${spelling} for ${target}`;
   }
   function typedForm(reviewActions: string) {
-    const { run, phase, profile, paused, inputValue, message, answering } = state();
+    const { run, phase, profile, paused, inputValue, message, answering, typingButtons } = state();
     if (!isTide()) return '';
     const full = run.config.variant === 'full',
       focus = run.config.practice ? run.config.spellingFocus : 'full',
@@ -264,7 +268,7 @@ export function createGameMarkup(state: () => Presentation) {
             enterkeyhint="go"
             aria-describedby="input-status"
             ${paused || !['listening', 'answering', 'correct'].includes(phase) ? 'disabled' : ''}
-          /><button
+          />${helpers.length ? '<button class="quiet" id="toggle-typing" type="button" aria-label="Typing buttons" aria-controls="typing-tools" aria-expanded="' + typingButtons + '" title="' + typingButtonsLabel(typingButtons) + '"><svg viewBox="0 0 24 16" aria-hidden="true"><path d="M1 1h22v14H1zM5 5h1M9 5h1M14 5h1M18 5h1M5 8h1M9 8h1M14 8h1M18 8h1M7 11.5h10"/></svg></button>' : ''}<button
             class="primary"
             id="check-answer"
             type="submit"
@@ -276,7 +280,7 @@ export function createGameMarkup(state: () => Presentation) {
         </div>
         <div class="rail-review-actions">${reviewActions}</div>
       </div>
-      ${helpers.length ? '<div class="typing-tools' + (helpers.some((helper) => helper.letter) ? ' has-letters' : '') + '" role="group" aria-label="' + escape(profile.spellingName ?? profile.romanization) + ' typing helpers">' + helpers.map((helper) => '<button type="button" data-insert="' + escape(helper.value) + '" aria-label="' + escape(helper.description) + '">' + escape(helper.label) + '</button>').join('') + '</div>' : ''}
+      ${helpers.length ? '<div class="typing-tools' + (helpers.some((helper) => helper.letter) ? ' has-letters' : '') + '" id="typing-tools"' + (typingButtons ? '' : ' hidden') + ' role="group" aria-label="' + escape(profile.spellingName ?? profile.romanization) + ' typing helpers">' + helpers.map((helper) => '<button type="button" data-insert="' + escape(helper.value) + '" aria-label="' + escape(helper.description) + '">' + escape(helper.label) + '</button>').join('') + '</div>' : ''}
       <p id="input-status" class="game-message" role="status">${escape(message)}</p>
     </form>`;
   }

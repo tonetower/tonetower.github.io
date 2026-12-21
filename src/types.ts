@@ -352,6 +352,7 @@ export interface Progress {
     toneVariant: string;
     tideVariant: string;
     tideDifficulty: string;
+    typingButtons: boolean;
     practice: Record<Challenge, ExerciseConfig>;
   };
   records: {

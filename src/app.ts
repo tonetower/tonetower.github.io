@@ -411,6 +411,11 @@ function enterGame(
       siteHeader,
       words: library.rows.filter((word) => !word.anchor),
       script: progress.settings.script,
+      typingButtons: progress.settings.typingButtons,
+      onTypingButtons: (visible) => {
+        progress.settings.typingButtons = visible;
+        persist();
+      },
       onFinish: finish,
       onCheckpoint: saveCheckpoint,
       onAnswer: metrics.answer,

@@ -264,6 +264,26 @@ html[data-language='cmn'] .primary {
   gap: 0.3rem;
   margin-top: 0.35rem;
 }
+.typing-tools[hidden] {
+  display: none !important;
+}
+.answer-input-row #toggle-typing {
+  flex: 0 0 44px;
+  min-width: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+#toggle-typing svg {
+  width: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+#toggle-typing[aria-expanded='false'] {
+  opacity: 0.65;
+}
 .typing-tools button {
   padding: 0.25rem 0.6rem;
   min-width: 44px;

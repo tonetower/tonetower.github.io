@@ -22,7 +22,8 @@ export function bindKeyboardViewport(app: HTMLElement) {
     const bottom = viewport.offsetTop + viewport.height - 8;
     const sceneTop = scene.getBoundingClientRect().top;
     // Keep the typing buttons in view with the answer.
-    const inputBottom = (query(app, '.typing-tools') ?? input).getBoundingClientRect().bottom;
+    const inputBottom = (query(app, '.typing-tools:not([hidden])') ?? input).getBoundingClientRect()
+      .bottom;
     const scroll = Math.min(sceneTop - top, Math.max(0, inputBottom - bottom));
     if (scroll) window.scrollBy({ top: scroll, behavior: 'instant' });
   }

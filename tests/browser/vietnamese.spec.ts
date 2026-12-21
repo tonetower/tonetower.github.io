@@ -379,3 +379,38 @@ test('Skyrail types a whole word with the buttons and hides it until it is right
     expect(await word.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
   await expectNoOverflow(page);
 });
+
+for (const language of ['vietnamese', 'mandarin'])
+  test('the typing buttons can be hidden, and stay hidden: ' + language, async ({ page }) => {
+    const start = async () => {
+      await loaded(page, '/' + language + '/practice/?mode=spelling&includeTones=1');
+      await page.locator('#start-adventure').click();
+      await expect(page.locator('#app')).toHaveAttribute('data-view', 'game');
+      await page.clock.runFor(150);
+    };
+    await start();
+    const tools = page.locator('.typing-tools'),
+      toggle = page.getByRole('button', { name: 'Typing buttons' }),
+      input = page.locator('#transcription-answer');
+    await expect(tools).toBeVisible();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await input.fill('xi');
+    const before = required(await page.locator('.typing-slot').boundingBox());
+    await toggle.click();
+    await expect(tools).toBeHidden();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    // The answer and its focus survive, and the scene takes up the space.
+    await expect(input).toHaveValue('xi');
+    await expect(input).toBeFocused();
+    const after = required(await page.locator('.typing-slot').boundingBox());
+    expect(after.height).toBeLessThan(before.height - 40);
+    await expectNoOverflow(page);
+    await page.locator('#finish-practice').click();
+    await start();
+    await expect(tools).toBeHidden();
+    await toggle.click();
+    await expect(tools).toBeVisible();
+    await page.locator('#finish-practice').click();
+    await start();
+    await expect(tools).toBeVisible();
+  });
