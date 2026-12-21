@@ -524,8 +524,7 @@ test('About covers games, recordings, and ways to contribute', async ({ page }) 
     await expect(page.getByRole('heading', { name: 'Games', exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Tone Tower', exact: true })).toBeVisible();
     const skyrail = page.getByRole('heading', { name: 'Skyrail', exact: true });
-    if (language === 'vietnamese') await expect(skyrail).toHaveCount(0);
-    else await expect(skyrail).toBeVisible();
+    await expect(skyrail).toBeVisible();
     await expect(page.getByRole('link', { name: 'Practice Mode', exact: true })).toHaveAttribute(
       'href',
       new URL('/' + language + '/practice/', page.url()).href,

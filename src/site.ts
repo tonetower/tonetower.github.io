@@ -8,7 +8,7 @@ export const chooser = {
   path: '',
   title: 'Tone Tower – Free Tone Training & Pronunciation Games',
   description:
-    'Train your ear with free Cantonese, Mandarin and Vietnamese tone games. Listen to words, identify tones and practise Jyutping or Pinyin spelling.',
+    'Train your ear with free Cantonese, Mandarin and Vietnamese tone games. Listen to words, identify tones and practise Jyutping, Pinyin or Vietnamese spelling.',
 };
 type Metadata = typeof chooser;
 export function languagePages(profile: LanguageProfile): Record<string, Metadata> {
@@ -36,7 +36,7 @@ export function languagePages(profile: LanguageProfile): Record<string, Metadata
     practice: {
       path: root + 'practice/',
       title: vietnamese
-        ? 'Vietnamese Tone Listening Practice – Tone Tower'
+        ? 'Vietnamese Tone & Spelling Practice – Tone Tower'
         : `${label} Tone & ${romanization} Practice – Tone Tower`,
       description:
         copy.practiceDescription ??
@@ -46,7 +46,7 @@ export function languagePages(profile: LanguageProfile): Record<string, Metadata
       path: root + 'about/',
       title: `About Tone Tower – ${label} Games & Audio Sources`,
       description: vietnamese
-        ? 'Learn how Tone Tower teaches Vietnamese tone recognition, how its synthetic speech is generated and where to find the open-source project.'
+        ? 'Learn how Tone Tower teaches Vietnamese tones and spelling by ear, how its synthetic speech is generated and where to find the open-source project.'
         : `Explore the ${label} listening and ${romanization} spelling games, learn where the recordings and readings come from and find the open-source project.`,
     },
   };
@@ -67,7 +67,7 @@ export function structuredData(metadata: Metadata, profile?: LanguageProfile, pa
   const details = { ...common, isPartOf: website, name: metadata.title };
   if (page === 'about') return { ...details, '@type': 'AboutPage', about: application };
   const teaches = [profile.label + ' tone recognition'];
-  if (profile.id !== 'vi') teaches.push(profile.romanization + ' spelling');
+  teaches.push((profile.spellingName ?? profile.romanization) + ' spelling');
   if (page === 'home')
     return {
       ...details,

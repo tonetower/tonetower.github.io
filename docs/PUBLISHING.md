@@ -156,7 +156,7 @@ Listening games for Cantonese, Mandarin and Vietnamese.
 
 [Cantonese](https://tonetower.github.io/cantonese/) · [Mandarin](https://tonetower.github.io/mandarin/) · [Vietnamese](https://tonetower.github.io/vietnamese/)
 
-Listen and choose a tone in Tone Tower, or practise Jyutping and Pinyin spelling in Skyrail.
+Listen and choose a tone in Tone Tower, or practise Jyutping, Pinyin and Vietnamese spelling in Skyrail.
 ```
 
 Keep **Issues** and **Discussions** enabled in **Settings → General → Features**.

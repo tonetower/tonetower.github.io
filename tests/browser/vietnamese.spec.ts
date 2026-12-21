@@ -98,7 +98,7 @@ async function current(page: import('@playwright/test').Page) {
 const shown = async (page: import('@playwright/test').Page) =>
   (await page.locator('.prompt-character').allTextContents()).map((part) => part.trim()).join(' ');
 
-test('the chooser opens a Vietnamese site with the tower only and synthetic voice credits', async ({
+test('the chooser opens a Vietnamese site with both games and synthetic voice credits', async ({
   page,
 }) => {
   await page.goto('/');
@@ -106,8 +106,7 @@ test('the chooser opens a Vietnamese site with the tower only and synthetic voic
   await expect(page).toHaveURL(/\/vietnamese\/$/);
   await expect(page.locator('h1')).toHaveText('Practice Vietnamese');
   await expect(page.locator('#destination-title')).toHaveText('Tone Tower');
-  await expect(page.locator('.mode-picker')).toHaveCount(0);
-  await expect(page.locator('[data-destination="rail"]:visible')).toHaveCount(0);
+  await expect(page.locator('.mode-card')).toHaveCount(2);
   await expect(page.locator('.site-language')).toContainText('Vietnamese');
   await expect(page.locator('#setup-practice')).toBeVisible();
   await expect(page.locator('#script-display')).toHaveCount(0);
@@ -135,9 +134,9 @@ test('the chooser opens a Vietnamese site with the tower only and synthetic voic
     /tuananh-mai4-mai4\.mp3$/,
   );
   await page.goto('/vietnamese/about/');
-  await expect(page.locator('.about-page .info-card')).toHaveCount(1);
+  await expect(page.locator('.about-page .info-card')).toHaveCount(2);
   await expect(page.locator('.about-page')).toContainText('synthetic speech');
-  await expect(page.locator('.about-page')).not.toContainText(/Skyrail|human speech/);
+  await expect(page.locator('.about-page')).not.toContainText(/human speech/);
   await expectNoOverflow(page);
 });
 
@@ -337,12 +336,81 @@ test('Vietnamese saves stay separate and About links to each language home', asy
   await expect(page).toHaveURL(/cantonese\/$/);
 });
 
-test('home keyboard shortcuts keep Vietnamese on its supported tower', async ({ page }) => {
+test('home keyboard shortcuts reach Skyrail', async ({ page }) => {
   await loaded(page);
   await page.locator('body').click({ position: { x: 2, y: 2 } });
   await page.keyboard.press('End');
-  await expect(page.locator('#destination-title')).toHaveText('Tone Tower');
-  await page.keyboard.press('ArrowRight');
-  await expect(page.locator('#destination-title')).toHaveText('Tone Tower');
-  await expect(page.locator('[data-mode-card][data-destination="rail"]:visible')).toHaveCount(0);
+  await expect(page.locator('#destination-title')).toHaveText('Skyrail');
 });
+
+test('Skyrail types a whole word with the buttons and hides it until it is right', async ({
+  page,
+}) => {
+  await page.route('**/catalogs/vi.json', (route) =>
+    route.fulfill({
+      json: catalogOf([...references, ['nghiêng nghiêng', 'slightly tilted']], {
+        examplesOnly: true,
+      }),
+    }),
+  );
+  await loaded(page, '/vietnamese/practice/?mode=spelling&includeTones=1');
+  await expect(page.locator('[data-practice-setting="spellingFocus"]')).toHaveCount(0);
+  await page.locator('#start-adventure').click();
+  await expect(page.locator('#app')).toHaveAttribute('data-view', 'game');
+  await page.clock.runFor(150);
+  const input = page.locator('#transcription-answer');
+  await expect(page.locator('.prompt-gap')).toHaveCount(2);
+  await expect(page.locator('#app')).not.toContainText('nghiêng');
+  await expect(page.locator('.typing-tools button')).toHaveCount(12);
+  const before = required(await page.locator('.prompt-syllables').boundingBox());
+  await expectNoOverflow(page);
+  await input.click();
+  await page.keyboard.type('nghi');
+  await page.getByRole('button', { name: 'Letter ê' }).click();
+  await page.keyboard.type('ng ');
+  await expect(input).toHaveValue('nghiêng ');
+  await page.keyboard.type('nghieeng');
+  await expect(page.locator('#app')).toHaveAttribute('data-outcome', 'success');
+  expect(await shown(page)).toBe('nghiêng nghiêng');
+  const after = required(await page.locator('.prompt-syllables').boundingBox());
+  expect(after.width).toBe(before.width);
+  // The longest syllable fits its gap.
+  for (const word of await page.locator('.prompt-character').all())
+    expect(await word.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+  await expectNoOverflow(page);
+});
+
+for (const language of ['vietnamese', 'mandarin'])
+  test('the typing buttons can be hidden, and stay hidden: ' + language, async ({ page }) => {
+    const start = async () => {
+      await loaded(page, '/' + language + '/practice/?mode=spelling&includeTones=1');
+      await page.locator('#start-adventure').click();
+      await expect(page.locator('#app')).toHaveAttribute('data-view', 'game');
+      await page.clock.runFor(150);
+    };
+    await start();
+    const tools = page.locator('.typing-tools'),
+      toggle = page.getByRole('button', { name: 'Typing buttons' }),
+      input = page.locator('#transcription-answer');
+    await expect(tools).toBeVisible();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await input.fill('xi');
+    const before = required(await page.locator('.typing-slot').boundingBox());
+    await toggle.click();
+    await expect(tools).toBeHidden();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    // The answer and its focus survive, and the scene takes up the space.
+    await expect(input).toHaveValue('xi');
+    await expect(input).toBeFocused();
+    const after = required(await page.locator('.typing-slot').boundingBox());
+    expect(after.height).toBeLessThan(before.height - 40);
+    await expectNoOverflow(page);
+    await page.locator('#finish-practice').click();
+    await start();
+    await expect(tools).toBeHidden();
+    await toggle.click();
+    await expect(tools).toBeVisible();
+    await page.locator('#finish-practice').click();
+    await start();
+    await expect(tools).toBeVisible();
+  });

@@ -65,6 +65,7 @@ export function emptyProgress(profile: LanguageProfile): Progress {
       toneVariant: 'normal',
       tideVariant: 'spelling',
       tideDifficulty: 'normal',
+      typingButtons: true,
       practice: { tone: defaultPractice('tone', profile), tide: defaultPractice('tide', profile) },
     },
     records: {
@@ -129,6 +130,7 @@ function sanitize(value: unknown, profile: LanguageProfile): Progress {
     Object.hasOwn(RAIL_DIFFICULTIES, settings.tideDifficulty)
   )
     p.settings.tideDifficulty = settings.tideDifficulty;
+  p.settings.typingButtons = settings.typingButtons !== false;
   for (const challenge of ['tone', 'tide'] as const) {
     if (savedPractice[challenge]) {
       const checked = validatePractice(

@@ -43,6 +43,7 @@ export const mandarin: LanguageProfile = Object.freeze<LanguageProfile>({
   choiceCounts: [2, 3, 4, 5],
   stageChoices: [2, 3, 4, 5, 5],
   challenges: ['tone', 'tide'],
+  tieredChallenges: ['tone', 'tide'],
   spellingFocuses: ['initials', 'finals', 'full'],
   toneDefinitions: [
     {

@@ -376,7 +376,7 @@ function vietnameseWords() {
     };
   });
 }
-test('a Vietnamese climb uses named tones, two to six doors, and offers only the tower', () => {
+test('a Vietnamese climb uses named tones, and two to six doors', () => {
   const run = createRun({ challenge: 'tone' }, vietnameseWords(), {
     profile: vietnamese,
     random: () => 0.31,
@@ -398,10 +398,6 @@ test('a Vietnamese climb uses named tones, two to six doors, and offers only the
     if (i < 99) run.next();
   }
   assert.equal(run.status, 'won');
-  assert.throws(
-    () => createRun({ challenge: 'tide' }, vietnameseWords(), { profile: vietnamese }),
-    /Choose a challenge/,
-  );
   // Practice draws on the same whole words as the climb.
   assert.equal(defaultPractice('tone', vietnamese).content, 'mixed');
   assert.equal(
@@ -468,5 +464,104 @@ test('Skyrail checks only the stages a practice run reaches', () => {
   assert.throws(
     () => createRun({ challenge: 'tide' }, single, { profile: mandarin }),
     /multi-syllable/,
+  );
+});
+
+test('Vietnamese answers accept keyboards, Telex, VNI and spellings that sound the same', () => {
+  const accepts = (typed: string, word: string, full = true) =>
+    vietnamese.evaluate(typed, word.split(' '), full);
+  for (const typed of [
+    'thị trường',
+    'thị trường'.normalize('NFD'),
+    'thịtrường',
+    'THỊ  TRƯỜNG',
+    'thij truwowngf',
+    'thij truongwf',
+    'thijtruwowngf',
+    'thi5 tru7o7ng2',
+    'thi5 truong72',
+    'thị chường',
+  ])
+    assert.equal(accepts(typed, 'thị trường'), true, typed);
+  for (const typed of ['thi trương', 'thị trướng', 'thị', 'trường', 'thị truờn', 'thị trường a'])
+    assert.equal(accepts(typed, 'thị trường'), false, typed);
+  assert.equal(accepts('thi trương', 'thị trường', false), true);
+  assert.equal(accepts('thi truong', 'thị trường', false), false);
+  assert.equal(accepts('ddieenj', 'điện'), true);
+  assert.equal(accepts('dieenj', 'điện'), false);
+  assert.equal(accepts('hoà', 'hòa'), true);
+  assert.equal(accepts('ngoawnf ngoeof', 'ngoằn ngoèo'), true);
+  for (const [typed, word] of [
+    ['xử rụng', 'sử dụng'],
+    ['da đình', 'gia đình'],
+    ['hi vọng', 'hy vọng'],
+  ])
+    assert.equal(accepts(typed, word), true, typed);
+  assert.equal(accepts('dì', 'gì'), true);
+  assert.equal(accepts('zì', 'gì'), false);
+  assert.equal(accepts('đa', 'da'), false);
+  assert.equal(accepts('thúi', 'thúy'), false);
+});
+
+test('Vietnamese tone buttons mark the syllable at the caret and undo themselves', () => {
+  const press = (value: string, tone: string, caret = value.length) =>
+    vietnamese.typingHelpers.find((helper) => helper.value === tone)!.apply!(value, caret, caret);
+  assert.deepEqual(press('thị trương', 'huyền'), { value: 'thị trường', caret: 10 });
+  assert.equal(press('thịtrương', 'huyền').value, 'thịtrường');
+  assert.equal(press('thi trường', 'nặng', 3).value, 'thị trường');
+  assert.equal(press('trường', 'huyền').value, 'trương');
+  assert.equal(press('trường', 'sắc').value, 'trướng');
+  assert.equal(press('', 'sắc').value, '');
+});
+
+test('a meaning leaves a gap where it quotes the Skyrail word', () => {
+  assert.equal(
+    vietnamese.concealWord!('lifesaving (áo cứu sinh)', 'cứu sinh'),
+    'lifesaving (áo …)',
+  );
+  assert.equal(vietnamese.concealWord!('to renovate; Doi Moi', 'đổi mới'), 'to renovate; …');
+  assert.equal(vietnamese.concealWord!('to use', 'sử dụng'), 'to use');
+});
+
+test('Vietnamese Skyrail crosses 100 spans with two-syllable words, one syllable at first', () => {
+  const words = vietnameseWords().map((word, i) => ({
+    ...word,
+    practiceTier: i < 130 ? ('easy' as const) : ('hard' as const),
+  }));
+  const long = {
+    ...words[0],
+    id: 'long',
+    syllables: [...words[0].syllables, words[0].syllables[0]],
+  };
+  const run = createRun(
+    { challenge: 'tide', variant: 'full', difficulty: 'easy' },
+    [...words, long],
+    {
+      profile: vietnamese,
+    },
+  );
+  for (let i = 0; i < 100; i++) {
+    assert.equal(run.word.syllables.length, 2);
+    assert.equal(run.word.practiceTier, 'easy');
+    assert.equal(run.targets.length, i < 40 ? 1 : 2);
+    if (i === 50) {
+      const restored = createRun(run.config, [...words, long], {
+        profile: vietnamese,
+        snapshot: run.snapshot(),
+      });
+      assert.equal(restored.expected(), run.expected());
+    }
+    assert.equal(run.answer(run.expected()).correct, true);
+    if (i < 99) run.next();
+  }
+  assert.equal(run.status, 'won');
+  // The tower keeps the whole collection on every difficulty.
+  const tower = createRun({ challenge: 'tone', variant: 'easy' }, words.slice(130), {
+    profile: vietnamese,
+  });
+  assert.equal(tower.word.practiceTier, 'hard');
+  assert.equal(
+    validatePractice(defaultPractice('tide', vietnamese), words, vietnamese).valid,
+    true,
   );
 });
