@@ -1,6 +1,7 @@
 import type { Point, Run, Tone, ToneDefinition } from '../types.ts';
 import { languagePages, site } from '../site.ts';
 import { drawWorld, P } from '../world/pixel-world.ts';
+import { drawFinale } from '../world/world-finale.ts';
 import { createRailJourney } from '../world/rail-journey.ts';
 import { sceneMotion } from '../world/world-motion.ts';
 import { doorSlots, progressUnit } from '../world/worlds.ts';
@@ -30,7 +31,7 @@ function lostRoom(run: Run) {
   const target = word.syllables[run.targets[0]];
   const name = (tone: Tone) => toneDefinition(profile, tone).label.toLowerCase();
   const picked = choices.find((tone) => tone === run.lastAnswer);
-  // Spoken tones can differ from the spelling, which would otherwise look like a mistake.
+  // Spoken tones can differ from the spelling. Say so, or the lit door looks like a mistake.
   const spoken = target.dictionaryTone !== undefined && target.dictionaryTone !== target.tone;
   return {
     doors: choices.map((tone) => toneDefinition(profile, tone)),
@@ -43,10 +44,8 @@ function lostRoom(run: Run) {
       text: s.text ?? '',
       spelling: profile.format(s.transcription),
     })),
-    mistake:
-      picked === undefined
-        ? 'This one got me'
-        : `I picked ${name(picked)}, ${spoken ? 'but it’s said with' : 'not'} ${name(target.tone)}`,
+    note: spoken ? `Said with ${name(target.tone)}` : '',
+    summary: picked === undefined ? '' : `Picked ${name(picked)} instead of ${name(target.tone)}`,
   };
 }
 type Room = NonNullable<ReturnType<typeof lostRoom>>;
@@ -163,20 +162,74 @@ function drawRoom(ctx: CanvasRenderingContext2D, room: Room, progress: number) {
   ctx.restore();
 }
 
-function drawScene(ctx: CanvasRenderingContext2D, details: ScoreDetails): Point {
-  const { rail, won, progress } = details;
-  const top = rail ? 12 : 6;
-  const actor = rail ? { x: 160, y: 164 } : won ? { x: 170, y: 41 } : { x: 214, y: 207 };
-  let journey = null;
-  if (rail) {
-    journey = createRailJourney(progress).tick(0, { reduced: true });
-    if (won)
-      journey = {
-        ...journey,
-        repaired: new Set([journey.segment]),
-        station: journey.camera + 206,
-      };
+function drawFirework(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  radius: number,
+  color: string,
+  tip: string,
+) {
+  const rays = radius > 30 ? 16 : 12;
+  for (let ray = 0; ray < rays; ray++) {
+    const angle = (ray * Math.PI * 2) / rays;
+    const reach = ray % 2 ? radius * 0.72 : radius;
+    for (let step = 6; step <= reach; step += 5) {
+      const last = step + 5 > reach;
+      const size = last ? 3 : 2;
+      ctx.fillStyle = last ? tip : color;
+      // Sparks sag a little as they travel.
+      ctx.fillRect(
+        Math.round(x + Math.cos(angle) * step - size / 2),
+        Math.round(y + Math.sin(angle) * step + (step * step) / 400 - size / 2),
+        size,
+        size,
+      );
+    }
   }
+}
+
+// The game's own victory scene, with its sky continued behind the title.
+function drawVictory(ctx: CanvasRenderingContext2D, { rail, progress }: ScoreDetails) {
+  ctx.fillStyle = '#1b2945';
+  ctx.fillRect(0, 0, SIZE, ROOM_TOP);
+  for (let i = 0; i < 24; i++) {
+    ctx.fillStyle = i % 3 ? P.mist : P.cream;
+    ctx.fillRect((i * 97 + 31) % SIZE, (i * 29 + 5) % ROOM_TOP, 1, 1);
+  }
+  ctx.save();
+  ctx.translate(0, ROOM_TOP);
+  drawFinale(
+    ctx,
+    {
+      ...sceneMotion({}),
+      scene: rail ? 'rail' : 'tone',
+      progress,
+      count: 2,
+      actor: { x: 0, y: 0 },
+      entry: 0,
+      time: 0,
+      homeTime: 0,
+      direction: 1,
+      walking: false,
+      reduced: false,
+      elapsed: 6.4,
+      journey: null,
+      towerCamera: 0,
+    },
+    P,
+  );
+  ctx.restore();
+  drawFirework(ctx, 388, 62, 46, P.gold, P.cream);
+  drawFirework(ctx, 76, 136, 34, P.teal, P.glass);
+  drawFirework(ctx, 304, 34, 20, P.red, P.gold);
+  drawFirework(ctx, 444, 142, 22, P.teal, P.cream);
+}
+
+function drawScene(ctx: CanvasRenderingContext2D, details: ScoreDetails): Point {
+  const { rail, progress } = details;
+  const top = rail ? 12 : 6;
+  const actor = rail ? { x: 160, y: 164 } : { x: 214, y: 207 };
   ctx.save();
   ctx.scale(SCENE_SCALE, SCENE_SCALE);
   ctx.translate(-SCENE_LEFT, -top);
@@ -194,7 +247,7 @@ function drawScene(ctx: CanvasRenderingContext2D, details: ScoreDetails): Point 
     walking: false,
     reduced: true,
     elapsed: 0,
-    journey,
+    journey: rail ? createRailJourney(progress).tick(0, { reduced: true }) : null,
     towerCamera: 0,
   });
   ctx.restore();
@@ -284,7 +337,7 @@ function drawMissedWord(ctx: CanvasRenderingContext2D, { missed }: ScoreDetails,
 }
 
 // The word sits beside the logo, so every door stays visible.
-function drawMistake(ctx: CanvasRenderingContext2D, { syllables, target, mistake }: Room) {
+function drawRoomWord(ctx: CanvasRenderingContext2D, { syllables, target, note }: Room) {
   const left = 240;
   const width = SIZE - left - 14;
   ctx.fillStyle = P.cream;
@@ -293,7 +346,7 @@ function drawMistake(ctx: CanvasRenderingContext2D, { syllables, target, mistake
   const parts = [
     ...syllables.map(({ text }, i) => ({
       text,
-      size: 28,
+      size: 32,
       space: chinese || !i ? 0 : 7,
       color: i === target ? P.wood : P.night,
       underline: i === target && syllables.length > 1,
@@ -301,7 +354,7 @@ function drawMistake(ctx: CanvasRenderingContext2D, { syllables, target, mistake
     ...(chinese
       ? syllables.map(({ spelling }, i) => ({
           text: spelling,
-          size: 19,
+          size: 21,
           space: i ? 5 : 10,
           color: i === target ? P.wood : P.shade,
           underline: false,
@@ -318,18 +371,19 @@ function drawMistake(ctx: CanvasRenderingContext2D, { syllables, target, mistake
   let line = measure(1);
   if (total(line) > width - 20) line = measure((width - 20) / total(line) - 0.03);
   let x = left + (width - total(line)) / 2;
+  const baseline = note ? 40 : 51;
   for (const part of line) {
     x += part.space;
     ctx.font = part.font;
     ctx.fillStyle = part.color;
-    ctx.fillText(part.text, x, 40);
-    if (part.underline) ctx.fillRect(x, 45, part.width, 2);
+    ctx.fillText(part.text, x, baseline);
+    if (part.underline) ctx.fillRect(x, baseline + 5, part.width, 2);
     x += part.width;
   }
   ctx.textAlign = 'center';
   ctx.font = '14px DM, sans-serif';
   ctx.fillStyle = P.night;
-  ctx.fillText(mistake, left + width / 2, 62, width - 16);
+  ctx.fillText(note, left + width / 2, 63, width - 16);
   ctx.textAlign = 'left';
 }
 
@@ -340,7 +394,10 @@ function drawCard(canvas: HTMLCanvasElement, details: ScoreDetails) {
   if (details.room) {
     drawRoom(ctx, details.room, details.progress);
     drawLogo(ctx, details.language, true);
-    drawMistake(ctx, details.room);
+    drawRoomWord(ctx, details.room);
+  } else if (details.won) {
+    drawVictory(ctx, details);
+    drawLogo(ctx, details.language, true);
   } else {
     const explorer = drawScene(ctx, details);
     drawLogo(ctx, details.language, false);
@@ -423,7 +480,7 @@ export function showScoreCard(
     `${details.count} ${details.unit}`,
     details.milestone,
     details.missed && `Missed ${details.missed.text} ${details.missed.spelling}`.trim(),
-    details.room?.picked !== undefined && details.room.mistake,
+    details.room?.summary,
   ]
     .filter(Boolean)
     .join(' · ');

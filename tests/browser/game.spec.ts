@@ -206,7 +206,7 @@ test('Tower intro, crossing, mistake review and failed-run practice', async ({ p
   await page.locator('#share-score').click();
   const preview = page.getByRole('dialog');
   await expect(preview.getByRole('img')).toHaveAccessibleName(
-    /Tone Tower Cantonese.*4 misses.*1 floor climbed.*Missed \S+( [a-z]+\d)+ · I picked tone \d, not tone \d$/,
+    /Tone Tower Cantonese.*4 misses.*1 floor climbed.*Missed \S+( [a-z]+\d)+ · Picked tone \d instead of tone \d$/,
   );
   await preview.getByRole('button', { name: 'Share image' }).click();
   await expect(page).toHaveTitle(
