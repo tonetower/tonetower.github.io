@@ -13,6 +13,7 @@ import { site, languagePages, pageFromLocation, structuredData } from './site.ts
 import { linkedPractice, practiceSearch } from './practice-link.ts';
 import { practiceConfigsFor, bindPracticeSetup, practiceDrill } from './ui/practice-setup.ts';
 import { createCreditsDialog } from './ui/credits-dialog.ts';
+import { showScoreCard } from './ui/score-card.ts';
 import { createLibrary } from './content/library.ts';
 import { rowsFromValidatedCatalog, referenceRows, validateCatalog } from './content/catalog.ts';
 import { Player } from './audio/audio.ts';
@@ -412,6 +413,7 @@ function enterGame(
       words: library.rows.filter((word) => !word.anchor),
       script: progress.settings.script,
       onFinish: finish,
+      onShare: shareScore,
       onCheckpoint: saveCheckpoint,
       onAnswer: metrics.answer,
       onAudioError: metrics.audioError,
@@ -458,10 +460,16 @@ function finish(run: Run) {
     showResults(run);
   }
 }
+function shareScore(run: Run) {
+  showScoreCard(run, dialogBody, openDialog);
+}
+
 function showResults(run: Run) {
   resetView('results');
   app.dataset.world = run.world;
   app.innerHTML = practiceResultsMarkup(run, recoveryWarning());
+  const share = query(app, '#share-score');
+  if (share) share.onclick = () => shareScore(run);
   required(app, '#retry').onclick = () => begin(run.config);
   required(app, '#result-home').onclick = () => home(run.world);
   focusTitle();

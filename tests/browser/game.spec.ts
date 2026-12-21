@@ -192,6 +192,24 @@ test('Tower intro, crossing, mistake review and failed-run practice', async ({ p
     /^Where: Tone Tower\n/,
   );
   await expect(page.getByRole('button', { name: 'Practice your mistakes' })).toBeEnabled();
+  await page.evaluate(() => {
+    navigator.canShare = ({ files } = {}) => files?.[0]?.type === 'image/png';
+    navigator.share = async ({ files } = {}) => {
+      const file = files?.[0];
+      if (file) {
+        const bitmap = await createImageBitmap(file);
+        document.title = `${file.name} ${bitmap.width}x${bitmap.height}`;
+      }
+      throw new DOMException('Sharing blocked', 'NotAllowedError');
+    };
+  });
+  await page.locator('#share-score').click();
+  const preview = page.getByRole('dialog');
+  await expect(preview.getByRole('img')).toHaveAccessibleName(/1 floor lit · 4 misses/);
+  await preview.getByRole('button', { name: 'Share image' }).click();
+  await expect(page).toHaveTitle('tone-tower-cantonese-tower.png 960x960');
+  await expect(preview.getByRole('status')).toContainText('Download the PNG');
+  await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Practice this tone combination' }).click();
   await expect(page.getByRole('heading', { name: 'Practice tones' })).toBeVisible();
   await expect(page.locator('.game-progress-label')).toHaveText('0 / 20');
@@ -344,7 +362,14 @@ test('missed-sound practice retains multi-syllable recordings from the tower', a
   await page.clock.runFor(100);
   await page.getByRole('button', { name: 'See practice results' }).click();
   await expect(page.getByRole('heading', { name: 'Practice complete' })).toBeVisible();
-  await expect(page.locator('.results-actions button')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Share score' }).click();
+  const card = page.getByRole('dialog').getByRole('img');
+  await expect(card).toHaveAccessibleName(/Cantonese.*Tone practice.*of 4 correct/);
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download PNG' }).click();
+  expect((await download).suggestedFilename()).toBe('tone-tower-cantonese-practice.png');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#share-score')).toBeFocused();
   await expect(page.getByText('One to listen to again')).toHaveCount(0);
   await expect(page.getByText('Copy session summary')).toHaveCount(0);
   await page.getByRole('button', { name: 'Practice again' }).click();

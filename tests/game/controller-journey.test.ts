@@ -383,7 +383,8 @@ test('a Skyrail victory shows the final station and a single way home', async ()
     required(h.app, '#run-end-title').textContent,
     'You reached the final station',
   );
-  assert.strictEqual(required(h.app, '.run-conclusion .results-actions').children.length, 1);
+  assert.ok(required(h.app, '#share-score'));
+  assert.strictEqual(h.app.querySelector('#retry-run'), null);
   h.click('#ending-home');
   assert.strictEqual(h.homes.length, 1);
 });
