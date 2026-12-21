@@ -500,7 +500,8 @@ function setPageLocation(page: string, replace = false, practice?: ExerciseConfi
     practice || leavingPractice ? practiceSearch(location.search, practice) : location.search;
   if (location.href !== destination.href)
     history[replace ? 'replaceState' : 'pushState'](null, '', destination.href);
-  required(document, '.skip-link').href = new URL(pages[page].path + '#app', appBase).href;
+  // Keep the query so skipping to the content never reloads the page or drops a shared exercise.
+  required(document, '.skip-link').href = new URL('#app', destination).href;
   required(document, '.brand').href = new URL(pages.home.path, appBase).href;
   queryAll(document, '[data-nav-page]').forEach((link) => {
     const target = pages[link.dataset.navPage ?? ''];

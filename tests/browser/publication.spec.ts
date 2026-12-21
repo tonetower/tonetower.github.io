@@ -20,6 +20,11 @@ for (const base of [
       await expect.poll(tones).toEqual(['2', '5']);
       await expect(page.locator('#start-adventure')).toBeEnabled();
       await expect(page.locator('.tone-door')).toHaveCount(0);
+      await page.locator('.skip-link').focus();
+      await page.keyboard.press('Enter');
+      await expect(page.locator('#app')).toBeFocused();
+      await expect.poll(tones).toEqual(['2', '5']);
+      expect(new URL(page.url()).search).toContain('source=teacher');
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
         'href',
         site.siteUrl + 'cantonese/practice/',
