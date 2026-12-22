@@ -368,6 +368,76 @@ test('Tower combination practice uses all doors from the final floor for 20 atte
   assert.equal(review.mistakes, 20);
 });
 
+test('Skyrail mistakes are reviewed with their original syllables and typing rules', () => {
+  const options = { profile: cantonese, random };
+  const run = createRun({ challenge: 'tide', variant: 'full' }, words, options);
+  const missed: { id: string; targets: number[] }[] = [];
+  for (let i = 0; i < 43; i++) {
+    if ([0, 21, 42].includes(i)) {
+      missed.push({ id: run.word.id, targets: [...run.targets] });
+      run.fail('timeout');
+      run.next();
+    }
+    clear(run);
+    run.next();
+  }
+  assert.deepEqual(
+    missed.map(({ targets }) => targets.length),
+    [1, 1, 2],
+  );
+  const config = practiceForRun(run, 'mistakes');
+  let review = createRun(config, words, options);
+  assert.equal(review.config.variant, 'full');
+  assert.equal(review.goal, 3);
+  assert.equal(review.lives, null);
+  assert.equal(review.timeLimit(), 0);
+  for (const [i, prompt] of missed.entries()) {
+    assert.equal(review.word.id, prompt.id);
+    assert.deepEqual(review.targets, prompt.targets);
+    if (i === 1) review.answer('wrong');
+    else clear(review);
+    // A reload keeps the review and its misses.
+    const snapshot = review.snapshot();
+    review = createRun(snapshot.config, words, { ...options, snapshot });
+    review.next();
+  }
+  assert.equal(review.status, 'complete');
+  assert.deepEqual(
+    review.missedPrompts.map(({ id, targets }) => ({ id, targets })),
+    [missed[1]],
+  );
+});
+
+test('practice mistakes keep the spelling focus and list a repeated question once', () => {
+  const options = { profile: cantonese, random };
+  const run = createRun(
+    {
+      challenge: 'tide',
+      practice: true,
+      length: 'endless',
+      spellingFocus: 'initials',
+      focusIds: [words[0].id],
+    },
+    words,
+    options,
+  );
+  for (let i = 0; i < 3; i++) {
+    run.fail('reveal');
+    run.next();
+  }
+  assert.equal(run.mistakes, 3);
+  assert.equal(run.missedPrompts.length, 1);
+  const review = createRun(practiceForRun(run, 'mistakes'), words, options);
+  assert.equal(review.config.spellingFocus, 'initials');
+  assert.equal(review.word.id, words[0].id);
+
+  const tower = createRun({ challenge: 'tone', practice: true }, words, options);
+  tower.answer(tower.choices.find((tone) => tone !== tower.word.tone));
+  const again = createRun(practiceForRun(tower, 'mistakes'), words, options);
+  assert.equal(again.word.id, tower.word.id);
+  assert.deepEqual(again.choices, tower.choices);
+});
+
 test('wrong typing is free; timeout and reveal cost one life without progress', () => {
   const run = createRun({ challenge: 'tide' }, words, { profile: cantonese, random: random });
   assert.equal(run.answer(' ').kind, 'empty');
