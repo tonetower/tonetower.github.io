@@ -79,8 +79,7 @@ function scoreDetails(run: Run) {
     ]
       .filter(Boolean)
       .join(' · '),
-    challenge: `${achievement} ${CHALLENGE}`,
-    link: page.href,
+    message: `${achievement} ${CHALLENGE} ${page.href}`,
     missed: missedWord(run),
     room: lostRoom(run),
     // Practice has no height, so its tower lights up with the share of correct answers.
@@ -463,22 +462,15 @@ export function showScoreCard(
     /* HTML */ `<h2 id="dialog-title">Share your score</h2>
       <canvas class="score-card" width="960" height="960" role="img"></canvas>
       <div class="results-actions">
-        <button type="button" class="primary" id="share-image" hidden>Share</button>
-        <button type="button" class="primary" id="share-whatsapp" hidden>WhatsApp</button>
-        <button type="button" class="primary" id="share-reddit" hidden>Reddit</button>
+        <button type="button" class="primary" id="share-card" disabled>Share</button>
         <button type="button" class="secondary" id="copy-image" hidden>Copy image</button>
-        <button type="button" class="secondary" id="save-image" hidden>Save image</button>
       </div>
-      <p id="share-hint" hidden>
-        Your score and the link are filled in. The picture is copied too, so you can paste it.
-      </p>
       <p role="status">Preparing image…</p>`,
   );
   const canvas = body.querySelector('canvas')!;
   // Browsers pick regional character shapes from the canvas language.
   canvas.lang = textLanguage;
   const status = required(body, '[role="status"]');
-  const message = `${details.challenge} ${details.link}`;
   const summary = [
     `Tone Tower ${details.language}`,
     ...details.facts,
@@ -490,84 +482,47 @@ export function showScoreCard(
     .filter(Boolean)
     .join(' · ');
   canvas.setAttribute('aria-label', summary);
+  const share = body.querySelector<HTMLButtonElement>('#share-card')!;
+  // Sharing always works: the system menu where there is one, the clipboard elsewhere.
+  function enableShare(data: ShareData) {
+    share.disabled = false;
+    share.onclick = async () => {
+      status.textContent = '';
+      try {
+        if (navigator.share) return await navigator.share(data);
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+      }
+      try {
+        await navigator.clipboard.writeText(details.message);
+        status.textContent = 'Score and link copied. Paste them anywhere.';
+      } catch {
+        status.textContent = details.message;
+      }
+    };
+  }
   function unavailable() {
     status.textContent = 'Couldn’t create the image. ' + summary;
+    enableShare({ text: details.message });
   }
   if (!drawCard(canvas, details)) return unavailable();
   canvas.toBlob((blob) => {
     if (!blob) return unavailable();
     status.textContent = '';
-    const show = (id: string, action: () => void) => {
-      const button = required(body, id);
-      button.hidden = false;
-      button.onclick = action;
-    };
-    const save = () => {
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(blob);
-      link.download = details.filename;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 30000);
-    };
-    // Browsers that cannot copy pictures save them instead, so there is always one to add.
-    const copy = async () => {
+    const files = [new File([blob], details.filename, { type: blob.type })];
+    // The link travels inside the text: a separate URL makes some apps drop the picture.
+    const challenge = { files, text: details.message };
+    enableShare(navigator.canShare?.(challenge) ? challenge : { text: details.message });
+    if (!('ClipboardItem' in window)) return;
+    const copy = required(body, '#copy-image');
+    copy.hidden = false;
+    copy.onclick = async () => {
       try {
         await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })]);
-        return true;
+        status.textContent = 'Image copied. Paste it anywhere.';
       } catch {
-        save();
-        return false;
+        status.textContent = 'Couldn’t copy the image.';
       }
     };
-    const openApp = async (app: string, address: string) => {
-      status.textContent = (await copy())
-        ? 'Picture copied. Paste it to add it.'
-        : 'Picture saved. Add it if you like.';
-      const tab = window.open(address);
-      if (tab) {
-        tab.opener = null;
-        return;
-      }
-      // Pop-up blockers can stop the new tab, so leave a link to it.
-      const link = document.createElement('a');
-      link.href = address;
-      link.target = '_blank';
-      link.rel = 'noopener';
-      link.textContent = `Open ${app}`;
-      status.append(' ', link);
-    };
-    show('#save-image', () => {
-      save();
-      status.textContent = 'Picture saved.';
-    });
-
-    const picture = { files: [new File([blob], details.filename, { type: blob.type })] };
-    // The link travels inside the text: a separate URL makes some apps drop the picture.
-    const challenge = { ...picture, text: message };
-    const data = navigator.canShare?.(challenge) ? challenge : picture;
-    if (navigator.canShare?.(data)) {
-      show('#share-image', async () => {
-        status.textContent = '';
-        try {
-          await navigator.share(data);
-        } catch (error) {
-          if (error instanceof DOMException && error.name === 'AbortError') return;
-          status.textContent = 'Couldn’t share the picture. Save it to share it yourself.';
-        }
-      });
-      // A phone's own share menu already lists its apps and hands them the picture.
-      if (matchMedia('(pointer: coarse)').matches) return;
-    }
-    show('#share-whatsapp', () =>
-      openApp('WhatsApp', `https://wa.me/?text=${encodeURIComponent(message)}`),
-    );
-    const post = new URLSearchParams({ url: details.link, title: details.challenge });
-    show('#share-reddit', () => openApp('Reddit', `https://www.reddit.com/submit?${post}`));
-    show('#copy-image', async () => {
-      status.textContent = (await copy())
-        ? 'Picture copied. Paste it anywhere.'
-        : 'This browser can’t copy pictures, so it was saved instead.';
-    });
-    required(body, '#share-hint').hidden = false;
   });
 }
