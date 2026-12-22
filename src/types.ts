@@ -242,6 +242,8 @@ export interface PracticePrompt {
   id: string;
   targetIndex: number;
   choices: Tone[];
+  /** Syllables to type in Skyrail. Tower questions always have one target. */
+  targets?: number[];
 }
 export type FailureReason = 'tone' | 'spelling' | 'timeout' | 'reveal';
 interface ResultDetails {

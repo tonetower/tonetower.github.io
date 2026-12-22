@@ -352,7 +352,7 @@ test('a Skyrail terminal timeout stays in-scene, records once, and never starts 
   assert.strictEqual(h.finished.length, 1);
   assert.ok(required(h.app, '.run-conclusion'));
   assert.strictEqual(h.app.querySelector('#continue-game'), null);
-  assert.strictEqual(h.app.querySelector('#practise-mistakes'), null);
+  assert.strictEqual(required(h.app, '#practise-mistakes').matches(':disabled'), false);
   const requests = h.requests.length;
   h.time.advance(60000);
   assert.strictEqual(h.requests.length, requests);
