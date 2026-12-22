@@ -388,3 +388,46 @@ test('missed-sound practice retains multi-syllable recordings from the tower', a
   await expect(page.locator('.game-progress-label')).toHaveText('0 / 4');
   await expectNoOverflow(page);
 });
+
+test('Skyrail and practice results lead to a review of the missed words', async ({ page }) => {
+  await start(page, 'tide');
+  const input = page.locator('#transcription-answer');
+  const review = page.getByRole('button', { name: 'Practice your mistakes' });
+  const prompt = () => page.locator('.is-target .prompt-character').innerText();
+  const missed: string[] = [];
+  for (let miss = 0; miss < 4; miss++) {
+    await page.clock.runFor(150);
+    missed.push(await prompt());
+    await page.clock.runFor(16000);
+    if (miss < 3) await page.locator('#continue-game').click();
+  }
+  await expect(review).toBeEnabled();
+  await expectNoOverflow(page);
+  await review.click();
+  await expect(page.getByRole('heading', { name: 'Practice spelling' })).toBeVisible();
+  await expect(page.locator('.game-progress-label')).toHaveText('0 / 4');
+  for (const [i, character] of missed.entries()) {
+    await page.clock.runFor(150);
+    expect(await prompt()).toBe(character);
+    if (i === 1) {
+      await input.fill('wrong');
+      await page.locator('#check-answer').click();
+      await page.locator('#continue-game').click();
+    } else {
+      await input.fill('si');
+      if (i < 3) await page.clock.runFor(1050);
+    }
+  }
+  await page.getByRole('button', { name: 'See results' }).click();
+  await expect(page.getByRole('heading', { name: 'Practice complete' })).toBeVisible();
+  await expectNoOverflow(page);
+  // Only the word missed during the review is left.
+  await review.click();
+  await page.clock.runFor(150);
+  await expect(page.locator('.game-progress-label')).toHaveText('0 / 1');
+  expect(await prompt()).toBe(missed[1]);
+  await input.fill('si');
+  await page.getByRole('button', { name: 'See results' }).click();
+  await expect(page.getByRole('heading', { name: 'Practice complete' })).toBeVisible();
+  await expect(review).toHaveCount(0);
+});

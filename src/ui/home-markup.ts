@@ -133,6 +133,7 @@ export function practiceResultsMarkup(run: Run, warning: string) {
     ${warning ? `<p class="small" role="status">${escape(warning)}</p>` : ''}
     <div class="results-actions">
       <button id="retry" class="primary" type="button">Practice again</button>
+      ${run.missedPrompts.length ? '<button id="practise-mistakes" class="secondary" type="button">Practice your mistakes</button>' : ''}
       ${run.attempts ? '<button id="share-score" class="secondary" type="button">Share score</button>' : ''}
       <button id="result-home" class="text-button" type="button">Back to Home</button>
     </div>

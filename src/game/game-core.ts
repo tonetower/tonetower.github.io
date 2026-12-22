@@ -82,8 +82,11 @@ export function defaultPractice(challenge: Challenge, profile: LanguageProfile):
 
 export function practiceForRun(run: Run, mode: 'combination' | 'mistakes'): ExerciseConfig {
   const config = {
-    ...defaultPractice('tone', run.profile),
+    ...defaultPractice(run.world, run.profile),
     variant: run.config.variant,
+    difficulty: run.config.difficulty,
+    // Only practice asks for initials or finals; the games always ask for full spelling.
+    spellingFocus: run.config.practice ? run.config.spellingFocus : ('full' as const),
     content: 'mixed' as const,
   };
   return mode === 'combination'
@@ -103,10 +106,11 @@ function normalizeConfig(input: RunInput, profile: LanguageProfile): ExerciseCon
     tones: [...(input.tones ?? profile.tones)],
     focusIds: [...(input.focusIds ?? [])],
     ...(input.reviewPrompts && {
-      reviewPrompts: input.reviewPrompts.map(({ id, targetIndex, choices }) => ({
+      reviewPrompts: input.reviewPrompts.map(({ id, targetIndex, choices, targets }) => ({
         id,
         targetIndex,
         choices: [...choices],
+        ...(targets && { targets: [...targets] }),
       })),
     }),
   };
@@ -161,12 +165,23 @@ function stageCoverageErrors(
 }
 
 function playablePrompt(
-  { id, targetIndex, choices }: PracticePrompt,
+  { id, targetIndex, choices, targets }: PracticePrompt,
   byId: ReadonlyMap<string, ExerciseRow>,
+  challenge: Challenge,
   profile: LanguageProfile,
 ): boolean {
   if (!Number.isInteger(targetIndex)) return false;
-  const syllable = byId.get(id)?.syllables[targetIndex];
+  const syllables = byId.get(id)?.syllables;
+  if (challenge === 'tide')
+    return (
+      syllables !== undefined &&
+      targets !== undefined &&
+      targets[0] === targetIndex &&
+      new Set(targets).size === targets.length &&
+      targets.every((i) => syllables[i] !== undefined) &&
+      !choices.length
+    );
+  const syllable = syllables?.[targetIndex];
   return (
     syllable !== undefined &&
     syllable.toneEligible !== false &&
@@ -204,11 +219,8 @@ export function validatePractice(
   if (config.challenge === 'tide' && !Object.hasOwn(practiceLives, config.difficulty))
     errors.push('Choose a valid Skyrail difficulty.');
   if (!['drill', 'rehearsal'].includes(config.format)) errors.push('Choose a practice format.');
-  if (
-    config.reviewPrompts &&
-    (config.challenge !== 'tone' || config.format !== 'drill' || !config.reviewPrompts.length)
-  )
-    errors.push('Choose missed Tower questions for review.');
+  if (config.reviewPrompts && (config.format !== 'drill' || !config.reviewPrompts.length))
+    errors.push('Choose missed questions for review.');
   if (![10, 20, 50, 'endless'].includes(config.length))
     errors.push('Choose 10, 20, 50, or endless practice.');
   if (!Number.isInteger(config.start) || config.start < 1 || config.start > 100)
@@ -248,8 +260,10 @@ export function validatePractice(
     const pool = compatibleWords(config, words, profile);
     if (config.reviewPrompts) {
       const byId = new Map(pool.map((word) => [word.id, word]));
-      const valid = config.reviewPrompts.every((prompt) => playablePrompt(prompt, byId, profile));
-      if (!valid) errors.push('A missed Tower question is unavailable.');
+      const valid = config.reviewPrompts.every((prompt) =>
+        playablePrompt(prompt, byId, config.challenge, profile),
+      );
+      if (!valid) errors.push('A missed question is unavailable.');
       return { valid: !errors.length, errors, config };
     }
     if (!pool.length)
@@ -448,9 +462,9 @@ export function createRun(
           ...recording,
           syllables: recording.syllables.map((syllable) => ({ ...syllable })),
           targetIndex,
-          tone: recording.syllables[targetIndex].tone,
+          ...(config.challenge === 'tone' && { tone: recording.syllables[targetIndex].tone }),
         };
-        this.targets = [targetIndex];
+        this.targets = [...(prompt.targets ?? [targetIndex])];
         this.choices = [...prompt.choices];
         this.promptState = 'ready';
         this.lastAnswer = null;
@@ -630,11 +644,20 @@ export function createRun(
       stage.attempts++;
       stage.mistakes++;
       if (!this.missedIds.includes(this.word.id)) this.missedIds.push(this.word.id);
-      if (!config.practice && config.challenge === 'tone')
+      // Long practice sessions can repeat a question, but reviewing it once is enough.
+      if (
+        !this.missedPrompts.some(
+          ({ id, targetIndex, targets }) =>
+            id === this.word.id &&
+            targetIndex === this.targets[0] &&
+            (targets?.length ?? 1) === this.targets.length,
+        )
+      )
         this.missedPrompts.push({
           id: this.word.id,
           targetIndex: this.targets[0],
           choices: [...this.choices],
+          ...(config.challenge === 'tide' && { targets: [...this.targets] }),
         });
       if (reason === 'reveal' && !this.word.assisted) {
         this.word.assisted = true;
@@ -759,7 +782,9 @@ export function createRun(
   run.status = snapshot.status;
   run.missedIds = snapshot.missedIds.filter((id) => recordings.has(id));
   run.missedPrompts = structuredClone(
-    snapshot.missedPrompts.filter((prompt) => playablePrompt(prompt, recordings, profile)),
+    snapshot.missedPrompts.filter((prompt) =>
+      playablePrompt(prompt, recordings, config.challenge, profile),
+    ),
   );
   run.confusions = { ...snapshot.confusions };
   run.assisted = snapshot.assisted;

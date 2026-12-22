@@ -476,6 +476,8 @@ function showResults(run: Run) {
   const share = query(app, '#share-score');
   if (share) share.onclick = () => shareScore(run);
   required(app, '#retry').onclick = () => begin(run.config);
+  const mistakes = query(app, '#practise-mistakes');
+  if (mistakes) mistakes.onclick = () => begin(practiceForRun(run, 'mistakes'));
   required(app, '#result-home').onclick = () => home(run.world);
   focusTitle();
 }

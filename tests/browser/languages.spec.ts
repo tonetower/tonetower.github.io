@@ -420,8 +420,8 @@ test('rapid Skyrail keys cannot activate navigation or dismiss a finished run', 
   await page.clock.fastForward(16000);
   await expect(page.getByRole('heading', { name: 'Skyrail run ended.' })).toBeFocused();
   await expect(
-    page.locator('.run-conclusion').getByRole('button', { name: /practice/i }),
-  ).toHaveCount(0);
+    page.locator('.run-conclusion').getByRole('button', { name: 'Practice your mistakes' }),
+  ).toBeVisible();
   await page.keyboard.press('Enter');
   await page.keyboard.press('Space');
   await expect(page.locator('.run-conclusion')).toBeVisible();
