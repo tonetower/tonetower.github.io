@@ -265,7 +265,7 @@ test('Skyrail retry, crossing, pause and timeout keep the input usable', async (
   expect(await layoutBoxes(page, skyrailLayout)).toEqual(answerLayout);
   const [actions, scenery] = await layoutBoxes(page, ['.rail-review-actions', '.scene-frame']);
   expect(actions.y + actions.height).toBeLessThanOrEqual(scenery.y);
-  const nextCar = page.getByRole('button', { name: /Catch the next car/ });
+  const nextCar = page.getByRole('button', { name: /Ride on/ });
   const [reportBox, nextBox] = await Promise.all([
     report.boundingBox().then(required),
     nextCar.boundingBox().then(required),

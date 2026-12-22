@@ -1,3 +1,4 @@
+import type { Point } from '../types.ts';
 import { eave, pine, tinted } from './architecture.ts';
 import { M } from './palette.ts';
 import {
@@ -316,13 +317,7 @@ function paintRidge(r: Brush, view: View, range: number, offset: number) {
 }
 
 // Sky, stars and moon never change, so they are painted once for every view.
-function drawBackdrop(
-  ctx: Context,
-  district: number,
-  moon: readonly [x: number, y: number, radius?: number],
-  height: number,
-  horizon: number,
-) {
+function drawBackdrop(ctx: Context, district: number, moon: Moon, height: number, horizon: number) {
   const layer = cached(
     ['backdrop', district, ...moon, height, horizon].join(),
     WIDTH,
@@ -696,8 +691,29 @@ export function drawSkyLantern(ctx: Context, x: number, y: number, size: number,
 }
 
 // A koi that has mistaken the clouds for its pond.
-export function drawKoi(ctx: Context, x: number, y: number, time: number) {
+export function drawKoi(
+  ctx: Context,
+  {
+    x: headX,
+    y: headY,
+    time,
+    size = 1,
+    turn = 0,
+    facing = 1,
+  }: Point & {
+    time: number;
+    size?: number;
+    turn?: number;
+    // From 1, swimming right, to -1, swimming left
+    facing?: number;
+  },
+) {
   const r = brush(ctx);
+  const [x, y] = [0, 0];
+  ctx.save();
+  ctx.translate(headX, headY);
+  ctx.scale(size * facing, size);
+  ctx.rotate(turn);
   const [white, cream, orange, blush, rust] = [
     '#fff8ee',
     '#f6e6dc',
@@ -811,15 +827,31 @@ export function drawKoi(ctx: Context, x: number, y: number, time: number) {
   disc(r, ex, ey - 0.5, 2, 1.75, white);
   disc(r, ex + 0.3, ey - 0.4, 1.1, 0.95, M.ink);
   disc(r, ex + 0.7, ey - 1, 0.35, 0.1, white);
+  // Two barbels feel the way ahead.
+  for (const [down, long] of [
+    [2.4, 6],
+    [4, 4.6],
+  ])
+    thread(
+      r,
+      along(8, (out) => [
+        x - 1 + Math.sin(out * 2.4) * long * 0.6,
+        spine(0.01)[1] + down + out * long + Math.sin(time * 2 - out * 3) * out,
+      ]),
+      0.6,
+      blush,
+    );
+  ctx.restore();
 }
 
+export type Moon = readonly [x: number, y: number, radius?: number];
 export type LanternPlace = (index: number, time: number) => { x: number; y: number; size: number };
 export interface Heaven {
   district: number;
   time: number;
   camera?: number;
   height?: number;
-  moon?: readonly [x: number, y: number, radius?: number];
+  moon?: Moon;
   isles?: readonly Isle[];
   lanterns?: number;
   place?: LanternPlace;
@@ -831,10 +863,17 @@ const openSky: LanternPlace = (index, time) => ({
   y: 40 + scatter(index + 3) * 92 + Math.sin(time * 0.42 + index) * 3,
   size: 3 - (index % 3),
 });
-function drawLanterns(ctx: Context, count: number, place: LanternPlace, time: number) {
+// In front of the moon a lantern would only be a smudge, so there it dims.
+export const besideMoon = (x: number, y: number, [mx, my, radius = 0]: Moon) =>
+  clamp((Math.hypot(x - mx, y - my) - radius - 6) / 16);
+function drawLanterns(
+  ctx: Context,
+  { count, place, time, moon }: { count: number; place: LanternPlace; time: number; moon: Moon },
+) {
   for (let k = Math.min(20, count) - 1; k >= 0; k--) {
     const { x, y, size } = place(k, time);
-    drawSkyLantern(ctx, x, y, size, 0.88 + 0.12 * Math.sin(time * 2.3 + k * 1.9));
+    const flicker = 0.88 + 0.12 * Math.sin(time * 2.3 + k * 1.9);
+    drawSkyLantern(ctx, x, y, size, flicker * besideMoon(x, y, moon));
   }
 }
 
@@ -859,7 +898,7 @@ export function drawHeaven(
   for (const isle of isles) drawIsle(ctx, isle, district, time);
   const swim = wrap(time / 90, 1) / 0.3;
   if (koi && swim > 0 && swim < 1)
-    drawKoi(ctx, -40 + swim * 620, 82 + Math.sin(swim * 7) * 12, time);
+    drawKoi(ctx, { x: -40 + swim * 620, y: 82 + Math.sin(swim * 7) * 12, time });
   // A few cranes cross the picture, then leave it empty for a while.
   for (let k = 0; k < 3; k++) {
     const flight = wrap(time * 0.01 + scatter(k + 2) * 0.06 + k * 0.022, 1);
@@ -871,7 +910,12 @@ export function drawHeaven(
       time * 3.2 + k * 1.3,
     );
   }
-  drawLanterns(ctx, lanterns, place, time);
+  drawLanterns(ctx, {
+    count: lanterns,
+    place,
+    time,
+    moon: [moon[0], moon[1], moon[2] ?? moonSize(district)],
+  });
   drawCloudSea(ctx, { district, time, camera, top: seaTop, height });
   if (district === RAIN) drawRain(ctx, time, camera, height);
 }

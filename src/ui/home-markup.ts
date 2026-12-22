@@ -1,5 +1,6 @@
 import type { LanguageProfile, HomeRewards, Run } from '../types.ts';
 import { escape } from './dom.ts';
+import { friendGreetings, homeDifficulties } from './home-rewards.ts';
 
 export function homeMarkup(profile: LanguageProfile, rewards: HomeRewards, guideUrl: string) {
   const hasGameChoice = profile.challenges.length > 1;
@@ -69,24 +70,15 @@ export function homeMarkup(profile: LanguageProfile, rewards: HomeRewards, guide
             aria-label="${hasGameChoice ? 'Tone Tower and Skyrail above the clouds' : 'Tone Tower above the clouds'}"
           ></canvas>
           <div class="home-reward-interactions" aria-label="Friends at home">
-            ${(
-              [
-                ['tone', 'easy', 'Visit the tower butterflies'],
-                ['tone', 'normal', 'Pet the rooftop cat'],
-                ['tone', 'extreme', 'Wake the spire dragon'],
-                ['tide', 'easy', 'Visit the station butterflies'],
-                ['tide', 'normal', 'Pet the station cat'],
-                ['tide', 'hard', 'Talk to the moon heron'],
-                ['tide', 'extreme', 'Wake the golden dragon'],
-              ] as const
-            )
-              .filter(
-                ([world, difficulty]) =>
-                  profile.challenges.includes(world) && rewards[world][difficulty],
-              )
-              .map(
-                ([world, difficulty, label]) =>
-                  `<button type="button" class="home-friend home-friend--${world}-${difficulty}" data-home-friend="${world}-${difficulty}" aria-label="${label}" title="${label}"></button>`,
+            ${profile.challenges
+              .flatMap((world) =>
+                homeDifficulties
+                  .filter((difficulty) => rewards[world][difficulty])
+                  .map((difficulty) => {
+                    const friend = `${world}-${difficulty}`,
+                      label = friendGreetings[world][difficulty];
+                    return `<button type="button" class="home-friend home-friend--${friend}" data-home-friend="${friend}" aria-label="${label}" title="${label}"></button>`;
+                  }),
               )
               .join('')}
           </div>

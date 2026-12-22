@@ -1,4 +1,5 @@
 import type { WorldFrame } from '../types.ts';
+import { drawAmbush, drawBowledOver, isBowledOver } from './ambush.ts';
 import {
   balusters,
   beam,
@@ -35,7 +36,6 @@ import {
 } from './paint.ts';
 import { drawSkyLantern, viewOf, type Heaven } from './sky.ts';
 import { drawSprout, type SproutPose } from './sprout.ts';
-import { drawDustCreature } from './tower-details.ts';
 import { COMPANY_SECONDS, LOST_SECONDS, REST_AFTER_SECONDS } from './world-motion.ts';
 import { JETTY, LANDING_START, doorSlots, stageOf, type Slot } from './tower-layout.ts';
 // Floors 61 to 100: every answer is a sky lantern tied to the landing, and the right one lifts you.
@@ -243,14 +243,21 @@ function drawLandingSprout(ctx: Context, s: WorldFrame, cx: number) {
   }
   if (s.ending === 'lost' && s.elapsed > LOST_SECONDS) return;
   const reach = wrong
-    ? Math.sign(cx - LANDING_START) * Math.min(60, Math.abs(cx - LANDING_START))
+    ? Math.sign(cx - LANDING_START) * Math.min(60, Math.abs(cx - LANDING_START) - 30)
     : 0;
-  const shiver = s.reduced ? 0 : s.hit * Math.sin(s.elapsed * 45) * 2;
-  drawSprout(ctx, LANDING_START + reach * s.walk + shiver, JETTY, {
+  if (isBowledOver(s)) {
+    drawBowledOver(ctx, {
+      from: { x: LANDING_START + reach, y: JETTY },
+      to: { x: LANDING_START, y: JETTY },
+      elapsed: s.elapsed,
+      pose,
+    });
+    return;
+  }
+  drawSprout(ctx, LANDING_START + reach * s.walk, JETTY, {
     ...pose,
     walking: s.walk > 0.01 && s.walk < 0.985,
-    direction: wrong && s.elapsed > 0.55 && s.walk > 0.01 ? -1 : 1,
-    lift: s.hit * 5,
+    direction: reach < 0 && s.walk > 0.01 ? -1 : 1,
   });
 }
 
@@ -289,17 +296,13 @@ export function drawLanding(ctx: Context, s: WorldFrame) {
     drawBigLantern(ctx, { x, y: top, width, height, light, strings: 0, district });
     if (!failed || s.open < 0.3) return;
     drawSmoke(ctx, x + width / 2, top - 2, s);
-    if (!(s.ending === 'lost' && s.elapsed > COMPANY_SECONDS))
-      drawDustCreature(ctx, {
-        x: x + width / 2,
-        y: top + height + 16,
-        time: s.elapsed,
-        reduced: s.reduced,
-      });
   });
   const slot = slots[Math.max(0, selected)];
   if (!right) {
-    if (!landed && !(inFront && arrives())) drawLandingSprout(ctx, s, slot[0] + slot[2] / 2);
+    const cx = slot[0] + slot[2] / 2;
+    if (!landed && !(inFront && arrives())) drawLandingSprout(ctx, s, cx);
+    if (wrong && !(s.ending === 'lost' && s.elapsed > COMPANY_SECONDS))
+      drawStowaway(ctx, s, slot, cx);
     return;
   }
   if (s.departed) return;
@@ -325,6 +328,19 @@ export function drawLanding(ctx: Context, s: WorldFrame) {
       seated: hop > 0.5,
     },
   );
+}
+
+// The beast sat in the basket. It lands on the boards under the lantern it blew out.
+function drawStowaway(ctx: Context, s: WorldFrame, [, y, , height]: Slot, cx: number) {
+  const basket = y + height + 26;
+  const drop = s.reduced ? 1 : during(s.elapsed, 0.12, 0.3);
+  drawAmbush(ctx, {
+    x: cx,
+    y: between(basket, JETTY, drop),
+    toward: { x: LANDING_START + Math.sign(cx - LANDING_START) * 40, y: JETTY },
+    elapsed: s.elapsed,
+    reduced: s.reduced,
+  });
 }
 
 function drawSmoke(ctx: Context, x: number, y: number, s: WorldFrame) {

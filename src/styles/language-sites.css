@@ -427,10 +427,6 @@ html[data-language='vi'] .primary {
   opacity: 1;
 }
 
-.home-friend--tide-hard {
-  width: 14%;
-  height: 17%;
-}
 .home-welcome {
   display: flex;
   flex-wrap: wrap;

@@ -1,149 +1,231 @@
 import { M } from './palette.ts';
-import { along, brush, disc, shade, thread, type Context } from './paint.ts';
-// A long, wavy sky dragon. Two of them live at home once somebody has earned them.
+import { along, brush, clamp, disc, glow, shade, thread, type Context } from './paint.ts';
+// A long sky dragon that follows any line it is given: around a tower, or around the moon.
 
 const SCALES = {
   jade: { base: '#4fa88f', light: '#a3e0c0', dark: '#2b6a70', belly: '#f3e3b4', mane: '#ff9f8f' },
-  gold: { base: '#e8a94f', light: '#ffe08f', dark: '#a9603a', belly: '#fff0c4', mane: '#e0564f' },
+  gold: { base: '#f0a548', light: '#ffe9a8', dark: '#b0562f', belly: '#fff3cf', mane: '#ef5f52' },
 };
-const LENGTH = 48;
 type Place = readonly [x: number, y: number];
+export interface Dragon {
+  // From the tail to the neck
+  spine: readonly Place[];
+  size: number;
+  time: number;
+  colors: keyof typeof SCALES;
+  awake?: boolean;
+  glowing?: boolean;
+  // Which joints of the spine are in view, for a body that winds around something.
+  shown?: (joint: number) => boolean;
+}
+
+const rollOf = (turn: number) => clamp(Math.cos(turn) * 1.7, -1, 1);
+
 export function drawDragon(
   ctx: Context,
-  {
-    x,
-    y,
-    time,
-    awake,
-    colors,
-  }: { x: number; y: number; time: number; awake: boolean; colors: keyof typeof SCALES },
+  { spine, size, time, colors, awake = true, glowing = false, shown = () => true }: Dragon,
 ) {
   const r = brush(ctx);
   const { base, light, dark, belly, mane } = SCALES[colors];
-  const spine = along(LENGTH, (share) => ({
-    x: x - 28 + share * 42,
-    y: y - 3 - share ** 3 * 9 + Math.sin(share * 12.5 - time * 1.6) * (6.5 - share * 3.5),
-    size: 0.9 + Math.sin(Math.min(1, share * 0.86 + 0.1) * Math.PI * 0.62) * 3.3,
-  }));
-  // A line along the body: -1 follows the back, 1 the belly.
-  const follow = (side: number): Place[] =>
-    spine.map(({ x: at, y: middle, size }, k) => {
-      const before = spine[Math.max(0, k - 1)],
-        after = spine[Math.min(LENGTH, k + 1)];
-      const turn = Math.atan2(after.y - before.y, after.x - before.x);
-      return [at - Math.sin(turn) * size * side, middle + Math.cos(turn) * size * side];
-    });
-  const shape = (points: readonly Place[], fill: string | CanvasGradient, rim = 0) => {
+  const last = spine.length - 1;
+  const turnAt = (k: number) => {
+    const before = spine[Math.max(0, k - 1)],
+      after = spine[Math.min(last, k + 1)];
+    return Math.atan2(after[1] - before[1], after[0] - before[0]);
+  };
+  // The belly stays below, whichever way the dragon flies. In a bend the body rolls over,
+  // so 1 is flying right, -1 is flying left, and at 0 only the back is in view.
+  const rollAt = (k: number) => rollOf(turnAt(k));
+  const thick = (k: number) =>
+    size * (0.24 + 0.86 * Math.sin(Math.min(1, (k / last) * 0.86 + 0.08) * Math.PI * 0.62));
+  const side = (k: number, across: number): Place => {
+    const turn = turnAt(k),
+      out = thick(k) * across;
+    return [spine[k][0] - Math.sin(turn) * out, spine[k][1] + Math.cos(turn) * out];
+  };
+  const shape = (points: readonly Place[], fill: string) => {
     ctx.beginPath();
-    for (const [px, py] of points) ctx.lineTo(px, py);
+    for (const [x, y] of points) ctx.lineTo(x, y);
     ctx.closePath();
-    if (rim) {
-      ctx.lineWidth = rim * 2;
-      ctx.lineJoin = 'round';
-      ctx.strokeStyle = M.ink;
-      ctx.stroke();
-    }
     ctx.fillStyle = fill;
     ctx.fill();
   };
-  const [back, front] = [follow(-1), follow(1)];
-  // The tail ends in a tuft of silk.
-  const [tail] = spine;
-  for (const [dx, dy] of [
-    [-9, -4],
-    [-11, 0],
-    [-8, 4],
-  ])
-    shape(
-      [
-        [tail.x + 1, tail.y - 1.6],
-        [tail.x + dx, tail.y + dy + Math.sin(time * 2 + dy) * 0.8],
-        [tail.x + 1, tail.y + 1.6],
-      ],
-      mane,
-      0.6,
-    );
-  // Two short legs with claws
-  for (const at of [14, 32]) {
-    const from = spine[at];
-    const leg = [
-      [from.x + 1, from.y + 2],
-      [from.x - 0.5, from.y + 7],
-      [from.x + 2.5, from.y + 10],
-    ] as const;
-    thread(r, leg, 4.6, M.ink);
-    thread(r, leg, 2.9, dark);
-    for (const claw of [0.6, 2.6, 4.6])
-      thread(
-        r,
-        [
-          [from.x + claw, from.y + 10],
-          [from.x + claw + 0.8, from.y + 11.6],
-        ],
-        0.9,
-        M.goldLight,
-      );
-  }
-  for (let k = 5; k < LENGTH - 2; k += 4) {
-    const [px, py] = back[k];
-    shape(
-      [
-        [px - 1.8, py + 1],
-        [px - 0.8, py - 3.2],
-        [px + 1.8, py + 1],
-      ],
-      M.goldLight,
-      0.7,
-    );
-  }
-  shape([...back, ...[...front].reverse()], base, 1);
-  shape([...follow(0.35), ...[...front].reverse()], belly);
-  for (let k = 3; k < LENGTH - 1; k += 3) {
-    const [from, over] = [follow(-0.7)[k], follow(0.3)[k]];
+  // A lick of silk: it leaves the body steeply and bends back with the wind.
+  const flame = (a: Place, tip: Place, c: Place, fill: string) => {
     ctx.beginPath();
-    ctx.moveTo(from[0], from[1]);
-    ctx.quadraticCurveTo(from[0] + 2, (from[1] + over[1]) / 2, over[0], over[1]);
-    ctx.lineWidth = 0.7;
-    ctx.strokeStyle = dark;
+    ctx.moveTo(a[0], a[1]);
+    ctx.quadraticCurveTo((a[0] + tip[0]) / 2, (a[1] + tip[1]) / 2, tip[0], tip[1]);
+    ctx.quadraticCurveTo(c[0], c[1] * 0.5 + tip[1] * 0.5, c[0], c[1]);
+    ctx.closePath();
+    ctx.lineWidth = 1.3;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = M.ink;
     ctx.stroke();
-  }
-  thread(r, follow(-0.72), 0.8, light);
+    ctx.fillStyle = fill;
+    ctx.fill();
+  };
 
-  const neck = spine[LENGTH];
-  const hx = neck.x + 1,
-    hy = neck.y - 3;
-  // Mane first, then antlers, so the face stays clear.
-  for (let k = 0; k < 6; k++) {
-    const root = hy - 6 + k * 2.2;
-    const wave = Math.sin(time * 2 + k) * 1.2;
-    shape(
-      [
-        [hx - 1, root - 1.3],
-        [hx - 7, root - 1 + wave * 0.5],
-        [hx - 12 + (k % 2) * 2.5, root + 1.4 + wave],
-        [hx - 6, root + 1.2 + wave * 0.5],
-        [hx - 1, root + 1.5],
-      ],
-      k % 2 ? mane : M.paperLight,
-      0.5,
-    );
+  const runs: [from: number, to: number][] = [];
+  for (let k = 0; k <= last; k++) {
+    if (!shown(k)) continue;
+    const run = runs.at(-1);
+    if (run && run[1] === k - 1) run[1] = k;
+    else runs.push([k, k]);
   }
-  for (const [dx, tall] of [
-    [-2.5, 9],
-    [3, 8],
+  for (const [from, to] of runs) {
+    if (to === from) continue;
+    const joints = Array.from({ length: to - from + 1 }, (_, k) => from + k);
+    if (glowing)
+      for (const k of joints)
+        if (k % 9 === 0) glow(ctx, spine[k][0], spine[k][1], size * 8, '#ff9c4a', 0.4);
+    if (from === 0) {
+      // The tail ends in a tuft of silk.
+      const [x, y] = spine[0];
+      const turn = turnAt(0) + Math.PI;
+      for (const [spread, long] of [
+        [-0.5, 2.3],
+        [0, 2.9],
+        [0.5, 2.2],
+      ]) {
+        const sway = turn + spread + Math.sin(time * 2 + spread * 4) * 0.14;
+        const tip: Place = [x + Math.cos(sway) * size * long, y + Math.sin(sway) * size * long];
+        flame(side(0, -1.4), tip, side(0, 1.4), mane);
+      }
+    }
+    const strip = (edges: (roll: number) => readonly [number, number], fill: string) => {
+      const [one, other] = [0, 1].map((edge) => joints.map((k) => side(k, edges(rollAt(k))[edge])));
+      shape([...one, ...other.reverse()], fill);
+    };
+    const spikes = (ridge: boolean) => {
+      for (const k of joints) {
+        if (k % 4 || k < 4 || k > last - 2) continue;
+        const roll = rollAt(k);
+        // Seen from above, the crest runs down the middle of the back.
+        if (Math.abs(roll) < 0.8 !== ridge) continue;
+        const [a, c] = [side(k - 1, -roll * 0.8), side(Math.min(last, k + 1), -roll * 0.8)];
+        const turn = turnAt(k),
+          tall = (thick(k) + size * 0.85) * roll;
+        const tip: Place = [
+          spine[k][0] + Math.sin(turn) * tall - Math.cos(turn) * size * 1.1,
+          spine[k][1] - Math.cos(turn) * tall - Math.sin(turn) * size * 1.1,
+        ];
+        flame(a, tip, c, k % 8 ? M.goldLight : mane);
+      }
+    };
+    spikes(false);
+    const edge = (across: number) => joints.map((k) => side(k, across));
+    // Only the long sides are inked, so a body cut in two by the moon shows no seam.
+    for (const across of [-1, 1]) thread(r, edge(across), 2, M.ink);
+    shape([...edge(-1), ...edge(1).reverse()], base);
+    strip((roll) => (roll > 0 ? [1 - roll * 0.7, 1] : [-1, -1 - roll * 0.7]), belly);
+    strip((roll) => [clamp(-roll - 0.24, -0.98, 1), clamp(-roll + 0.24, -1, 0.98)], light + 'b0');
+    for (const k of joints) {
+      if (k % 2 || k < 2 || k === last) continue;
+      const roll = rollAt(k);
+      const [top, foot] = [
+        side(k, clamp(-roll, -0.55, 0.55) - 0.42 * (1 - Math.abs(roll))),
+        side(k, roll * 0.3 + 0.42 * (1 - Math.abs(roll))),
+      ];
+      const [mx, my] = side(Math.min(last, k + 1), -roll * 0.1);
+      ctx.beginPath();
+      ctx.moveTo(top[0], top[1]);
+      ctx.quadraticCurveTo(mx, my, foot[0], foot[1]);
+      ctx.lineWidth = size * 0.17;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = dark + 'b0';
+      ctx.stroke();
+    }
+    spikes(true);
+    // Two pairs of short legs, held close in flight
+    for (const share of [0.36, 0.78]) {
+      const k = Math.round(share * last);
+      if (k < from || k > to) continue;
+      const roll = rollAt(k);
+      if (Math.abs(roll) < 0.35) continue;
+      const long = size * Math.abs(roll),
+        down = Math.sign(roll);
+      const [x, y] = side(k, 0.6 * roll);
+      const turn = turnAt(k) + down * (2.1 + Math.sin(time * 1.6 + k) * 0.12);
+      const knee: Place = [x + Math.cos(turn) * long * 1.2, y + Math.sin(turn) * long * 1.2];
+      const bend = turn - down * 1.1;
+      const paw: Place = [knee[0] + Math.cos(bend) * long, knee[1] + Math.sin(bend) * long];
+      thread(r, [[x, y], knee, paw], size * 0.95, M.ink);
+      thread(r, [[x, y], knee, paw], size * 0.6, base);
+      for (const claw of [-0.7, 0, 0.7])
+        thread(
+          r,
+          [
+            paw,
+            [
+              paw[0] + Math.cos(bend + claw) * size * 0.6,
+              paw[1] + Math.sin(bend + claw) * size * 0.6,
+            ],
+          ],
+          size * 0.2,
+          M.goldLight,
+        );
+    }
+  }
+  if (shown(last)) drawDragonHead(ctx, { spine, size, time, colors, awake });
+}
+
+// On its own for a dragon who lies still and only looks around
+export function drawDragonHead(
+  ctx: Context,
+  { spine, size, time, colors, awake = true }: Omit<Dragon, 'glowing' | 'shown'>,
+) {
+  const last = spine.length - 1;
+  const [[fromX, fromY], [x, y]] = [spine[last - 1], spine[last]];
+  const turn = Math.atan2(y - fromY, x - fromX);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(turn);
+  const roll = rollOf(turn);
+  ctx.scale(size / 4.2, (size / 4.2) * (roll < 0 ? Math.min(roll, -0.7) : Math.max(roll, 0.7)));
+  drawHead(ctx, { time, awake, colors });
+  ctx.restore();
+}
+
+// The head looks along the x axis, with the neck at the origin.
+function drawHead(
+  ctx: Context,
+  { time, awake, colors }: { time: number; awake: boolean; colors: keyof typeof SCALES },
+) {
+  const r = brush(ctx);
+  const { base, light, dark, belly, mane } = SCALES[colors];
+  // Mane first, then antlers, so the face stays clear.
+  for (let k = 0; k < 8; k++) {
+    const root = -7.4 + k * 1.95;
+    const wave = Math.sin(time * 2.2 + k * 0.8) * 1.6;
+    const long = 15 + (k % 3) * 3.4 - Math.abs(k - 3.5) * 1.1;
+    ctx.beginPath();
+    ctx.moveTo(1, root - 1.9);
+    ctx.quadraticCurveTo(-long * 0.55, root - 3.6 + wave, -long, root + 1.5 - wave);
+    ctx.quadraticCurveTo(-long * 0.5, root + 1.2 + wave * 0.6, 1, root + 2);
+    ctx.closePath();
+    ctx.lineWidth = 1.1;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = M.ink;
+    ctx.stroke();
+    ctx.fillStyle = k % 2 ? mane : M.paperLight;
+    ctx.fill();
+  }
+  for (const [x, tall] of [
+    [-2.5, 10],
+    [3, 9],
   ]) {
     const horn = [
-      [hx + dx, hy - 5],
-      [hx + dx - 1.6, hy - 5 - tall * 0.5],
-      [hx + dx - 0.6, hy - 5 - tall],
+      [x, -5],
+      [x - 3, -5 - tall * 0.5],
+      [x - 4, -5 - tall],
     ] as const;
     const branch = [
-      [hx + dx - 1.4, hy - 5 - tall * 0.5],
-      [hx + dx - 4, hy - 5 - tall * 0.8],
+      [x - 3, -5 - tall * 0.5],
+      [x - 6.5, -5 - tall * 0.7],
     ] as const;
     for (const [wide, color] of [
-      [2.6, M.ink],
-      [1.2, M.paperLight],
+      [2.8, M.ink],
+      [1.4, M.paperLight],
     ] as const) {
       thread(r, horn, wide, color);
       thread(r, branch, wide, color);
@@ -151,48 +233,41 @@ export function drawDragon(
   }
   const head = (grow: number) => {
     ctx.beginPath();
-    ctx.moveTo(hx - 5 - grow, hy);
-    ctx.bezierCurveTo(hx - 6 - grow, hy - 8 - grow, hx + 5, hy - 8 - grow, hx + 8, hy - 3 - grow);
-    ctx.bezierCurveTo(hx + 11, hy - 2.4 - grow, hx + 13, hy - 4 - grow, hx + 16, hy - 3 - grow);
-    ctx.bezierCurveTo(
-      hx + 19 + grow,
-      hy - 2,
-      hx + 18 + grow,
-      hy + 4 + grow,
-      hx + 15,
-      hy + 4 + grow,
-    );
-    ctx.bezierCurveTo(hx + 10, hy + 5 + grow, hx, hy + 7 + grow, hx - 5 - grow, hy);
+    ctx.moveTo(-5 - grow, 0);
+    ctx.bezierCurveTo(-6 - grow, -8 - grow, 5, -8 - grow, 8, -3 - grow);
+    ctx.bezierCurveTo(11, -2.4 - grow, 13, -4 - grow, 16, -3 - grow);
+    ctx.bezierCurveTo(19 + grow, -2, 18 + grow, 4 + grow, 15, 4 + grow);
+    ctx.bezierCurveTo(10, 5 + grow, 0, 7 + grow, -5 - grow, 0);
     ctx.closePath();
   };
   head(1);
   ctx.fillStyle = M.ink;
   ctx.fill();
   head(0);
-  ctx.fillStyle = shade(r, [0, hy - 6, 0, hy + 5], [light, base, base, belly]);
+  ctx.fillStyle = shade(r, [0, -6, 0, 5], [light, base, base, belly]);
   ctx.fill();
   thread(
     r,
     [
-      [hx + 6, hy + 2.4],
-      [hx + 11, hy + 1.8],
-      [hx + 16, hy + 2.2],
+      [6, 2.4],
+      [11, 1.8],
+      [16, 2.2],
     ],
-    0.7,
+    0.8,
     dark,
   );
-  disc(r, hx + 15.4, hy - 1.6, 0.7, 0.45, M.ink);
+  disc(r, 15.4, -1.6, 0.7, 0.45, M.ink);
   // Asleep the eye is a line. Awake it looks at whoever knocked.
   if (awake) {
-    disc(r, hx + 3.4, hy - 2.4, 2.5, 2.3, M.paperLight);
-    disc(r, hx + 4.2, hy - 2.2, 1.1, 1.4, M.ink);
+    disc(r, 3.4, -2.4, 2.5, 2.3, M.paperLight);
+    disc(r, 4.2, -2.2, 1.1, 1.4, M.ink);
   } else
     thread(
       r,
       [
-        [hx + 1, hy - 1.6],
-        [hx + 3.2, hy - 0.8],
-        [hx + 5.4, hy - 1.6],
+        [1, -1.6],
+        [3.2, -0.8],
+        [5.4, -1.6],
       ],
       0.9,
       M.ink,
@@ -202,16 +277,10 @@ export function drawDragon(
     thread(
       r,
       along(12, (out) => [
-        hx + 15 + out * 11,
-        hy + (side < 0 ? 0 : 3) + Math.sin(out * 5 + time * 2 + side) * 2 * out + out * 3 * side,
+        15 - Math.sin(out * 2.6) * -4 - out * 16,
+        (side < 0 ? -2 : 4) + Math.sin(out * 5 + time * 2 + side) * 2.2 * out + out * 7 * side,
       ]),
-      0.7,
+      0.8,
       M.paperLight,
     );
-  if (!awake) return;
-  // It breathes a small string of lights.
-  for (let k = 0; k < 4; k++) {
-    const age = (time * 0.9 + k / 4) % 1;
-    disc(r, hx + 22 + age * 20, hy + 2 - age * 14, 1.6, 1.35, k % 2 ? M.goldLight : mane);
-  }
 }

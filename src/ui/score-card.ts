@@ -3,7 +3,8 @@ import { languagePages, site } from '../site.ts';
 import { P } from '../world/palette.ts';
 import { drawWorld } from '../world/pixel-world.ts';
 import { skyColor } from '../world/sky.ts';
-import { drawFinale, drawFirework } from '../world/world-finale.ts';
+import { drawFirework } from '../world/fireworks.ts';
+import { STILL, drawFinale } from '../world/world-finale.ts';
 import { createRailJourney } from '../world/rail-journey.ts';
 import { sceneMotion } from '../world/world-motion.ts';
 import { answerObject, doorSlots, progressUnit } from '../world/worlds.ts';
@@ -184,7 +185,7 @@ function drawVictory(ctx: CanvasRenderingContext2D, { rail, progress }: ScoreDet
     direction: 1,
     walking: false,
     reduced: false,
-    elapsed: 9.6,
+    elapsed: STILL[rail ? 'rail' : 'tone'],
     journey: null,
   });
   ctx.restore();
@@ -231,6 +232,8 @@ function drawScene(ctx: CanvasRenderingContext2D, details: ScoreDetails): Point 
     reduced: true,
     elapsed: 0,
     journey: rail ? createRailJourney(progress).tick(0, { reduced: true }) : null,
+    // The card has its own numbers, so the bridge sign and the hearts stay out of the picture.
+    top: -40,
   });
   ctx.restore();
   return { x: (actor.x - SCENE_LEFT) * SCENE_SCALE, y: (actor.y - top) * SCENE_SCALE };

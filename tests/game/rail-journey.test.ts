@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { createRailJourney, RAIL_SPAN } from '../../src/world/rail-journey.ts';
+import { createRailJourney, RAIL_CREEP, RAIL_SPAN } from '../../src/world/rail-journey.ts';
 
 test('the camera follows one route through rapid word handoffs, without rewinding', () => {
   const j = createRailJourney();
@@ -24,6 +24,24 @@ test('the camera follows one route through rapid word handoffs, without rewindin
   const second = j.tick(0.1);
   assert.ok(second.camera >= handoff.camera);
   assert.ok(second.repaired.has(0));
+});
+
+test('the tram creeps towards the gap as time runs out, and the camera waits', () => {
+  const j = createRailJourney();
+  j.update({ phase: 'answering', progress: 0, approach: 0 });
+  assert.equal(j.tick(1).creep, 0);
+  let last = 0;
+  for (const approach of [0.25, 0.5, 0.75, 1]) {
+    j.update({ phase: 'answering', progress: 0, approach });
+    const frame = j.tick(1);
+    assert.ok(frame.creep > last);
+    assert.equal(frame.camera, 0);
+    last = frame.creep;
+  }
+  assert.ok(last <= RAIL_CREEP);
+  j.update({ phase: 'correct', progress: 1 });
+  for (let k = 0; k < 120; k++) j.tick(1 / 60);
+  assert.ok(j.tick(0).creep < 1);
 });
 
 test('a missed span stays behind, and rescue continues forward with no second progress award', () => {

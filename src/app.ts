@@ -4,7 +4,7 @@ import { bindToneAudio } from './ui/guide-audio.ts';
 import { bindKeyboardViewport } from './ui/keyboard-viewport.ts';
 import { createRunRecovery } from './ui/run-recovery.ts';
 import { query, queryAll, required, escape, errorMessage } from './ui/dom.ts';
-import type { Challenge, ExerciseConfig, RunInput, Run, RunCheckpoint } from './types.ts';
+import type { Challenge, ExerciseConfig, Point, RunInput, Run, RunCheckpoint } from './types.ts';
 import { createAnalytics, gameAnalytics } from './analytics.ts';
 import { siteRoot, siteURL, localizeAssets } from './site-root.ts';
 import { languages } from './languages/profiles.ts';
@@ -118,7 +118,7 @@ function victoryMessage(run: Run): string {
   );
   const message =
     difficulty && !homeRewards(progress)[run.world][difficulty]
-      ? rewardNames[run.world][difficulty] + ' unlocked. Something new is waiting at home…'
+      ? rewardNames[run.world][difficulty] + ' unlocked. Someone new is waiting at home…'
       : '';
   rewardMessages.set(run, message);
   return message;
@@ -182,7 +182,7 @@ function home(world?: Challenge, initialPractice = false) {
   app.innerHTML = homeMarkup(profile, rewards, siteURL(pages.sounds.path).href);
   const rewardStatus = required(app, '#home-reward-status');
   rewardStatus.textContent = homecoming
-    .map((message) => message.replace(' Something new is waiting at home…', ' Welcome home.'))
+    .map((message) => message.replace(' Someone new is waiting at home…', ' Welcome home.'))
     .join(' ');
   homecoming = [];
   if (!profile.challenges.includes(mapDestination === 'rail' ? 'tide' : 'tone'))
@@ -197,16 +197,13 @@ function home(world?: Challenge, initialPractice = false) {
     rewards,
     count: 2,
     actor: mapActor,
-    onHomeFriends: (positions: Record<string, { x: number; y: number; direction?: number }>) => {
+    onHomeFriends: (positions: Record<string, Point>) => {
       queryAll(app, '[data-home-friend]').forEach((button) => {
         const key = button.dataset.homeFriend ?? '';
         const position = positions[key];
         if (!position) return;
-        const cat = key.endsWith('-normal');
-        button.style.left =
-          ((position.x + (cat ? 9 * (position.direction ?? 1) : 0)) / 480) * 100 + '%';
-        const offset = cat ? 9 : key.endsWith('-easy') ? 0 : 7;
-        button.style.top = ((position.y + 56 - offset) / 400) * 100 + '%';
+        button.style.left = (position.x / 480) * 100 + '%';
+        button.style.top = ((position.y + 56) / 400) * 100 + '%';
       });
     },
   });

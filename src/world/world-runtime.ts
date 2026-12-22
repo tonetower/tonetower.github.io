@@ -56,6 +56,13 @@ export function animateWorld(canvas: HTMLCanvasElement, initial: Partial<WorldSt
     waypoints: Point[] = [],
     journey: ReturnType<typeof createRailJourney> | null = null;
   let tower: ReturnType<typeof createTowerJourney> | null = null;
+  // Skyrail keeps the lower part of its picture when the page is short, so signs follow the crop.
+  let top = 0;
+  const crop = new ResizeObserver(() => {
+    if (!scene || !canvas.clientWidth) return;
+    top = Math.max(0, logicalHeight - (scene.clientHeight / canvas.clientWidth) * logicalWidth);
+  });
+  if (scene) crop.observe(scene);
   function update(next: Partial<WorldState>) {
     if (next.rewardInteraction !== undefined) effect = 0;
     if (next.scene === 'rail' && !journey) journey = createRailJourney(next.progress || 0);
@@ -94,6 +101,11 @@ export function animateWorld(canvas: HTMLCanvasElement, initial: Partial<WorldSt
     if (disposed) return;
     if (!canvas.isConnected) {
       dispose();
+      return;
+    }
+    // Home only drifts along, so while nobody walks every second picture is enough.
+    if (state.scene === 'hub' && !target && last && now - last < 30) {
+      id = requestAnimationFrame(frame);
       return;
     }
     const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
@@ -171,6 +183,7 @@ export function animateWorld(canvas: HTMLCanvasElement, initial: Partial<WorldSt
       elapsed: effect,
       journey: rail,
       approach: state.approach || 0,
+      top,
       climb: climb?.offset,
       cameFrom: climb?.cameFrom,
       arrival: climb && Number.isFinite(climb.arrival) ? climb.arrival : undefined,
@@ -215,6 +228,7 @@ export function animateWorld(canvas: HTMLCanvasElement, initial: Partial<WorldSt
   };
   function dispose() {
     disposed = true;
+    crop.disconnect();
     cancelAnimationFrame(id);
   }
   update(initial);

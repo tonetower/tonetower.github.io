@@ -1,6 +1,9 @@
 import type { ControllerPhase, FailureReason, WorldState } from '../types.ts';
 export const RAIL_SPAN = 180;
 const RAIL_CROSSING_SECONDS = 0.85;
+const RAIL_COAST_SECONDS = 0.55;
+// From its waiting place the tram can roll this far before the front wheel leaves the rails.
+export const RAIL_CREEP = 92;
 const crossed = (p: ControllerPhase | null) => p === 'correct' || p === 'landing';
 const settled = (p: ControllerPhase | null) => crossed(p) || p === 'review';
 const smooth = (p: number) => p * p * (3 - 2 * p);
@@ -15,14 +18,18 @@ export function createRailJourney(start = 0) {
     rescue = 0,
     elapsed = 0,
     from = camera,
+    approach = 0,
+    creep = 0,
+    creptTo = 0,
     station: number | null = null,
     region = Math.min(4, Math.floor(start / 20));
   const repaired = new Set<number>(),
     failed = new Set<number>();
   return {
-    update(next: Pick<WorldState, 'phase' | 'reason' | 'progress'>) {
+    update(next: Pick<WorldState, 'phase' | 'reason' | 'progress' | 'approach'>) {
       if (next.phase !== phase) {
         from = camera;
+        creptTo = creep;
         elapsed = 0;
         if (next.phase === 'landing') station = (segment + 1) * RAIL_SPAN + 65;
         if ((next.phase === 'correct' || next.phase === 'landing') && !crossed(phase)) {
@@ -42,6 +49,7 @@ export function createRailJourney(start = 0) {
         reason = next.reason ?? null;
       }
       progress = next.progress ?? progress;
+      approach = next.approach ?? 0;
     },
     tick(dt: number, { paused = false, reduced = false } = {}) {
       if (!paused) {
@@ -52,17 +60,22 @@ export function createRailJourney(start = 0) {
         const target =
           (segment + (crossing ? 1 : 0)) * RAIL_SPAN +
           (missed ? 132 + Math.min(4, Math.floor(progress / 20)) * 3 : 0);
-        // Hold the entire view still while the player listens and types.
-        // Countdown feedback lives on the signal; travel is reserved for outcomes.
+        // The view stands still while the player listens and types. Only the tram rolls on,
+        // so that it reaches the edge at the moment the time is up.
+        const travel = smooth(
+          Math.min(1, elapsed / (missed ? RAIL_COAST_SECONDS : RAIL_CROSSING_SECONDS)),
+        );
+        if (reduced) creep = 0;
+        else if (phase === 'answering')
+          creep = Math.max(
+            creep,
+            creep + (approach * RAIL_CREEP - creep) * (1 - Math.exp(-9 * dt)),
+          );
+        else if (crossing || missed) creep = creptTo * (1 - travel);
+        else creep *= Math.exp(-14 * dt);
         if (phase !== 'answering') {
           if (reduced) camera = Math.max(camera, target);
-          else if (crossing || missed)
-            camera = Math.max(
-              camera,
-              from +
-                (target - from) *
-                  smooth(Math.min(1, elapsed / (missed ? 0.55 : RAIL_CROSSING_SECONDS))),
-            );
+          else if (crossing || missed) camera = Math.max(camera, from + (target - from) * travel);
           else camera += Math.max(0, target - camera) * (1 - Math.exp(-14 * dt));
         }
         region = reduced
@@ -73,6 +86,7 @@ export function createRailJourney(start = 0) {
       }
       return {
         camera,
+        creep,
         segment,
         progress,
         repaired,
@@ -86,7 +100,7 @@ export function createRailJourney(start = 0) {
           phase === 'review' && reason === 'timeout'
             ? reduced
               ? 1
-              : Math.max(0, Math.min(1, (elapsed - 0.55) / 0.85))
+              : Math.max(0, Math.min(1, (elapsed - RAIL_COAST_SECONDS) / 0.85))
             : 0,
       };
     },

@@ -13,25 +13,22 @@ function finer(cells: Uint8Array, size: number) {
     x < 0 || y < 0 || x >= size || y >= size ? 0 : cells[y * size + x];
   for (let y = 0; y < size; y++)
     for (let x = 0; x < size; x++) {
-      const [a, b, c] = [at(x - 1, y - 1), at(x, y - 1), at(x + 1, y - 1)];
-      const [d, e, f] = [at(x - 1, y), at(x, y), at(x + 1, y)];
-      const [g, h, i] = [at(x - 1, y + 1), at(x, y + 1), at(x + 1, y + 1)];
-      let block = [e, e, e, e, e, e, e, e, e];
-      if (b !== h && d !== f)
-        block = [
-          d === b ? d : e,
-          (d === b && e !== c) || (b === f && e !== a) ? b : e,
-          b === f ? f : e,
-          (d === b && e !== g) || (d === h && e !== a) ? d : e,
-          e,
-          (b === f && e !== i) || (h === f && e !== c) ? f : e,
-          d === h ? d : e,
-          (d === h && e !== i) || (h === f && e !== g) ? h : e,
-          h === f ? f : e,
-        ];
-      block.forEach((color, k) => {
+      const e = at(x, y),
+        [b, d, f, h] = [at(x, y - 1), at(x - 1, y), at(x + 1, y), at(x, y + 1)];
+      const put = (k: number, color: number) => {
         next[(y * 3 + Math.floor(k / 3)) * size * 3 + x * 3 + (k % 3)] = color;
-      });
+      };
+      if (e) for (let k = 0; k < 9; k++) put(k, e);
+      if (b === h || d === f) continue;
+      const [a, c, g, i] = [at(x - 1, y - 1), at(x + 1, y - 1), at(x - 1, y + 1), at(x + 1, y + 1)];
+      if (d === b) put(0, d);
+      if ((d === b && e !== c) || (b === f && e !== a)) put(1, b);
+      if (b === f) put(2, f);
+      if ((d === b && e !== g) || (d === h && e !== a)) put(3, d);
+      if ((b === f && e !== i) || (h === f && e !== c)) put(5, f);
+      if (d === h) put(6, d);
+      if ((d === h && e !== i) || (h === f && e !== g)) put(7, h);
+      if (h === f) put(8, f);
     }
   return next;
 }
@@ -44,6 +41,11 @@ export class Figure {
   rect(x: number, y: number, w: number, h: number, color: string) {
     for (let row = 0; row < h; row++)
       for (let column = 0; column < w; column++) this.dot(x + column, y + row, color);
+  }
+  oval(cx: number, cy: number, rx: number, ry: number, color: string) {
+    for (let y = Math.floor(cy - ry); y <= cy + ry; y++)
+      for (let x = Math.floor(cx - rx); x <= cx + rx; x++)
+        if (((x - cx) / (rx + 0.3)) ** 2 + ((y - cy) / (ry + 0.3)) ** 2 <= 1) this.dot(x, y, color);
   }
   part(draw: (part: Figure) => void) {
     const part = new Figure();
@@ -66,10 +68,16 @@ export class Figure {
     canvas.width = canvas.height = fine;
     const layer = canvas.getContext('2d')!;
     const image = layer.createImageData(fine, fine);
+    // Every colour as the 32 bits of one pixel
+    const inks = palette.map((color) => {
+      const value = Number.parseInt(color.slice(1), 16);
+      return new Uint32Array(
+        Uint8Array.of(value >> 16, (value >> 8) & 255, value & 255, 255).buffer,
+      )[0];
+    });
+    const dots = new Uint32Array(image.data.buffer);
     finer(finer(squares, SIZE), SIZE * 3).forEach((color, at) => {
-      if (!color) return;
-      const value = Number.parseInt(palette[color - 1].slice(1), 16);
-      image.data.set([value >> 16, (value >> 8) & 255, value & 255, 255], at * 4);
+      if (color) dots[at] = inks[color - 1];
     });
     layer.putImageData(image, 0, 0);
     ctx.imageSmoothingQuality = 'high';

@@ -2,7 +2,12 @@ import { test, expect } from 'vitest';
 import { cantonese, mandarin } from '../../src/languages/profiles.ts';
 import { emptyProgress, loadProgress, recordRun } from '../../src/persistence/progress.ts';
 import { createRun, defaultPractice } from '../../src/game/game-core.ts';
-import { homeRewards } from '../../src/ui/home-rewards.ts';
+import {
+  friendDialogue,
+  friendGreetings,
+  homeRewards,
+  rewardNames,
+} from '../../src/ui/home-rewards.ts';
 
 test('existing saves award only completed difficulties, accumulating across Skyrail answer styles', () => {
   const saved = emptyProgress(cantonese);
@@ -44,7 +49,7 @@ test('completing a practice rehearsal never awards a home decoration', () => {
   expect(Object.values(homeRewards(progress)).flatMap(Object.values)).not.toContain(true);
 });
 
-test('roaming cats use two perches and respect reduced motion', async () => {
+test('friends who roam keep to their roofs and respect reduced motion', async () => {
   const { homeFriendPositions } = await import('../../src/world/home-rewards.ts');
   const first = homeFriendPositions({ homeTime: 0 });
   const second = homeFriendPositions({ homeTime: 15 });
@@ -54,8 +59,26 @@ test('roaming cats use two perches and respect reduced motion', async () => {
     const friends = homeFriendPositions({ homeTime });
     expect(friends['tone-normal'].x).toBeGreaterThanOrEqual(116);
     expect(friends['tone-normal'].x).toBeLessThanOrEqual(168);
-    expect(friends['tide-normal'].x).toBeGreaterThanOrEqual(302);
-    expect(friends['tide-normal'].x).toBeLessThanOrEqual(360);
+    expect(friends['tide-normal'].x).toBeGreaterThanOrEqual(306);
+    expect(friends['tide-normal'].x).toBeLessThanOrEqual(358);
     expect(homeFriendPositions({ homeTime, reduced: true })).toEqual(first);
   }
+});
+
+test('every reward is a friend with a place at home, a greeting and something to say', async () => {
+  const { homeFriendPositions } = await import('../../src/world/home-rewards.ts');
+  const friends = Object.entries(rewardNames).flatMap(([world, names]) =>
+    Object.keys(names).map((difficulty) => `${world}-${difficulty}`),
+  );
+  expect(Object.keys(homeFriendPositions()).toSorted()).toEqual(friends.toSorted());
+  expect(Object.keys(friendDialogue).toSorted()).toEqual(friends.toSorted());
+  expect(
+    new Set(Object.values(friendGreetings).flatMap((greetings) => Object.values(greetings))).size,
+  ).toBe(friends.length);
+});
+
+test('every landing of the tower leaves something new at home', async () => {
+  const { GIFTS, giftNews } = await import('../../src/world/home-gifts.ts');
+  expect(Object.values(GIFTS)).toEqual([20, 40, 60, 80]);
+  for (const floor of Object.values(GIFTS)) expect(giftNews[floor]).toMatch(/at home\.$/);
 });

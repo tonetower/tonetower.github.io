@@ -1,9 +1,9 @@
 import type { Point, WorldFrame } from '../types.ts';
 import { eave } from './architecture.ts';
 import { ACCENTS, M, P } from './palette.ts';
-import { brush, cached, disc, during, glow, stamp, type Context } from './paint.ts';
+import { brush, cached, disc, glow, snap, stamp, type Context } from './paint.ts';
 import { HEART_PREVIEW_SECONDS } from './world-motion.ts';
-// Signs that belong to the game rather than to the place: floor, lives and one shy creature.
+// Signs that belong to the game rather than to the place: floor and lives.
 const heartPickup = 1.1;
 const heartArrival = 1.45;
 
@@ -45,7 +45,18 @@ export function drawLabel(
   ctx.fillStyle = color;
   ctx.font = 'bold ' + size + 'px monospace';
   ctx.textAlign = 'center';
-  ctx.fillText(String(value), Math.round(x), Math.round(y));
+  ctx.fillText(String(value), snap(x), snap(y));
+}
+
+// Where the run stands, in the top corner of both games. The hearts follow beside it.
+export const HEARTS_BESIDE_SIGN = { floor: 101, bridge: 107 };
+export function drawStepSign(ctx: Context, text: string, top = 0) {
+  const r = brush(ctx);
+  const width = text.length * 5.45 + 4.5;
+  r(3, top + 1, width, 16, P.dark);
+  r(3, top + 1, width, 1, P.stone);
+  r(3, top + 16, width, 1, P.shade);
+  drawLabel(ctx, text, 3 + width / 2, top + 12, P.cream, 9);
 }
 
 const GAUGE = { x: 465, top: 34, storey: 38, width: 34, height: 220 };
@@ -86,17 +97,14 @@ export function drawFloorGauge(ctx: Context, s: WorldFrame) {
         }
         r(x, y, 2, 3, index < cleared ? ACCENTS[4 - tier][1] : P.shade);
       }
-  r(3, 1, 86, 16, P.dark);
-  r(3, 1, 86, 1, P.stone);
-  r(3, 16, 86, 1, P.shade);
-  drawLabel(ctx, 'FLOOR ' + String(floor).padStart(2, '0') + ' / 100', 46, 12, P.cream, 9);
+  drawStepSign(ctx, 'FLOOR ' + String(floor).padStart(2, '0') + ' / 100');
 }
 
 export function drawTowerHearts(
   ctx: Context,
   s: WorldFrame,
   {
-    x = 101,
+    x = HEARTS_BESIDE_SIGN.floor,
     y = 5,
     scale = 2,
     dropSource,
@@ -197,60 +205,4 @@ export function drawTowerHearts(
           k % 2 ? P.cream : P.red,
         );
   }
-}
-
-// A shy dust creature: soft fur, a lit face and ears that perk up as it peeks.
-export function drawDustCreature(
-  ctx: Context,
-  { x, y, time, reduced }: Point & { time: number; reduced: boolean },
-) {
-  const peek = reduced ? 1 : during(time, 0.2, 0.35);
-  const bob = reduced ? 0 : Math.sin(time * 5) * 0.8;
-  const blink = !reduced && time % 3.1 > 2.95;
-  const ground = y + (1 - peek) * 8,
-    cy = ground - 10 + bob;
-  disc(brush(ctx), x, y, 12, 1.4, 'rgba(10,17,34,.35)');
-  const pill = (
-    [px, py, w, h]: readonly [number, number, number, number],
-    round: number,
-    fill: string,
-    rim = false,
-  ) => {
-    ctx.beginPath();
-    ctx.roundRect(x + px, py, w, h, round);
-    if (rim) {
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = M.ink;
-      ctx.stroke();
-    }
-    ctx.fillStyle = fill;
-    ctx.fill();
-  };
-  for (const foot of [-6.5, 2]) pill([foot, ground - 3.4, 4.5, 3.4], 1.5, '#706186', true);
-  for (const [ear, tall] of [
-    [-7.5, 9],
-    [4, 8.2],
-  ])
-    pill([ear, cy - 6 - tall, 3.6, tall + 2], 1.7, '#b4b2dc', true);
-  pill([-9.5, cy - 9.5, 19, 17.5], 7, '#9690b9', true);
-  ctx.save();
-  ctx.clip();
-  // The lower half lies in its own shadow.
-  ctx.beginPath();
-  ctx.rect(x - 10, cy - 10, 20, 19);
-  ctx.ellipse(x, cy - 2.5, 10.5, 7.8, 0, 0, Math.PI * 2);
-  ctx.fillStyle = '#706186';
-  ctx.fill('evenodd');
-  ctx.restore();
-  pill([-9.5, cy - 9.5, 19, 9], 7, '#9690b9');
-  pill([-5, cy - 8, 7, 1.3], 0.65, '#b4b2dc');
-  for (const eye of [-6.5, 1.5]) {
-    if (blink) pill([eye + 0.6, cy - 2.4, 3.8, 1], 0.5, M.ink);
-    else {
-      pill([eye, cy - 5, 5, 5.5], 1.8, P.cream);
-      pill([eye + 1.5, cy - 3.8, 2, 3.3], 0.9, M.ink);
-    }
-  }
-  for (const cheek of [-8.3, 5]) pill([cheek, cy + 0.8, 3.3, 1.9], 0.9, P.red);
-  pill([-1.5, cy + 2.4, 3, 1.2], 0.6, M.ink);
 }

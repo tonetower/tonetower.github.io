@@ -1,4 +1,5 @@
-import type { WorldFrame } from '../types.ts';
+import type { Point, WorldFrame } from '../types.ts';
+import { drawAmbush, drawBowledOver, isBowledOver } from './ambush.ts';
 import {
   beam,
   blossom,
@@ -36,7 +37,6 @@ import {
 } from './paint.ts';
 import { drawSprout, type Mood, type SproutPose } from './sprout.ts';
 import { viewOf, type Heaven } from './sky.ts';
-import { drawDustCreature } from './tower-details.ts';
 import {
   GALLERY,
   GROUND,
@@ -96,23 +96,17 @@ export function roomSky(floor: number, count: number, time: number): Heaven {
 }
 
 type DoorState = 'closed' | 'stairs' | 'cupboard' | 'answer';
+// Shares of the height. The rows of .tone-door in the stylesheet keep to the same ones.
+const DOOR_STRIP = 0.15;
+const DOOR_KICK = 0.17;
 const DOOR_STEPS = 8;
 const DOOR_ROOM = 12;
 function paintDoorway(r: Brush, [x, y, w, h]: Slot, state: DoorState) {
   if (state === 'cupboard') {
-    // Only a broom, a shelf and somebody who did not expect visitors.
-    r(x, y, w, h, '#2a2038');
-    r(x, y, w, 3, '#1c1530');
-    r(x + 3, y + h * 0.3, w - 6, 3, '#6d4348');
-    r(x + 3, y + h * 0.3, w - 6, 1, '#96604f');
-    for (const [at, wide, tall, color] of [
-      [0.16, 7, 8, '#4c7fae'],
-      [0.36, 9, 6, '#b8663f'],
-      [0.72, 8, 9, '#8f98b4'],
-    ] as const)
-      r(x + w * at, y + h * 0.3 - tall, wide, tall, color);
-    r(x + w - 11, y + h * 0.42, 2, h * 0.44, '#96604f');
-    r(x + w - 14, y + h * 0.84, 8, h * 0.13, '#c98a62');
+    // Nothing but the dark, and whoever hides in it.
+    r.ctx.fillStyle = shade(r, [0, y, 0, y + h], ['#1a1330', '#2a2040', '#3a2a50']);
+    r.ctx.fillRect(x, y, w, h);
+    r(x, y + h - 5, w, 5, '#4a3350');
     return;
   }
   // A lit staircase leads up inside the wall.
@@ -131,31 +125,31 @@ function paintDoorway(r: Brush, [x, y, w, h]: Slot, state: DoorState) {
   }
   hangingLantern(r, x + w / 2, y + 9, 0.8);
 }
+// The middle of a leaf stays plain lacquer, because that is where the tone is written.
 function paintDoorLeaf(r: Brush, [x, y, , h]: Slot, width: number, lit: boolean) {
   if (width <= 2) return;
-  const [face, light, dark] = lit
-    ? ['#f0c27c', '#ffe9b8', '#c98a4e']
-    : ['#24505a', '#3b7a7c', '#163a49'];
-  r(x, y, width, h - 1, face);
+  const [face, light, dark, inlay] = lit
+    ? ['#ffdf9f', '#fff3cf', '#d99a58', '#c98a4e']
+    : ['#1f4853', '#3b7a7c', '#123541', M.gold];
+  const kick = Math.round(h * DOOR_KICK);
+  r.ctx.fillStyle = shade(r, [0, y, 0, y + h - 1], lit ? [light, face, face] : ['#275562', face]);
+  r.ctx.fillRect(x, y, width, h - 1);
   r(x, y, width, 1, light);
-  r(x, y, Math.min(2, width), h - 1, light);
-  r(x + width - 2, y, 2, h - 1, dark);
+  r(x, y, Math.min(1.5, width), h - 1, light);
+  r(x + width - 1.5, y, 1.5, h - 1, dark);
   if (width <= 20) return;
-  const panel = width - 10;
-  // Doors on two storeys are small, so the tone gets the whole leaf and no paper window.
-  const paper = h > 80 ? Math.round(h * 0.09) + 3 : 0;
-  if (paper) lattice(r, x + 5, y + 5, panel, paper, Math.max(4, Math.round(panel / 9)));
-  const top = paper ? y + paper + 9 : y + 4,
-    tall = y + h - 6 - top;
-  r(x + 4, top, panel + 2, tall, dark);
-  r(x + 5, top + 1, panel, tall - 2, lit ? '#ffdf9f' : '#1d4450');
-  for (const edge of [top + 1, y + h - 8]) r(x + 5, edge, panel, 1, M.goldDark);
-  for (const edge of [x + 5, x + 4 + panel]) r(edge, top + 1, 1, tall - 2, M.goldDark);
-  for (const cx of [x + 6, x + 1 + panel])
-    for (const cy of [top + 2, y + h - 12]) {
-      r(cx, cy, 3, 3, M.gold);
-      r(cx + 1, cy + 1, 1, 1, dark);
-    }
+  // Tall doors carry a strip of paper windows across the top.
+  if (h > 80) {
+    const strip = Math.round(h * DOOR_STRIP);
+    lattice(r, x + 4, y + 4, width - 8, strip - 5, Math.max(4, Math.round(width / 10)));
+    r(x + 3, y + strip + 1, width - 6, 0.7, inlay);
+  }
+  // The board at the foot holds the key.
+  const foot = y + h - 1 - kick;
+  r(x + 1.5, foot, width - 3, kick, dark);
+  r(x + 1.5, foot, width - 3, 0.7, inlay);
+  for (const side of [x + 3.5, x + width - 6.5])
+    disc(r, side + 1.5, foot + kick / 2, 1.3, 1, inlay);
 }
 function paintDoor(r: Brush, slot: Slot, state: DoorState, open: number) {
   const [x, y, w, h] = slot;
@@ -499,6 +493,8 @@ export function drawStairArrival(ctx: Context, x: number, age: number, pose: Spr
   ctx.restore();
 }
 
+// Whoever hides behind a wrong door does not wait for the sprout to arrive.
+const wrongReach = (path: readonly Point[]) => Math.min(1, 84 / pathLength(path));
 function drawRoomSprout(ctx: Context, s: WorldFrame) {
   const time = s.time;
   const start = roomStart(s.count);
@@ -513,19 +509,20 @@ function drawRoomSprout(ctx: Context, s: WorldFrame) {
   if (s.ending === 'lost' && s.elapsed > LOST_SECONDS) return;
   const path = roomPath(s.count, Math.max(0, s.selected ?? 0));
   const wrong = s.result === 'wrong';
-  // A wrong door is only peeked at, so the sprout never runs all the way there and back.
-  const reach = wrong ? Math.min(1, 96 / pathLength(path)) : 1;
+  const reach = wrong ? wrongReach(path) : 1;
   const walking = s.walk > 0.01 && s.walk < 0.985;
+  if (isBowledOver(s)) {
+    drawBowledOver(ctx, {
+      from: alongPath(path, reach),
+      to: path[0],
+      elapsed: s.elapsed,
+      pose,
+    });
+    return;
+  }
   if (s.result !== 'success') {
     const { x, y, direction } = alongPath(path, s.walk * reach);
-    const back = wrong && s.elapsed > 0.55 ? -1 : 1;
-    const shiver = s.reduced ? 0 : s.hit * Math.sin(s.elapsed * 45) * 2;
-    drawSprout(ctx, x + shiver, y, {
-      ...pose,
-      walking,
-      direction: s.walk > 0.01 ? direction * back : 1,
-      lift: s.hit * 5,
-    });
+    drawSprout(ctx, x, y, { ...pose, walking, direction: s.walk > 0.01 ? direction : 1 });
     return;
   }
   // First to the door, then up the staircase behind it until the lintel hides the sprout.
@@ -574,8 +571,17 @@ export function drawRoom(ctx: Context, s: WorldFrame) {
     const right = s.result === 'success';
     drawActiveDoor(ctx, picked, right ? 'stairs' : 'cupboard', s.open, district);
     if (right) glow(ctx, x + w / 2, y + h / 2, 84, '#ffb35c', 0.42 * s.open);
-    else if (s.open > 0.3 && !(s.ending === 'lost' && s.elapsed > COMPANY_SECONDS))
-      drawDustCreature(ctx, { x: x + w / 2, y: y + h - 4, time: s.elapsed, reduced: s.reduced });
   }
   drawRoomSprout(ctx, s);
+  if (picked && s.result === 'wrong' && !(s.ending === 'lost' && s.elapsed > COMPANY_SECONDS)) {
+    const [x, y, w, h] = picked;
+    const path = roomPath(s.count, selected);
+    drawAmbush(ctx, {
+      x: x + w / 2,
+      y: y + h + 2,
+      toward: alongPath(path, wrongReach(path)),
+      elapsed: s.elapsed,
+      reduced: s.reduced,
+    });
+  }
 }

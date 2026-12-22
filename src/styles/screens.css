@@ -138,9 +138,8 @@ p {
   box-shadow: none;
   pointer-events: auto;
 }
-.home-friend--tone-easy,
-.home-friend--tide-easy {
-  width: 14%;
+.home-friend--tide-extreme {
+  width: 16%;
 }
 button.home-friend:hover:not(:disabled),
 button.home-friend:active:not(:disabled) {

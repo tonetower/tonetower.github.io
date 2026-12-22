@@ -17,10 +17,11 @@ import {
   stamp,
   type Context,
 } from './paint.ts';
+import { drawNian } from './nian.ts';
 import { drawHeaven, paintRock, viewOf, type Heaven } from './sky.ts';
 import { drawSprout } from './sprout.ts';
 import { drawToneLantern } from './tone-light.ts';
-import { drawDustCreature, drawFloorGauge, drawTowerHearts } from './tower-details.ts';
+import { drawFloorGauge, drawTowerHearts } from './tower-details.ts';
 import { drawLanding, heartOnLantern, landingSky } from './tower-landing.ts';
 import { LANDING_START, doorSlots, roomStart, stageOf } from './tower-layout.ts';
 import { drawRest, restSky } from './tower-rest.ts';
@@ -97,7 +98,7 @@ function drawAnswer(ctx: Context, s: WorldFrame, { place }: Heaven) {
   });
 }
 
-// The lights go down, the sprout sits, and the creature from the wrong door keeps it company.
+// The lights go down, the sprout sits, and the beast is sorry. It only ever wanted some light too.
 function drawLostEnding(ctx: Context, s: WorldFrame) {
   const age = s.reduced ? 3 : s.elapsed;
   const fade = clamp((age - 0.7) * 0.35, 0, 0.55);
@@ -113,14 +114,18 @@ function drawLostEnding(ctx: Context, s: WorldFrame) {
   drawSprout(ctx, x, 230, { time: s.time, reduced: s.reduced, mood: 'sad', seated: true });
   hangingLantern(r, x + 1, 196 - rise, 1.3);
   if (age > COMPANY_SECONDS) {
-    // The creature climbs down from wherever it was hiding and comes over.
     const [left, top, width, height] = doorSlots(s.count, floor)[Math.max(0, s.selected ?? 0)];
-    const down = clamp((age - COMPANY_SECONDS) / 0.5);
-    drawDustCreature(ctx, {
-      x: between(left + width / 2, x + 28, during(age, COMPANY_SECONDS + 0.4, 1.3)),
-      y: between(Math.min(231, top + height), 231, down ** 2),
+    const landing = stageOf(floor) === 'landing';
+    const down = landing ? 1 : clamp((age - COMPANY_SECONDS) / 0.5);
+    const from = left + width / 2,
+      seat = x + (from < x ? -32 : 32);
+    const over = during(age, COMPANY_SECONDS + 0.4, 1.6);
+    drawNian(ctx, between(from, seat, over), between(Math.min(231, top + height), 231, down ** 2), {
       time: age,
       reduced: s.reduced,
+      mood: 'sad',
+      walking: over > 0 && over < 1,
+      direction: over < 1 ? Math.sign(seat - from) : Math.sign(x - seat),
     });
   }
   for (let k = 0; k < 7; k++)

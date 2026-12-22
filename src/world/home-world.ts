@@ -10,6 +10,7 @@ import {
   pine,
   planks,
 } from './architecture.ts';
+import { GIFTS, drawHomeGifts, plumTree } from './home-gifts.ts';
 import { drawHomeRewards } from './home-rewards.ts';
 import { M } from './palette.ts';
 import {
@@ -89,7 +90,10 @@ function paintIsles(ctx: Context, lit: number) {
   const lamps: Lamp[] = [{ x: 145, y: GROUND - 10, radius: 70 }];
   paintRock(r, { x: 48, y: GROUND, width: 166, depth: 62, seed: 4, district: DUSK });
   paintRock(r, { x: 268, y: GROUND, width: 212, depth: 54, seed: 9, district: DUSK });
-  pine(r, 72, GROUND + 1, 1.9, -1);
+  if (lit >= GIFTS.tree) {
+    plumTree(r, 72, GROUND + 1);
+    lamps.push({ x: 70, y: GROUND - 42, radius: 62 });
+  } else pine(r, 72, GROUND + 1, 1.9, -1);
   pine(r, 200, GROUND + 1, 1.2, 1);
   for (let tier = 0; tier < 5; tier++)
     lamps.push({
@@ -149,7 +153,7 @@ export function drawHome(ctx: Context, s: WorldFrame) {
     0,
     0,
   );
-  drawHomeRewards(ctx, s, 'gardens');
+  drawHomeGifts(ctx, lit, time);
   drawTram(ctx, {
     x: 424,
     y: GROUND - 1,
@@ -159,7 +163,7 @@ export function drawHome(ctx: Context, s: WorldFrame) {
     time,
     district: DUSK,
   });
-  drawHomeRewards(ctx, s, 'ornaments');
+  drawHomeRewards(ctx, s);
   drawSprout(ctx, s.actor.x, s.actor.y + 2, {
     time: s.time,
     reduced: s.reduced,

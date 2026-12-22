@@ -1,6 +1,7 @@
 import type { Run, LanguageProfile, ControllerPhase } from '../types.ts';
 import { toneLabel } from '../ui/tone-presentation.ts';
 import { recordingIssueUrl } from '../ui/recording-report.ts';
+import { giftNews } from '../world/home-gifts.ts';
 import { RAIL_CARS } from '../world/skyrail-tram.ts';
 import { escape } from '../ui/dom.ts';
 import { answerObject, districts, progressUnit } from '../world/worlds.ts';
@@ -57,7 +58,7 @@ export function gameFeedback(
       : run.config.practice
         ? 'Next recording'
         : isTide
-          ? 'Catch the next car'
+          ? 'Ride on'
           : 'Try the next sound';
     return /* HTML */ `${recordingReport()}<button class="primary" id="continue-game" type="button">
         ${label} <kbd>Enter</kbd> →
@@ -109,6 +110,7 @@ export function gameFeedback(
           ${run.lives === null ? 'Unlimited lives.' : run.lives + ' of ' + run.maxLives + ' lives.'}
           Next: ${escape(districts.tone[run.stage].name)} · ${answers}.
         </p>
+        ${run.config.practice ? '' : `<p>${giftNews[run.opened]}</p>`}
       </div>
       ${towerContinue('Continue when ready')}
     </section>`;

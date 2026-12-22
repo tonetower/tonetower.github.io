@@ -412,7 +412,7 @@ export interface WorldState extends Partial<Omit<GameScene, 'scene'>> {
   railProgress?: number;
   friendsPaused?: boolean;
   rewardInteraction?: string;
-  onHomeFriends?: (positions: Record<string, Point & { direction?: number }>) => void;
+  onHomeFriends?: (positions: Record<string, Point>) => void;
 }
 
 export interface WorldFrame
@@ -433,6 +433,8 @@ export interface WorldFrame
     | null
     | undefined;
   restTime?: number;
+  // The highest row of the picture that a cropped scene still shows.
+  top?: number;
   // While the camera climbs: how far it still has to go, and the storey it is leaving.
   climb?: number;
   cameFrom?: import('./world/tower-journey.ts').PreviousRoom | null;

@@ -9,7 +9,6 @@ import {
   pillar,
   pine,
 } from './architecture.ts';
-import { drawBigLantern } from './big-lantern.ts';
 import { ACCENTS, M, P } from './palette.ts';
 import {
   HEIGHT,
@@ -38,13 +37,15 @@ import {
   drawCloudSea,
   drawHeaven,
   drawIsle,
+  drawKoi,
   drawSkyLantern,
   paintRock,
   viewOf,
   type LanternPlace,
 } from './sky.ts';
+import type { Mood } from './sprout.ts';
 import { drawContour } from './tone-light.ts';
-import { drawLabel, drawTowerHearts } from './tower-details.ts';
+import { HEARTS_BESIDE_SIGN, drawLabel, drawStepSign, drawTowerHearts } from './tower-details.ts';
 // Skyrail: isles on a line, open air between them, and a tram that waits for the next bridge.
 
 const GAP = 58;
@@ -53,6 +54,7 @@ const RAIL = 204;
 const TRAM_X = 150;
 const SIGN_AT = 75;
 const CELEBRATION = 1.65;
+const RESCUE = 1.5;
 type Look = 'pine' | 'gate' | 'bamboo' | 'pavilion' | 'station';
 const LOOKS: readonly Look[] = ['pine', 'gate', 'bamboo', 'pavilion'];
 
@@ -256,9 +258,10 @@ function signSprite(district: number) {
     settleDusk(ctx, { night, amount: dusk * 0.7, lamps: [{ x: 40, y: 44, radius: 50 }] });
   });
 }
-// Posts with golden caps mark both edges of an open gap.
-function drawEdges(ctx: Context, x: number) {
+// Posts with golden caps mark both edges of an open gap. They turn red when time runs short.
+function drawEdges(ctx: Context, x: number, alarm = 0) {
   const r = brush(ctx);
+  for (const post of [x - 1, x + GAP + 2]) glow(ctx, post, RAIL - 12, 26, '#ff5a48', alarm);
   for (const post of [x - 3, x + GAP]) {
     r(post - 1, RAIL - 13, 6, 14, M.ink);
     r(post, RAIL - 12, 4, 13, M.red);
@@ -271,6 +274,7 @@ export function drawSkyrail(ctx: Context, s: WorldFrame) {
   const time = s.reduced ? 0 : s.time;
   const journey = s.journey ?? {
     camera: s.progress * RAIL_SPAN,
+    creep: 0,
     segment: s.progress,
     repaired: new Set<number>(),
     failed: new Set<number>(),
@@ -301,6 +305,7 @@ export function drawSkyrail(ctx: Context, s: WorldFrame) {
   }));
   const stationIndex = station === null ? null : Math.round((station - 65) / RAIL_SPAN) - 1;
 
+  const rescuing = journey.rescue > 0 || (s.phase === 'review' && s.reason === 'timeout');
   fade((district) => {
     const lit = clamp(s.progress - district * 20 - (celebrating && age < 1.6 ? 1 : 0), 0, 20);
     drawHeaven(ctx, {
@@ -310,7 +315,8 @@ export function drawSkyrail(ctx: Context, s: WorldFrame) {
       moon: [392 - district * 4, 98],
       lanterns: lit,
       place: lanternPlace,
-      koi: district >= 2,
+      // There is only one koi, and sometimes it is needed further down.
+      koi: district >= 2 && !rescuing,
     });
     const farthest = Math.floor((camera * 0.3) / 236) - 1;
     for (let k = farthest; k < farthest + 4; k++)
@@ -333,11 +339,17 @@ export function drawSkyrail(ctx: Context, s: WorldFrame) {
     }
   });
 
+  const late = s.timed !== false && (s.remaining ?? 0) <= 4;
+  const alarm = late && s.phase === 'answering' ? 0.55 + 0.35 * Math.sin(time * 9) : 0;
   for (const { index, x } of near) {
     const done = repaired.has(index) || (index < segment && !failed.has(index));
     if (failed.has(index) && index < segment)
-      drawPlankBridge(ctx, x, index === segment - 1 ? during(1.5 - journey.rescue, 0.1, 0.5) : 1);
-    else if (!done) drawEdges(ctx, x);
+      drawPlankBridge(
+        ctx,
+        x,
+        index === segment - 1 ? during(RESCUE - journey.rescue, 0.05, 0.35) : 1,
+      );
+    else if (!done) drawEdges(ctx, x, index === segment ? alarm : 0);
     else drawBridge(ctx, x, celebrating && index === newest ? during(age, 0.18, 0.26) : 1);
   }
   let dropSource;
@@ -349,7 +361,6 @@ export function drawSkyrail(ctx: Context, s: WorldFrame) {
     stamp(ctx, signSprite(low), post - 40, RAIL - 84, alpha);
     if (index > segment || alpha < 0.5) continue;
     const ready = s.result === 'success';
-    const late = s.timed !== false && (s.remaining ?? 0) <= 4;
     glow(ctx, post, RAIL - 40, 46, ready ? '#a4d98a' : late ? '#e0564f' : M.flame, 0.3);
     drawLabel(
       ctx,
@@ -376,7 +387,7 @@ export function drawSkyrail(ctx: Context, s: WorldFrame) {
       alpha: 1 - during(s.elapsed, 0.42, 0.3),
     });
   }
-  drawCar(ctx, s, { ...journey, district: low, time });
+  drawCar(ctx, s, { ...journey, district: low, time, late: alarm > 0 });
   if (celebrating && newest !== null && age > 0.5) {
     // What was a tone, and then a bridge, ends as a lantern in the sky.
     const home = lanternPlace(wrap(s.progress - 1, 20), time);
@@ -392,80 +403,120 @@ export function drawSkyrail(ctx: Context, s: WorldFrame) {
   fade((district) =>
     drawCloudSea(ctx, { district, time, camera: camera * 2.4, top: 230, rows: 1 }),
   );
+  const top = s.top ?? 0;
+  if (!s.practice) {
+    const bridge = Math.min(100, (s.floor ?? s.progress) + 1);
+    drawStepSign(ctx, 'BRIDGE ' + String(bridge).padStart(2, '0') + ' / 100', top);
+  }
   drawTowerHearts(
     ctx,
     s.phase === 'landing' ? { ...s, restTime: Math.max(0, s.elapsed - 0.9) } : s,
-    { x: 18, y: 72, dropSource },
+    { x: s.practice ? 12 : HEARTS_BESIDE_SIGN.bridge, y: top + 5, dropSource },
   );
 }
 
 const UPGRADE_SECONDS = 1.1;
+interface Ride {
+  camera: number;
+  creep: number;
+  rescue: number;
+  district: number;
+  time: number;
+  late: boolean;
+}
 function drawCar(
   ctx: Context,
   s: WorldFrame,
-  {
-    camera,
-    rescue,
-    district,
-    time,
-  }: { camera: number; rescue: number; district: number; time: number },
+  { camera, creep, rescue, district, time, late }: Ride,
 ) {
   const { elapsed, reduced } = s;
   const fall = s.fall || 0;
   // The new part is fitted while the tram stands in the station.
   const fitted = s.phase !== 'landing' || reduced || elapsed > UPGRADE_SECONDS;
   const level = clamp(Math.floor((s.progress - (fitted ? 0 : 1)) / 20), 0, 4);
-  const lowered = reduced ? 0 : (rescue / 1.5) ** 2 * 120;
   const moving = s.result === 'success' && !reduced ? Math.sin(clamp(elapsed / 0.9) * Math.PI) : 0;
-  const x = TRAM_X + fall * 22,
-    y = RAIL - 1 + fall * fall * 190 - lowered;
   const cheer = s.result === 'success' && !reduced && elapsed < 0.9;
+  const tram = (x: number, y: number, mood?: Mood) =>
+    drawTram(ctx, {
+      x,
+      y: y + (moving > 0.2 ? Math.sin(elapsed * 34) * 0.4 : 0),
+      level,
+      turn: (camera + creep) / 7,
+      speed: Math.max(moving, creep > 0.5 && s.phase === 'answering' ? 0.16 : 0),
+      time,
+      district,
+      passenger: mood && {
+        time,
+        reduced,
+        mood,
+        lift: cheer ? Math.abs(Math.sin((elapsed / 0.9) * Math.PI * 2)) * 4 : 0,
+      },
+    });
+  const carried = koiRide(s, rescue);
+  if (carried) {
+    // The koi stays under the tram until the wheels are back on the rails, then it dives.
+    const { ground, leave } = carried;
+    drawKoi(ctx, {
+      x: TRAM_X + 62 + leave * leave * 260,
+      y: ground + 20 + Math.sin(leave * Math.PI) * -6 + leave * leave * 130,
+      time: time * (1 + leave),
+      size: 2.35,
+      turn: leave * 0.6,
+    });
+    tram(TRAM_X, ground, s.phase === 'review' && elapsed < KOI_AT + KOI_RISE ? 'sad' : 'listen');
+    return;
+  }
+  const x = TRAM_X + creep + fall * 22,
+    y = RAIL - 1 + fall * fall * 190;
   ctx.save();
   if (fall > 0) {
     ctx.translate(x, y);
     ctx.rotate(fall * 0.65);
     ctx.translate(-x, -y);
   }
-  if (lowered > 0)
-    drawBigLantern(ctx, {
-      x: x - 47,
-      y: y - 142,
-      width: 68,
-      height: 64,
-      light: 1,
-      strings: 14,
-      district,
-      basket: false,
-    });
-  drawTram(ctx, {
-    x,
-    y: y + (moving > 0.2 ? Math.sin(elapsed * 34) * 0.4 : 0),
-    level,
-    turn: camera / 7,
-    speed: moving,
-    time,
-    district,
-    passenger:
-      fall >= 1
-        ? undefined
-        : {
-            time,
-            reduced,
-            mood: s.result === 'success' ? 'happy' : s.result === 'wrong' ? 'sad' : 'listen',
-            lift: cheer ? Math.abs(Math.sin((elapsed / 0.9) * Math.PI * 2)) * 4 : 0,
-          },
-  });
+  if (late && !reduced) drawSparks(ctx, x, time);
+  tram(x, y, s.result === 'success' ? 'happy' : s.result === 'wrong' || late ? 'sad' : 'listen');
   ctx.restore();
   if (s.phase === 'landing' && s.progress > 0 && !reduced) drawUpgrade(ctx, x, y, elapsed);
-  if (s.phase === 'review' && s.reason === 'timeout' && elapsed > 1.2) {
-    // Nobody is lost in the clouds: a lantern brings the sprout back up.
-    const rise = reduced ? 1 : during(elapsed, 1.2, 1.2);
-    drawBigLantern(
-      ctx,
-      { x: 166, y: between(230, 74, rise), width: 68, height: 66, light: 1, strings: 28, district },
-      { time, reduced, mood: 'sad' },
+}
+
+// Nobody is lost in the clouds: the big koi brings the tram back up and sets it on the rails.
+const KOI_AT = 1.35;
+const KOI_RISE = 1.3;
+const HOVER = 32;
+function koiRide({ phase, reason, elapsed, reduced, time }: WorldFrame, rescue: number) {
+  const high = RAIL - 1 - HOVER;
+  if (phase === 'review') {
+    if (reason !== 'timeout' || (elapsed < KOI_AT && !reduced)) return null;
+    if (reduced) return { ground: high, leave: 0 };
+    const rise = 1 - (1 - clamp((elapsed - KOI_AT) / KOI_RISE)) ** 3;
+    return { ground: between(RAIL + 130, high + Math.sin(time * 1.6) * 2.5, rise), leave: 0 };
+  }
+  if (rescue <= 0 || reduced) return null;
+  const age = RESCUE - rescue;
+  return {
+    ground: between(high, RAIL - 1, during(age, 0, 0.45)),
+    leave: clamp((age - 0.4) / (RESCUE - 0.4)),
+  };
+}
+
+// The brakes do what they can.
+function drawSparks(ctx: Context, x: number, time: number) {
+  const r = brush(ctx);
+  for (let k = 0; k < 8; k++) {
+    const age = wrap(time * 2.2 + scatter(k), 1);
+    const wheel = x + (k % 2 ? 26 : -26);
+    ctx.globalAlpha = 1 - age;
+    disc(
+      r,
+      wheel - 4 - age * (10 + scatter(k + 3) * 12),
+      RAIL - 2 - Math.sin(age * 2.4) * (4 + scatter(k + 9) * 6),
+      1.1 - age * 0.6,
+      0.9 - age * 0.5,
+      k % 3 ? '#ffb35c' : M.goldLight,
     );
   }
+  ctx.globalAlpha = 1;
 }
 function drawUpgrade(ctx: Context, x: number, y: number, elapsed: number) {
   const age = elapsed - UPGRADE_SECONDS + 0.25;

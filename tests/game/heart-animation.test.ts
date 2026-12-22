@@ -86,7 +86,7 @@ test('Skyrail’s heart follows the repaired span’s signal and fills the meter
     }),
   );
   assert.equal(pixel(346, 118), heartColor);
-  const empty = pixel(49, 76);
+  const empty = pixel(138, 10);
   journey.update({ phase: 'correct', progress: 1 });
   const render = (elapsed: number, dt: number, reduced = false) => {
     const frame = journey.tick(dt, { reduced });
@@ -95,17 +95,17 @@ test('Skyrail’s heart follows the repaired span’s signal and fills the meter
   };
   const before = render(0, 0);
   assert.equal(pixel(before, 118), heartColor);
-  assert.equal(pixel(49, 76), empty);
+  assert.equal(pixel(138, 10), empty);
   const near = render(0.35, 0.35);
   assert.equal(pixel(near, 118), heartColor);
   const atSignal = render(0.9, 0.55);
   assert.notEqual(near, atSignal);
   assert.equal(pixel(atSignal, 118), heartColor);
-  assert.equal(pixel(49, 76), empty);
+  assert.equal(pixel(138, 10), empty);
   render(1.45, 0.55);
   assert.notEqual(pixel(atSignal, 118), heartColor);
-  assert.notEqual(pixel(49, 76), empty);
+  assert.notEqual(pixel(138, 10), empty);
   render(0, 0, true);
   assert.equal(pixel(atSignal, 118), heartColor);
-  assert.equal(pixel(49, 76), heartColor);
+  assert.equal(pixel(138, 10), heartColor);
 });
