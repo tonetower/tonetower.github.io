@@ -208,19 +208,11 @@ test('Tower intro, crossing, mistake review and failed-run practice', async ({ p
   await expect(preview.getByRole('img')).toHaveAccessibleName(
     /Tone Tower Cantonese.*4 misses.*1 floor climbed.*Missed \S+( [a-z]+\d)+ · Picked tone \d instead of tone \d$/,
   );
-  await preview.getByRole('button', { name: 'Share image' }).click();
+  await preview.getByRole('button', { name: 'Share', exact: true }).click();
   await expect(page).toHaveTitle(
     'tone-tower-cantonese-tower.png 960x960 I climbed 1 floor on Normal in Tone Tower (Cantonese). Can you beat me? https://tonetower.github.io/cantonese/',
   );
-  await expect(preview.getByRole('status')).toContainText('Download the PNG');
-  await page.evaluate(() => {
-    navigator.clipboard.writeText = async (text) => {
-      document.title = text;
-    };
-  });
-  await preview.getByRole('button', { name: 'Copy message' }).click();
-  await expect(preview.getByRole('status')).toContainText('Message copied');
-  await expect(page).toHaveTitle(/^I climbed 1 floor .* Can you beat me\? https:/);
+  await expect(preview.getByRole('status')).toContainText('Save it to share it yourself');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Practice this tone combination' }).click();
   await expect(page.getByRole('heading', { name: 'Practice tones' })).toBeVisible();
@@ -377,9 +369,36 @@ test('missed-sound practice retains multi-syllable recordings from the tower', a
   await page.getByRole('button', { name: 'Share score' }).click();
   const card = page.getByRole('dialog').getByRole('img');
   await expect(card).toHaveAccessibleName(/Cantonese.*Tone practice.*of 4 correct/);
-  const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Download PNG' }).click();
-  expect((await download).suggestedFilename()).toBe('tone-tower-cantonese-practice.png');
+  // Without a system share menu, the apps open directly and the picture is copied or saved.
+  await page.evaluate(() => {
+    navigator.clipboard.write = async ([item]) => {
+      document.title = `copied ${item.types[0]}`;
+    };
+    window.open = (address) => {
+      document.body.dataset.opened = String(address);
+      return null;
+    };
+  });
+  const opened = async () =>
+    new URL(required(await page.locator('body').getAttribute('data-opened')));
+  const sharing = page.getByRole('dialog');
+  await expect(sharing.getByRole('button', { name: 'Share', exact: true })).toBeHidden();
+  await sharing.getByRole('button', { name: 'WhatsApp' }).click();
+  await expect(sharing.getByRole('status')).toContainText('Picture copied. Paste it to add it.');
+  await expect(page).toHaveTitle('copied image/png');
+  expect((await opened()).host).toBe('wa.me');
+  expect((await opened()).searchParams.get('text')).toMatch(
+    /^I got \d of 4 right .* Can you beat me\? https:\/\/tonetower\.github\.io\/cantonese\/$/,
+  );
+  await sharing.getByRole('button', { name: 'Reddit' }).click();
+  await expect(sharing.getByRole('link', { name: 'Open Reddit' })).toBeVisible();
+  const post = (await opened()).searchParams;
+  expect(post.get('title')).toMatch(/Can you beat me\?$/);
+  expect(post.get('url')).toBe('https://tonetower.github.io/cantonese/');
+  const saved = page.waitForEvent('download');
+  await sharing.getByRole('button', { name: 'Save image' }).click();
+  expect((await saved).suggestedFilename()).toBe('tone-tower-cantonese-practice.png');
+  await expectNoOverflow(page);
   await page.keyboard.press('Escape');
   await expect(page.locator('#share-score')).toBeFocused();
   await expect(page.getByText('One to listen to again')).toHaveCount(0);
