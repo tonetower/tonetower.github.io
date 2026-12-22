@@ -1,5 +1,5 @@
 import type { WorldFrame } from '../types.ts';
-import { hangingLantern, pagoda, pine, planks } from './architecture.ts';
+import { hangingLantern, litDoor, pagoda, pine, planks } from './architecture.ts';
 import { M } from './palette.ts';
 import {
   HEIGHT,
@@ -13,13 +13,11 @@ import {
   during,
   ease,
   glow,
-  mix,
-  scatter,
   settleDusk,
   stamp,
   type Context,
 } from './paint.ts';
-import { drawHeaven, viewOf, type Heaven } from './sky.ts';
+import { drawHeaven, paintRock, viewOf, type Heaven } from './sky.ts';
 import { drawSprout } from './sprout.ts';
 import { drawToneLantern } from './tone-light.ts';
 import { drawDustCreature, drawFloorGauge, drawTowerHearts } from './tower-details.ts';
@@ -126,7 +124,7 @@ function drawLostEnding(ctx: Context, s: WorldFrame) {
     });
   }
   for (let k = 0; k < 7; k++)
-    r(x + Math.sin(age + k) * 20, 222 - ((age * 9 + k * 12) % 65), 2, 2, M.goldLight);
+    disc(r, x + Math.sin(age + k) * 20, 222 - ((age * 9 + k * 12) % 65), 0.9, 0.7, M.goldLight);
 }
 
 // The way in: steps, two wooden leaves and the light behind them.
@@ -146,13 +144,7 @@ export function drawTowerEntry(ctx: Context, s: WorldFrame) {
   ctx.translate(0, HEIGHT - height);
   const yard = cached(['entry', s.progress].join(), WIDTH, height, (layer) => {
     const r = brush(layer);
-    for (let x = 60; x < 420; x++) {
-      const out = (x - 240) / 180;
-      const deep = Math.sqrt(1 - out * out) * 34 * (0.7 + scatter(x >> 2) * 0.4);
-      r(x, 262, 1, deep, x % 7 < 3 ? '#4b4f78' : '#5b608a');
-      r(x, 259 - Math.sqrt(1 - out * out) * 3, 1, 7, '#4f8a72');
-      r(x, 259 - Math.sqrt(1 - out * out) * 3, 1, 1, '#8fc08a');
-    }
+    paintRock(r, { x: 66, y: 257, width: 348, depth: 30, seed: 5, district: 0 });
     pagoda(r, { x: 240, ground: 258, width: 168, height: 330, lit: s.progress, door: false });
     pine(r, 112, 258, 1.7, 1);
     pine(r, 370, 258, 1.4, -1);
@@ -162,12 +154,7 @@ export function drawTowerEntry(ctx: Context, s: WorldFrame) {
     ])
       planks(r, from, 260, to - from);
     // The doorway, wide enough for the whole tower to breathe through
-    r(204, 178, 72, 82, M.ink);
-    r(205, 179, 70, 81, M.gold);
-    r(207, 181, 66, 79, M.redDark);
-    r(210, 184, 60, 76, '#d98a48');
-    r(216, 190, 48, 70, M.paper);
-    r(222, 196, 36, 64, M.paperLight);
+    litDoor(r, 210, 184, 60, 76);
     for (let step = 0; step < 4; step++) {
       r(194 - step * 7, 258 + step * 5, 92 + step * 14, 6, M.ink);
       r(195 - step * 7, 259 + step * 5, 90 + step * 14, 4, M.stone);
@@ -212,8 +199,16 @@ export function drawTowerEntry(ctx: Context, s: WorldFrame) {
     });
     ctx.restore();
   }
-  disc(r, 240, 170, 9, 6, M.ink);
-  disc(r, 240, 170, 8, 5, mix(M.red, M.ink, 0.1));
-  r(236, 169, 8, 1, M.goldLight);
+  // The board over the door carries two golden leaves.
+  r(225, 160, 30, 15, M.ink);
+  r(226, 161, 28, 13, M.gold);
+  r(228, 163, 24, 9, M.redDark);
+  for (const side of [-1, 1]) {
+    ctx.fillStyle = M.goldLight;
+    ctx.beginPath();
+    ctx.ellipse(240 + side * 3.2, 166.4, 3.4, 1.7, side * -0.45, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  r(239.6, 167, 0.8, 4, M.goldLight);
   ctx.restore();
 }

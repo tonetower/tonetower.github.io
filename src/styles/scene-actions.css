@@ -114,9 +114,6 @@
   max-height: none;
   aspect-ratio: 2/1;
 }
-#app[data-world='tide'] .world-canvas {
-  image-rendering: auto;
-}
 #app[data-world='tide'] .scene-frame {
   max-height: 290px;
   overflow: hidden;

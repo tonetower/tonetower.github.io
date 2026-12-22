@@ -124,7 +124,6 @@
   width: 10px;
   height: 11px;
   flex: none;
-  shape-rendering: crispEdges;
   overflow: visible;
 }
 .difficulty-hearts path {

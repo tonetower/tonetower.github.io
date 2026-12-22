@@ -1,5 +1,18 @@
 import { ACCENTS, M } from './palette.ts';
-import { brush, cached, clamp, disc, glow, mix, stamp, type Brush, type Context } from './paint.ts';
+import {
+  along,
+  brush,
+  cached,
+  clamp,
+  disc,
+  glow,
+  mix,
+  shade,
+  stamp,
+  thread,
+  type Brush,
+  type Context,
+} from './paint.ts';
 import { drawSprout, type SproutPose } from './sprout.ts';
 // A sky lantern large enough to carry the sprout. It is an answer, a lift and a rescue.
 
@@ -23,26 +36,43 @@ function paintBigLantern(
   const r = brush(ctx);
   const [base, bright] = ACCENTS[district];
   const cx = x + width / 2;
-  glow(ctx, cx, y + height * 0.55, width * 0.95, '#ff9c4a', 0.62 * light, 'source-over');
-  for (let row = 0; row < height; row++) {
-    const down = row / height;
-    const half = Math.round(
-      (width / 2) *
-        (down < 0.2
-          ? 0.8 + 0.2 * Math.sin((down / 0.2) * (Math.PI / 2))
-          : 1 - ((down - 0.2) / 0.8) ** 1.7 * 0.24),
-    );
-    const warm = clamp(0.25 + down * 0.85) * light;
-    const paper = mix(mix('#7d4a4c', '#e58b4c', light), '#ffc46c', warm);
-    const shine = mix(paper, '#fff1c8', 0.35 * light + 0.08);
-    const shade = mix(paper, '#7a3a3c', 0.42);
-    r(cx - half - 1, y + row, half * 2 + 2, 1, M.ink);
-    r(cx - half, y + row, half * 2, 1, paper);
-    r(cx - half, y + row, half * 0.16, 1, shade);
-    r(cx + half * 0.8, y + row, half * 0.2, 1, shade);
-    r(cx - half * 0.5, y + row, half, 1, shine);
-    for (const rib of [-0.5, 0.5]) r(cx + half * rib, y + row, 1, 1, mix(shade, paper, 0.35));
-  }
+  glow(ctx, cx, y + height * 0.55, width * 1.05, '#ff9c4a', 0.62 * light, 'source-over');
+  const half = (down: number) =>
+    (width / 2) *
+    (down < 0.2
+      ? 0.8 + 0.2 * Math.sin((down / 0.2) * (Math.PI / 2))
+      : 1 - ((down - 0.2) / 0.8) ** 1.7 * 0.24);
+  const side = (share: number, grow = 0) =>
+    along(24, (down) => [cx + half(down) * share + grow, y + down * height] as const);
+  const body = (grow: number) => {
+    ctx.beginPath();
+    for (const [px, py] of [...side(-1, -grow), ...side(1, grow).reverse()]) ctx.lineTo(px, py);
+    ctx.closePath();
+  };
+  body(1);
+  ctx.fillStyle = M.ink;
+  ctx.fill();
+  body(0);
+  ctx.fillStyle = shade(
+    r,
+    [0, y, 0, y + height],
+    [0.25, 0.7, 1].map((warm) => mix(mix('#7d4a4c', '#e58b4c', light), '#ffc46c', warm * light)),
+  );
+  ctx.fill();
+  // The flame shows most in the middle of the paper, and the sides turn away from it.
+  const shadow = '#7a3a3c';
+  ctx.fillStyle = shade(
+    r,
+    [x, 0, x + width, 0],
+    [shadow + '8c', shadow + '30', shadow + '00', shadow + '00', shadow + '30', shadow + '8c'],
+  );
+  ctx.fill();
+  ctx.save();
+  ctx.clip();
+  glow(ctx, cx, y + height * 0.66, width * 0.62, '#fff1c8', 0.16 + 0.44 * light, 'source-over');
+  ctx.restore();
+  for (const share of [-0.82, -0.44, 0.44, 0.82])
+    thread(r, side(share), 0.7, shadow + (Math.abs(share) > 0.5 ? '70' : '50'));
   const top = width * 0.4,
     collar = width * 0.38,
     foot = y + height;
@@ -51,12 +81,19 @@ function paintBigLantern(
   r(cx - collar - 1, foot - 1, collar * 2 + 2, 6, M.ink);
   r(cx - collar, foot, collar * 2, 4, base);
   r(cx - collar, foot, collar * 2, 1, bright);
-  for (let at = -collar + 4; at < collar - 2; at += 8) r(cx + at, foot + 2, 3, 1, M.goldLight);
+  for (let at = -collar + 3; at < collar - 4; at += 8) r(cx + at, foot + 2, 4, 1, M.goldLight);
   if (light > 0.4) disc(r, cx, foot + 6, 2 + light * 2, 2 + light * 2, '#fff6d8');
   const drop = STRINGS + strings;
-  for (const side of [-1, 1])
-    for (let k = 0; k < drop; k++)
-      r(cx + side * (collar - 2 - (k * (collar - 14)) / drop), foot + 5 + k, 1, 1, M.ink);
+  for (const rope of [-1, 1])
+    thread(
+      r,
+      [
+        [cx + rope * (collar - 2), foot + 5],
+        [cx + rope * 13, foot + 5 + drop],
+      ],
+      0.9,
+      M.ink,
+    );
 }
 function paintBasket(r: Brush, cx: number, y: number) {
   r(cx - 15, y, 30, 11, M.ink);
@@ -88,5 +125,5 @@ export function drawBigLantern(ctx: Context, lantern: BigLantern, passenger?: Sp
   const floor = basketTop({ ...lantern, strings });
   stamp(ctx, sprite, lantern.x - LANTERN_ROOM, lantern.y - LANTERN_ROOM);
   if (passenger) drawSprout(ctx, cx, floor + 8, { ...passenger, seated: true });
-  if (lantern.basket !== false) paintBasket(brush(ctx), Math.round(cx), Math.round(floor));
+  if (lantern.basket !== false) paintBasket(brush(ctx), cx, floor);
 }

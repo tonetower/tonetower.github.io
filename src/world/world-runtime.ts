@@ -9,7 +9,7 @@ import {
   TOWER_FLOOR_HEIGHT,
 } from './tower-journey.ts';
 import { HEART_PREVIEW_SECONDS, REST_AFTER_SECONDS, sceneMotion } from './world-motion.ts';
-import { ease } from './paint.ts';
+import { FINE, ease } from './paint.ts';
 import { drawWorld, destinations } from './pixel-world.ts';
 // Preserve scene dimensions when a run restarts on the same mounted canvas.
 const canvasSizes = new WeakMap<HTMLCanvasElement, { width: number; height: number }>();
@@ -32,9 +32,9 @@ export function animateWorld(canvas: HTMLCanvasElement, initial: Partial<WorldSt
     height: canvas.height,
   };
   canvasSizes.set(canvas, { width: logicalWidth, height: logicalHeight });
-  canvas.width = logicalWidth * 2;
-  canvas.height = logicalHeight * 2;
-  ctx.setTransform(2, 0, 0, 2, 0, 0);
+  canvas.width = logicalWidth * FINE;
+  canvas.height = logicalHeight * FINE;
+  ctx.setTransform(FINE, 0, 0, FINE, 0, 0);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let state: WorldState = {
       scene: 'hub',

@@ -14,7 +14,7 @@ const heartPreview = (count: number) =>
   Array.from(
     { length: count },
     () =>
-      '<svg viewBox="0 0 20 22" aria-hidden="true"><path d="M1 5L5 1h4l1 3 1-3h4l4 4v7L10 21 1 12Z"/></svg>',
+      '<svg viewBox="0 0 20 22" aria-hidden="true"><path d="M10 20C4 15.5 1 12 1 7.6 1 4 3.3 2 5.8 2 7.7 2 9.2 3 10 4.7 10.8 3 12.3 2 14.2 2 16.7 2 19 4 19 7.6 19 12 16 15.5 10 20Z"/></svg>',
   ).join('') +
   '</span>';
 

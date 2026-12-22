@@ -1,9 +1,12 @@
-import type { WorldFrame } from '../types.ts';
+import type { Point, WorldFrame } from '../types.ts';
 import { drawDragon } from './dragon.ts';
-import { P } from './palette.ts';
-import { brush, type Context } from './paint.ts';
+import { blossom } from './architecture.ts';
+import { CENTER, FEET, INK, drawFigure } from './figure.ts';
+import { M, P } from './palette.ts';
+import { along, brush, disc, shade, thread, type Context } from './paint.ts';
 import { drawCloud } from './sky.ts';
-// Coordinates share the canvas pixel grid; hit targets use these same positions.
+import { drawHeart } from './tower-details.ts';
+// Coordinates are units of the shared stage; hit targets use these same positions.
 export function homeFriendPositions(s: Partial<WorldFrame> = {}) {
   const time = s.reduced ? 0 : s.homeTime || 0;
   function patrol(left: number, right: number, y: number, offset = 0) {
@@ -43,13 +46,20 @@ export function drawHomeRewards(ctx: Context, s: WorldFrame, layer: 'gardens' | 
       r(x - 2, y + 5, 29, 2, P.brick);
     }
     for (let i = 0; i < 5; i++) {
-      const xx = x + i * 6,
+      const xx = x + i * 6 + 0.5,
         yy = y - (i % 2) * 3;
-      r(xx, yy - 5, 1, 7, P.grass);
-      r(xx - 2, yy - 1, 2, 2, P.leaf);
-      r(xx - 2, yy - 7, 5, 3, i % 2 ? P.red : P.glass);
-      r(xx - 1, yy - 8, 3, 5, i % 2 ? P.red : P.glass);
-      r(xx, yy - 6, 1, 1, P.gold);
+      const petal = i % 2 ? P.red : P.glass;
+      thread(
+        r,
+        [
+          [xx, yy - 5],
+          [xx, yy + 2],
+        ],
+        0.8,
+        P.grass,
+      );
+      disc(r, xx - 1.2, yy - 0.5, 1.4, 0.6, P.leaf);
+      blossom(r, xx, yy - 5.5, 1.5, petal, P.gold);
     }
   }
   function butterflies(key: 'tone-easy' | 'tide-easy') {
@@ -59,51 +69,81 @@ export function drawHomeRewards(ctx: Context, s: WorldFrame, layer: 'gardens' | 
       const phase = time * 0.8 + k * 2.1;
       const xx = x + Math.sin(phase) * 24;
       const yy = y + Math.cos(phase * 1.3) * 9;
-      const wing = s.reduced ? 3 : 1 + Math.round((Math.sin(time * 9 + k) + 1) * 2);
-      r(xx - wing, yy - 2, wing, 5, k % 2 ? P.red : P.teal);
-      r(xx + 1, yy - 2, wing, 5, k % 2 ? P.gold : P.glass);
-      r(xx, yy - 1, 1, 4, P.deep);
+      const open = s.reduced ? 0.8 : 0.25 + Math.abs(Math.sin(time * 6 + k)) * 0.75;
+      for (const side of [-1, 1]) {
+        const wing = side < 0 ? (k % 2 ? P.red : P.teal) : k % 2 ? P.gold : P.glass;
+        for (const [down, long, tilt] of [
+          [-0.9, 2.7, -0.55],
+          [1.3, 1.9, 0.6],
+        ]) {
+          ctx.fillStyle = wing;
+          ctx.beginPath();
+          ctx.ellipse(
+            xx + side * long * 0.75 * open,
+            yy + down,
+            long * open,
+            1.5,
+            tilt * side,
+            0,
+            Math.PI * 2,
+          );
+          ctx.fill();
+        }
+      }
+      disc(r, xx, yy - 0.3, 0.5, 1.8, P.deep);
       if (flutter) {
-        const rise = s.reduced ? 0 : Math.floor((s.elapsed || 0) * 5);
-        r(xx + 3, yy - 6 - rise, 2, 2, P.gold);
+        const rise = s.reduced ? 0 : (s.elapsed || 0) * 5;
+        disc(r, xx + 3, yy - 6 - rise, 0.9, 0.7, P.gold);
       }
     }
   }
   function cat(key: 'tone-normal' | 'tide-normal', sleepy = false) {
     const awake = reacting(key),
       stretch = awake && !s.reduced;
-    const pose = friends[key];
-    ctx.save();
-    ctx.translate(Math.round(pose.x), Math.round(pose.y));
-    ctx.scale(pose.direction, 1);
-    const x = 0,
-      y = pose.walking && !s.reduced ? Math.floor(time * 7) % 2 : 0;
-    const fur = sleepy ? P.brick : P.cream;
-    r(x - 3, y + 1, 26, 3, P.deep);
-    r(x, y - 8, stretch ? 22 : 16, 10, fur);
-    r(x + 2, y - 6, 3, 8, P.gold);
-    r(x + 10, y - 4, 3, 6, P.gold);
-    r(x - 4, y - 16, 12, 11, fur);
-    r(x - 4, y - 20, 3, 7, fur);
-    r(x + 5, y - 20, 3, 7, fur);
-    r(x - 3, y - 18, 1, 3, P.red);
-    r(x + 6, y - 18, 1, 3, P.red);
-    r(x - 2, y - 12, 2, sleepy && !awake ? 1 : 2, P.deep);
-    r(x + 4, y - 12, 2, sleepy && !awake ? 1 : 2, P.deep);
-    r(x + 1, y - 9, 2, 1, P.red);
-    r(x + 15, y - 5, 9, 3, fur);
-    r(x + 21, y - 12, 3, 9, fur);
-    if (stretch) {
-      r(x + 19, y - 1, 3, 5, fur);
-      r(x - 4, y, 6, 3, fur);
-    }
-    if (awake) {
-      r(x + 10, y - 27, 3, 3, P.red);
-      r(x + 14, y - 27, 3, 3, P.red);
-      r(x + 11, y - 24, 5, 2, P.red);
-      r(x + 12, y - 22, 3, 2, P.red);
-    }
-    ctx.restore();
+    const { x, y, direction, walking } = friends[key];
+    const step = walking && !s.reduced ? Math.floor(time * 7) % 2 : 0;
+    const swish = s.reduced ? 0 : Math.round(Math.sin(time * 1.7 + (sleepy ? 2 : 0)));
+    const [fur, light, stripe] = sleepy
+      ? [P.brick, '#dba583', P.wood]
+      : [P.cream, '#fff3d6', P.gold];
+    disc(r, x, y + 4, 13, 1.3, 'rgba(10,17,34,.35)');
+    const cat = ['cat', sleepy, awake, stretch, step, swish].join();
+    // Drawn looking to the left, so it is mirrored on its way to the right.
+    drawFigure(ctx, { key: cat, x, y: y + 4, mirrored: direction > 0 }, (figure) => {
+      const left = CENTER - 10,
+        ground = FEET - 4;
+      figure.part((part) => {
+        part.rect(left + 14, ground - 5, 8, 3, fur);
+        part.rect(left + 20 + swish, ground - 13, 3, 9, fur);
+        part.rect(left + 20 + swish, ground - 13, 3, 2, stripe);
+      });
+      figure.part((part) => {
+        part.rect(left, ground - 8, stretch ? 21 : 16, 10, fur);
+        part.rect(left, ground - 8, stretch ? 21 : 16, 2, light);
+        for (const at of [7, 10, 13]) part.rect(left + at, ground - 8, 1, 4, stripe);
+        for (const [at, raised] of [
+          [1, step],
+          [5, 1 - step],
+          [11, step],
+          [stretch ? 18 : 14, 1 - step],
+        ])
+          part.rect(left + at, ground + 1, 2, 3 - (walking ? raised : 0), fur);
+      });
+      figure.part((part) => {
+        for (const at of [-4, 5]) {
+          part.rect(left + at, ground - 19, 3, 5, fur);
+          part.rect(left + at + 1, ground - 17, 1, 3, P.red);
+        }
+        part.rect(left - 4, ground - 16, 12, 10, fur);
+        part.rect(left - 3, ground - 16, 8, 2, light);
+        for (const at of [1, 3]) part.rect(left + at, ground - 16, 1, 2, stripe);
+      });
+      const shut = sleepy && !awake;
+      for (const eye of [-2, 4])
+        figure.rect(left + eye, ground - (shut ? 11 : 12), shut ? 2 : 1, shut ? 1 : 3, INK);
+      figure.rect(left + 1, ground - 9, 2, 1, P.red);
+    });
+    if (awake) drawHeart(ctx, { x: x - 5, y: y - 30, size: 2, color: P.red });
   }
   if (layer === 'gardens') {
     if (rewards.tone.easy) {
@@ -119,46 +159,97 @@ export function drawHomeRewards(ctx: Context, s: WorldFrame, layer: 'gardens' | 
     return;
   }
   if (rewards.tone.hard) {
+    // A silk pennant with a lotus knot
+    const swing = (down: number) => Math.sin(time * 1.3 + down * 2) * down * 1.6;
     r(192, 67, 2, 62, P.gold);
-    r(194, 70, 19, 36, P.red);
-    r(197, 73, 13, 26, P.wood);
-    for (let row = 0; row < 7; row++) {
-      const inset = Math.abs(3 - row);
-      r(198 + inset, 78 + row * 2, 11 - inset * 2, 2, P.gold);
-    }
-    r(202, 82, 3, 6, P.red);
-    r(194, 106, 7, 5, P.red);
-    r(206, 106, 7, 5, P.red);
+    disc(r, 193, 66, 2, 2, M.goldLight);
+    r(192, 69, 23, 1.6, P.gold);
+    const side = (across: number) =>
+      along(10, (down) => [across + swing(down), 71 + down * 35] as const);
+    ctx.beginPath();
+    for (const [px, py] of side(195)) ctx.lineTo(px, py);
+    for (const [px, py] of [
+      [195, 111],
+      [200, 106],
+      [204, 111],
+      [208, 106],
+      [213, 111],
+    ])
+      ctx.lineTo(px + swing(1.1), py);
+    for (const [px, py] of side(213).reverse()) ctx.lineTo(px, py);
+    ctx.closePath();
+    ctx.fillStyle = shade(r, [195, 0, 213, 0], [M.redLight, M.red, M.red, M.redDark]);
+    ctx.fill();
+    for (const across of [196.5, 211.5]) thread(r, side(across), 0.7, M.goldLight);
+    const middle = 204 + swing(0.4);
+    blossom(r, middle, 85.5, 2.8, M.goldLight, M.red);
   }
   if (rewards.tide.hard) {
     const { x, y } = friends['tide-hard'];
-    const spread = reacting('tide-hard') ? 13 : 5 + Math.round(Math.sin(time * 1.4) * 2);
+    const spread = reacting('tide-hard') ? 13 : 5 + Math.sin(time * 1.4) * 2;
     drawCloud(ctx, {
       x: x - 22,
-      y: y + 25 + Math.round(Math.sin(time * 0.6)),
+      y: y + 25 + Math.sin(time * 0.6),
       width: 48,
       seed: 4,
       district: 0,
     });
-    // A moon heron: long legs, a luminous crescent crest and a slow feather fan.
-    r(x - 1, y + 6, 2, 17, P.gold);
-    r(x + 6, y + 6, 2, 17, P.gold);
-    r(x - 4, y + 22, 7, 2, P.gold);
-    r(x + 5, y + 22, 7, 2, P.gold);
-    r(x - 9, y - 3, 23, 14, P.glass);
-    r(x - 8 - spread, y, spread + 12, 4, P.teal);
-    r(x - 6 - spread, y + 4, spread + 9, 3, P.water);
-    r(x + 6, y - 19, 5, 23, P.cream);
-    r(x + 4, y - 22, 13, 8, P.glass);
-    r(x + 13, y - 19, 2, 2, P.dark);
-    r(x + 17, y - 18, 12, 2, P.gold);
-    r(x + 3, y - 28, 3, 10, P.gold);
-    r(x + 6, y - 30, 7, 3, P.gold);
-    r(x + 10, y - 29, 4, 2, P.cream);
-    for (let k = 0; k < 3; k++) {
-      const yy = y - 9 - ((time * 7 + k * 11) % 30);
-      r(x - 13 + k * 8, yy, 2, 2, P.gold);
+    // A moon heron: long legs, a crescent crest and a slow fan of feathers.
+    const oval = (
+      at: Point,
+      [long, high]: readonly [number, number],
+      turn: number,
+      ink: string,
+    ) => {
+      ctx.fillStyle = ink;
+      ctx.beginPath();
+      ctx.ellipse(at.x, at.y, long, high, turn, 0, Math.PI * 2);
+      ctx.fill();
+    };
+    for (const leg of [-1, 5]) {
+      const line = [
+        [x + leg, y + 8],
+        [x + leg + 1.4, y + 15],
+        [x + leg, y + 23],
+        [x + leg + 4, y + 23],
+      ] as const;
+      thread(r, line, 1.1, P.gold);
     }
+    for (let k = 0; k < 5; k++) {
+      const long = 9 + spread * (1 - k * 0.12);
+      const turn = -0.42 + k * 0.17;
+      const at = { x: x - 4 - Math.cos(turn) * long * 0.7, y: y + 2 - Math.sin(turn) * long * 0.7 };
+      oval(at, [long, 2], turn, [P.water, P.teal, P.glass, P.teal, P.water][k]);
+    }
+    oval({ x: x + 2, y: y + 3 }, [11, 6.6], -0.22, P.glass);
+    oval({ x: x + 1, y: y + 1 }, [8, 3.6], -0.22, '#e9f7e6');
+    const neck = along(
+      12,
+      (up) => [x + 9 + Math.sin(up * Math.PI * 1.5) * 3.4, y - 1 - up * 17] as const,
+    );
+    thread(r, neck, 4, P.cream);
+    oval({ x: x + 8, y: y - 19 }, [4.6, 3.6], 0.1, P.glass);
+    thread(
+      r,
+      [
+        [x + 11, y - 19],
+        [x + 23, y - 17],
+      ],
+      1.5,
+      P.gold,
+    );
+    disc(r, x + 9.5, y - 20.4, 0.8, 0.6, P.dark);
+    ctx.strokeStyle = M.goldLight;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(x + 9, y - 27, 5, 2.1, 4.6);
+    ctx.stroke();
+    for (let k = 0; k < 3; k++) {
+      const rise = (time * 7 + k * 11) % 30;
+      ctx.globalAlpha = 1 - rise / 30;
+      disc(r, x - 13 + k * 8, y - 9 - rise, 0.9, 0.7, M.goldLight);
+    }
+    ctx.globalAlpha = 1;
   }
   if (rewards.tone.normal) cat('tone-normal');
   if (rewards.tide.normal) cat('tide-normal', true);

@@ -1,12 +1,38 @@
 import type { Point, WorldFrame } from '../types.ts';
 import { eave } from './architecture.ts';
 import { ACCENTS, M, P } from './palette.ts';
-import { brush, cached, disc, glow, stamp, type Context } from './paint.ts';
+import { brush, cached, disc, during, glow, stamp, type Context } from './paint.ts';
 import { HEART_PREVIEW_SECONDS } from './world-motion.ts';
 // Signs that belong to the game rather than to the place: floor, lives and one shy creature.
-const heart = ['11011', '11111', '01110', '00100'];
 const heartPickup = 1.1;
 const heartArrival = 1.45;
+
+// A heart in a box five units wide and four high, times its size.
+function heartShape(ctx: Context, x: number, y: number, size: number, grow = 0) {
+  const [cx, w, h] = [x + size * 2.5, size * 2.5 + grow, size * 4 + grow * 2];
+  const top = y - grow;
+  ctx.beginPath();
+  ctx.moveTo(cx, top + h * 0.24);
+  ctx.bezierCurveTo(cx - w * 0.34, top - h * 0.12, cx - w, top - h * 0.02, cx - w, top + h * 0.34);
+  ctx.bezierCurveTo(cx - w, top + h * 0.64, cx - w * 0.4, top + h * 0.8, cx, top + h);
+  ctx.bezierCurveTo(cx + w * 0.4, top + h * 0.8, cx + w, top + h * 0.64, cx + w, top + h * 0.34);
+  ctx.bezierCurveTo(cx + w, top - h * 0.02, cx + w * 0.34, top - h * 0.12, cx, top + h * 0.24);
+  ctx.closePath();
+}
+
+export function drawHeart(
+  ctx: Context,
+  { x, y, size, color, empty = false }: Point & { size: number; color: string; empty?: boolean },
+) {
+  heartShape(ctx, x, y, size, 0.9);
+  ctx.fillStyle = empty ? P.stone : '#ffd3c6';
+  ctx.fill();
+  heartShape(ctx, x, y, size);
+  ctx.fillStyle = empty ? P.dark : color;
+  ctx.fill();
+  if (!empty)
+    disc(brush(ctx), x + size * 1.2, y + size * 0.95 - 0.5, size * 0.55, size * 0.3, '#fff3ea');
+}
 
 export function drawLabel(
   ctx: Context,
@@ -103,23 +129,8 @@ export function drawTowerHearts(
       : s.phase === 'landing'
         ? previous
         : s.lives;
-  const drawHeart = (hx: number, hy: number, color: string, empty = false, size = scale) => {
-    const shape = (dx: number, dy: number, ink: string) => {
-      for (let yy = 0; yy < 4; yy++)
-        for (let xx = 0; xx < 5; xx++)
-          if (heart[yy][xx] === '1') r(hx + xx * size + dx, hy + yy * size + dy, size, size, ink);
-    };
-    const outline = empty ? P.stone : '#ffbeb0';
-    for (const [dx, dy] of [
-      [-1, 0],
-      [1, 0],
-      [0, -1],
-      [0, 1],
-    ])
-      shape(dx, dy, outline);
-    shape(0, 0, empty ? P.dark : color);
-    if (!empty) r(hx + 1, hy + 1, Math.max(1, size - 1), 1, P.cream);
-  };
+  const life = (hx: number, hy: number, color: string, empty = false, size = scale) =>
+    drawHeart(ctx, { x: hx, y: hy, size, color, empty });
   for (let i = 0; i < max; i++) {
     const hx = x + i * (scale * 5 + 3),
       fresh = i >= previous && i < s.lives && recovered > 0;
@@ -129,21 +140,16 @@ export function drawTowerHearts(
       !fresh || s.reduced || (drop ? elapsed >= heartArrival || !dropSource : age > 0.5);
     const filled = i < visible && arrived;
     const pulse = !s.reduced && (drop ? elapsed < heartArrival + 0.15 : age < 0.8);
-    drawHeart(hx, y, fresh && pulse ? P.cream : P.red, !filled);
+    life(hx, y, fresh && pulse ? P.cream : P.red, !filled);
     if (!drop && fresh && !s.reduced && age >= 0 && age < 0.8) {
       const p = Math.min(1, age / 0.5),
         ease = 1 - (1 - p) * (1 - p);
-      drawHeart(hx + (1 - ease) * 34, y + (1 - ease) * 38 - Math.sin(p * Math.PI) * 12, P.cream);
+      life(hx + (1 - ease) * 34, y + (1 - ease) * 38 - Math.sin(p * Math.PI) * 12, P.cream);
       for (let k = 0; k < 6; k++) {
         const a = (k * Math.PI) / 3;
         const distance = Math.max(0, age - 0.25) * 24;
-        r(
-          hx + 6 + Math.cos(a) * distance,
-          y + 5 + Math.sin(a) * distance,
-          2,
-          2,
-          k % 2 ? P.gold : P.teal,
-        );
+        const [px, py] = [hx + 6 + Math.cos(a) * distance, y + 5 + Math.sin(a) * distance];
+        disc(r, px, py, 1.1, 0.9, k % 2 ? P.gold : P.teal);
       }
     }
   }
@@ -160,9 +166,9 @@ export function drawTowerHearts(
     const cx = dropSource.x + (targetX - dropSource.x) * progress;
     const cy =
       dropSource.y + (y + scale * 2 - dropSource.y) * progress - 18 * Math.sin(Math.PI * progress);
-    const size = Math.round(4 + (scale - 4) * progress);
+    const size = 4 + (scale - 4) * progress;
     glow(ctx, cx, cy, 24, M.flame, 0.6);
-    drawHeart(cx - (size * 5) / 2, cy - size * 2, P.red, false, size);
+    life(cx - (size * 5) / 2, cy - size * 2, P.red, false, size);
   }
   if (drop && (s.reduced || !dropSource || elapsed >= heartPickup)) {
     const badge = x + width + 18;
@@ -179,48 +185,72 @@ export function drawTowerHearts(
     const p = Math.min(1, elapsed / 1.4),
       hx = x + s.lives * (scale * 5 + 3),
       hy = y - p * 15;
-    if (p < 0.55) drawHeart(hx, hy, P.red);
+    if (p < 0.55) life(hx, hy, P.red);
     else
       for (let k = 0; k < 4; k++)
-        r(
+        disc(
+          r,
           hx + 6 + (k % 2 ? 1 : -1) * (p - 0.5) * 22,
           hy + 4 + (k < 2 ? -1 : 1) * (p - 0.5) * 15,
-          3,
-          3,
+          1.6,
+          1.3,
           k % 2 ? P.cream : P.red,
         );
   }
 }
 
-// A shy dust creature: stepped fur, a lit face and ears that perk up as it peeks.
+// A shy dust creature: soft fur, a lit face and ears that perk up as it peeks.
 export function drawDustCreature(
   ctx: Context,
   { x, y, time, reduced }: Point & { time: number; reduced: boolean },
 ) {
-  const r = brush(ctx),
-    peek = reduced ? 1 : Math.min(1, Math.max(0, (time - 0.2) / 0.35));
-  const cy = y - 9 + (1 - peek) * 8,
-    bob = reduced ? 0 : Math.round(Math.sin(time * 5));
-  r(x - 11, cy + 8, 23, 2, M.ink);
-  r(x - 10, cy - 8 + bob, 21, 13, M.ink);
-  r(x - 7, cy - 13 + bob, 15, 21, M.ink);
-  r(x - 9, cy - 7 + bob, 19, 11, '#706186');
-  r(x - 6, cy - 12 + bob, 13, 18, '#9690b9');
-  for (const [ear, top, tall] of [
-    [-8, -17, 8],
-    [5, -16, 8],
-  ]) {
-    r(x + ear, cy + top + bob, 4, tall, M.ink);
-    r(x + ear + 1, cy + top + 1 + bob, 2, tall - 1, '#b4b2dc');
+  const peek = reduced ? 1 : during(time, 0.2, 0.35);
+  const bob = reduced ? 0 : Math.sin(time * 5) * 0.8;
+  const blink = !reduced && time % 3.1 > 2.95;
+  const ground = y + (1 - peek) * 8,
+    cy = ground - 10 + bob;
+  disc(brush(ctx), x, y, 12, 1.4, 'rgba(10,17,34,.35)');
+  const pill = (
+    [px, py, w, h]: readonly [number, number, number, number],
+    round: number,
+    fill: string,
+    rim = false,
+  ) => {
+    ctx.beginPath();
+    ctx.roundRect(x + px, py, w, h, round);
+    if (rim) {
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = M.ink;
+      ctx.stroke();
+    }
+    ctx.fillStyle = fill;
+    ctx.fill();
+  };
+  for (const foot of [-6.5, 2]) pill([foot, ground - 3.4, 4.5, 3.4], 1.5, '#706186', true);
+  for (const [ear, tall] of [
+    [-7.5, 9],
+    [4, 8.2],
+  ])
+    pill([ear, cy - 6 - tall, 3.6, tall + 2], 1.7, '#b4b2dc', true);
+  pill([-9.5, cy - 9.5, 19, 17.5], 7, '#9690b9', true);
+  ctx.save();
+  ctx.clip();
+  // The lower half lies in its own shadow.
+  ctx.beginPath();
+  ctx.rect(x - 10, cy - 10, 20, 19);
+  ctx.ellipse(x, cy - 2.5, 10.5, 7.8, 0, 0, Math.PI * 2);
+  ctx.fillStyle = '#706186';
+  ctx.fill('evenodd');
+  ctx.restore();
+  pill([-9.5, cy - 9.5, 19, 9], 7, '#9690b9');
+  pill([-5, cy - 8, 7, 1.3], 0.65, '#b4b2dc');
+  for (const eye of [-6.5, 1.5]) {
+    if (blink) pill([eye + 0.6, cy - 2.4, 3.8, 1], 0.5, M.ink);
+    else {
+      pill([eye, cy - 5, 5, 5.5], 1.8, P.cream);
+      pill([eye + 1.5, cy - 3.8, 2, 3.3], 0.9, M.ink);
+    }
   }
-  r(x - 5, cy - 11 + bob, 8, 2, '#b4b2dc');
-  r(x - 6, cy - 7 + bob, 5, 5, P.cream);
-  r(x + 3, cy - 7 + bob, 4, 5, P.cream);
-  r(x - 4, cy - 5 + bob, 2, 3, M.ink);
-  r(x + 3, cy - 5 + bob, 2, 3, M.ink);
-  r(x - 8, cy - 1 + bob, 3, 2, P.red);
-  r(x + 6, cy - 1 + bob, 3, 2, P.red);
-  r(x - 1, cy + 1 + bob, 3, 2, M.ink);
-  r(x - 7, cy + 6, 4, 3, '#706186');
-  r(x + 4, cy + 6, 4, 3, '#706186');
+  for (const cheek of [-8.3, 5]) pill([cheek, cy + 0.8, 3.3, 1.9], 0.9, P.red);
+  pill([-1.5, cy + 2.4, 3, 1.2], 0.6, M.ink);
 }

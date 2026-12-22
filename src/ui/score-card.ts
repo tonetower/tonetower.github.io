@@ -3,7 +3,7 @@ import { languagePages, site } from '../site.ts';
 import { P } from '../world/palette.ts';
 import { drawWorld } from '../world/pixel-world.ts';
 import { skyColor } from '../world/sky.ts';
-import { drawFinale } from '../world/world-finale.ts';
+import { drawFinale, drawFirework } from '../world/world-finale.ts';
 import { createRailJourney } from '../world/rail-journey.ts';
 import { sceneMotion } from '../world/world-motion.ts';
 import { answerObject, doorSlots, progressUnit } from '../world/worlds.ts';
@@ -13,7 +13,7 @@ const SIZE = 480;
 const IMAGE_TYPE = 'image/png';
 const PANEL_TOP = 318;
 const CHALLENGE = 'Can you beat me?';
-// The pixel scene is enlarged, with its left and top edges cropped to frame the player.
+// The scene is enlarged, with its left and top edges cropped to frame the player.
 const SCENE_SCALE = 1.5;
 const SCENE_LEFT = 60;
 // A lost tower run shows the whole room at its original size, below the title.
@@ -168,33 +168,6 @@ function drawRoom(ctx: CanvasRenderingContext2D, room: Room, progress: number) {
   ctx.restore();
 }
 
-function drawFirework(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  radius: number,
-  color: string,
-  tip: string,
-) {
-  const rays = radius > 30 ? 16 : 12;
-  for (let ray = 0; ray < rays; ray++) {
-    const angle = (ray * Math.PI * 2) / rays;
-    const reach = ray % 2 ? radius * 0.72 : radius;
-    for (let step = 6; step <= reach; step += 5) {
-      const last = step + 5 > reach;
-      const size = last ? 3 : 2;
-      ctx.fillStyle = last ? tip : color;
-      // Sparks sag a little as they travel.
-      ctx.fillRect(
-        Math.round(x + Math.cos(angle) * step - size / 2),
-        Math.round(y + Math.sin(angle) * step + (step * step) / 400 - size / 2),
-        size,
-        size,
-      );
-    }
-  }
-}
-
 // The game's own victory scene, with its sky continued behind the title.
 function drawVictory(ctx: CanvasRenderingContext2D, { rail, progress }: ScoreDetails) {
   ctx.save();
@@ -216,20 +189,24 @@ function drawVictory(ctx: CanvasRenderingContext2D, { rail, progress }: ScoreDet
   });
   ctx.restore();
   // The title's sky sinks into the moonlight below it without an edge.
-  ctx.fillStyle = skyColor(4, 0);
-  ctx.fillRect(0, 0, SIZE, ROOM_TOP);
-  for (let y = 0; y < SEAM; y += 2) {
-    ctx.globalAlpha = (1 - y / SEAM) ** 2;
-    ctx.fillRect(0, ROOM_TOP + y, SIZE, 2);
-  }
-  ctx.globalAlpha = 1;
+  const sky = ctx.createLinearGradient(0, ROOM_TOP, 0, ROOM_TOP + SEAM);
+  for (const [at, strength] of [
+    [0, 'ff'],
+    [0.5, '50'],
+    [1, '00'],
+  ] as const)
+    sky.addColorStop(at, skyColor(4, 0) + strength);
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, SIZE, ROOM_TOP + SEAM);
   for (let i = 0; i < 24; i++) {
     ctx.fillStyle = i % 3 ? P.mist : P.cream;
-    ctx.fillRect((i * 97 + 31) % SIZE, (i * 29 + 5) % ROOM_TOP, 1, 1);
+    ctx.beginPath();
+    ctx.arc((i * 97 + 31) % SIZE, (i * 29 + 5) % ROOM_TOP, i % 3 ? 0.6 : 0.8, 0, Math.PI * 2);
+    ctx.fill();
   }
-  drawFirework(ctx, 388, 62, 46, P.gold, P.cream);
-  drawFirework(ctx, 304, 34, 20, P.red, P.gold);
-  drawFirework(ctx, 444, 142, 22, P.teal, P.cream);
+  drawFirework(ctx, { x: 388, y: 62, reach: 46, colors: [P.gold, P.red], age: 0.8 });
+  drawFirework(ctx, { x: 304, y: 34, reach: 20, colors: [P.red, P.gold], age: 0.8 });
+  drawFirework(ctx, { x: 444, y: 142, reach: 22, colors: [P.teal, P.cream], age: 0.8 });
 }
 
 function drawScene(ctx: CanvasRenderingContext2D, details: ScoreDetails): Point {
@@ -317,19 +294,18 @@ function drawMissedWord(ctx: CanvasRenderingContext2D, { missed }: ScoreDetails,
   const height = lines.reduce((sum, line) => sum + line.gap, 0) + 18;
   const left = Math.max(18, Math.round(explorer.x - width / 2));
   const top = explorer.y - height - 16;
-  const box = (x: number, y: number, w: number, h: number, color: string) => {
-    ctx.fillStyle = color;
-    ctx.fillRect(Math.round(x), Math.round(y), w, h);
-  };
-  box(left, top + 3, width, height - 6, P.night);
-  box(left + 3, top, width - 6, height, P.night);
-  box(left + 3, top + 3, width - 6, height - 6, P.cream);
-  // A stepped tail keeps the bubble on the game's pixel grid.
-  for (let step = 0; step < 4; step++) {
-    box(explorer.x - 12 + step * 3, top + height - 3 + step * 3, 24 - step * 6, 3, P.night);
-    if (step < 3)
-      box(explorer.x - 9 + step * 3, top + height - 3 + step * 3, 18 - step * 6, 3, P.cream);
-  }
+  // One line around the bubble and its tail, which points at the traveller
+  ctx.beginPath();
+  ctx.roundRect(left + 1.5, top + 1.5, width - 3, height - 3, 6);
+  ctx.moveTo(explorer.x - 9, top + height - 2);
+  ctx.lineTo(explorer.x, top + height + 9);
+  ctx.lineTo(explorer.x + 9, top + height - 2);
+  ctx.lineWidth = 3;
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = P.night;
+  ctx.stroke();
+  ctx.fillStyle = P.cream;
+  ctx.fill();
   ctx.textAlign = 'center';
   let y = top + 4;
   for (const line of lines) {

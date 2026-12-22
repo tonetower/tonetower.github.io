@@ -1,13 +1,18 @@
-import { eave, hangingLantern, pine } from './architecture.ts';
+import { blossom, eave, hangingLantern, pine, warmLight } from './architecture.ts';
 import { M } from './palette.ts';
 import {
+  along,
   brush,
   cached,
   disc,
   glow,
   grain,
   scatter,
+  shade,
+  slab,
+  snap,
   stamp,
+  thread,
   wrap,
   type Brush,
   type Context,
@@ -27,14 +32,14 @@ function wheel(r: Brush, x: number, y: number, turn: number, gold: boolean) {
   disc(r, x, y, 6, 6, gold ? M.gold : '#6d7f8b');
   disc(r, x, y, 4, 4, gold ? M.redDark : '#3d4a63');
   for (const spoke of [0, Math.PI / 2])
-    for (let at = -3; at <= 3; at++)
-      r(
-        x + Math.cos(turn + spoke) * at - 0.5,
-        y + Math.sin(turn + spoke) * at - 0.5,
-        1,
-        1,
-        gold ? M.goldLight : '#a9b6c4',
-      );
+    thread(
+      r,
+      [-3, 3].map(
+        (at) => [x + Math.cos(turn + spoke) * at, y + 0.5 + Math.sin(turn + spoke) * at] as const,
+      ),
+      1,
+      gold ? M.goldLight : '#a9b6c4',
+    );
   r(x - 1, y - 1, 2, 2, M.goldLight);
 }
 
@@ -44,14 +49,28 @@ function paintRoof(r: Brush, left: number, y: number, level: number) {
     eave(r, left + CABIN / 2, y - 45, CABIN + 26, 13, { bells: true });
     return;
   }
-  for (let at = -5; at <= CABIN + 4; at++) {
-    const out = Math.abs((at - CABIN / 2) / (CABIN / 2 + 5));
-    const rise = 3 + 6 * Math.sqrt(Math.max(0, 1 - out ** 4));
-    r(left + at, y - 46 - rise, 1, rise + 1, M.ink);
-    r(left + at, y - 45 - rise, 1, rise - 2, at % 5 ? '#a5604f' : '#8c4a44');
-    r(left + at, y - 45 - rise, 1, 1, '#d98d6c');
-    r(left + at, y - 48, 1, 2, level >= 1 ? M.goldLight : '#ffe3ac');
-  }
+  const [from, to] = [left - 5, left + CABIN + 5];
+  const crown = (at: number) => {
+    const out = Math.abs((at - left - CABIN / 2) / (CABIN / 2 + 5));
+    return y - 48 - 6 * Math.sqrt(Math.max(0, 1 - out ** 4));
+  };
+  slab(
+    r,
+    from - 0.8,
+    to + 0.8,
+    (at) => crown(at) - 1,
+    () => y - 45,
+    M.ink,
+  );
+  slab(
+    r,
+    from,
+    to,
+    crown,
+    () => y - 47,
+    shade(r, [0, y - 54, 0, y - 47], ['#d98d6c', '#a5604f', '#8c4a44']),
+  );
+  r(from, y - 48, to - from, 2, level >= 1 ? M.goldLight : '#ffe3ac');
 }
 function paintCabin(r: Brush, left: number, y: number, level: number) {
   r(left - 4, y - 12, BODY + 8, 4, M.ink);
@@ -67,17 +86,14 @@ function paintCabin(r: Brush, left: number, y: number, level: number) {
     const x = left + 5 + k * 18;
     if (level >= 4) {
       disc(r, x + 7, y - 34, 8, 8, M.gold);
-      disc(r, x + 7, y - 34, 6.4, 6.4, '#f2b566');
-      disc(r, x + 7, y - 35, 6, 5, '#ffd58a');
-      disc(r, x + 6, y - 37, 4, 2, M.paperLight);
+      disc(r, x + 7, y - 34, 6.4, 6.4, warmLight(r, x + 7, y - 36, 12));
       r(x + 6, y - 40, 1, 13, '#8c574e');
       r(x + 1, y - 34, 13, 1, '#8c574e');
       continue;
     }
     r(x - 1, y - 42, 16, 17, level >= 1 ? M.goldDark : M.ink);
-    r(x, y - 41, 14, 15, '#f2b566');
-    r(x, y - 41, 14, 9, '#ffd58a');
-    r(x, y - 41, 14, 3, M.paperLight);
+    r.ctx.fillStyle = warmLight(r, x + 7, y - 36, 17);
+    r.ctx.fillRect(x, y - 41, 14, 15);
     r(x + 6, y - 41, 1, 15, '#8c574e');
   }
   paintRoof(r, left, y, level);
@@ -118,16 +134,20 @@ function paintGarden(r: Brush, x: number, y: number) {
   r(x, y - 14, 45, 1, M.goldLight);
   r(x, y - 8, 45, 1, M.goldDark);
   for (let k = 0; k < 4; k++) r(x + 4 + k * 11, y - 12, 6, 2, M.gold);
-  for (let at = 0; at < 43; at++) {
-    const rise = 3 + Math.sin((at / 43) * Math.PI) * 5 + grain(at * 0.4, 3) * 2;
-    r(x + 1 + at, y - 14 - rise, 1, rise, M.pine);
-    r(x + 1 + at, y - 14 - rise, 1, 1, '#a9d08c');
-  }
+  const hill = (at: number) => {
+    const share = (at - x - 1) / 43;
+    return y - 16.5 - Math.sin(share * Math.PI) * 5 - grain(share * 14, 3) * 1.6;
+  };
+  slab(r, x + 1, x + 44, hill, () => y - 14, M.pine);
+  thread(
+    r,
+    along(20, (share) => [x + 1.5 + share * 42, hill(x + 1.5 + share * 42) + 0.4]),
+    1,
+    '#a9d08c',
+  );
   pine(r, x + 24, y - 20, 0.95, -1);
-  for (const at of [6, 12, 35, 40]) {
-    r(x + at, y - 23 + (at % 3), 3, 2, '#ffd9cf');
-    r(x + at + 1, y - 22 + (at % 3), 1, 1, M.goldLight);
-  }
+  for (const at of [7, 13, 34, 40])
+    blossom(r, x + at, hill(x + at) - 0.6, 1.3, at % 2 ? '#ffd9cf' : '#ffab9c', M.goldLight);
 }
 
 interface Tram {
@@ -144,8 +164,8 @@ interface Tram {
 export function drawTram(ctx: Context, tram: Tram) {
   const { x, y, level, turn, speed, time, district, passenger } = tram;
   const r = brush(ctx);
-  const left = Math.round(x) - BODY / 2,
-    ground = Math.round(y);
+  const left = snap(x) - BODY / 2,
+    ground = snap(y);
   if (level >= 4) drawStarTrail(ctx, left - 58, ground - 26, time, speed);
   const layer = (part: 'cabin' | 'front' | 'garden') =>
     stamp(
@@ -180,13 +200,20 @@ function drawPennant(r: Brush, x: number, y: number, time: number, speed: number
   r(x - 1, y - 11, 3, 13, M.ink);
   r(x, y - 11, 1, 13, M.gold);
   r(x - 1, y - 13, 3, 3, M.goldLight);
-  for (let at = 0; at < 20; at++) {
-    const wave = Math.sin(time * (2.4 + speed * 7) + at * 0.45) * (at / 20) * 2;
-    const hang = at * at * 0.02 * (1 - speed);
-    const tall = 7 - at * 0.28;
-    r(x - 2 - at, y - 10 + wave + hang, 1, tall, at % 6 > 3 ? M.redDark : M.red);
-    r(x - 2 - at, y - 10 + wave + hang, 1, 1, M.redLight);
-  }
+  const flow = (at: number) =>
+    y -
+    10 +
+    Math.sin(time * (2.4 + speed * 7) + at * 0.45) * (at / 20) * 2 +
+    at * at * 0.02 * (1 - speed);
+  const upper = (px: number) => flow(x - 1 - px);
+  slab(
+    r,
+    x - 21,
+    x - 1,
+    upper,
+    (px) => upper(px) + 7 - (x - 1 - px) * 0.28,
+    shade(r, [x - 21, 0, x - 1, 0], [M.redDark, M.red, M.red, M.redLight]),
+  );
 }
 
 // From the fourth car on it glides: clouds gather under the wheels and stream out behind.
@@ -217,11 +244,10 @@ function drawStarTrail(ctx: Context, x: number, y: number, time: number, speed: 
     const px = x - age * (50 + speed * 70),
       py = y + (scatter(k + 7) - 0.5) * 30 + Math.sin(time + k) * 2;
     ctx.globalAlpha = 1 - age;
-    r(px, py, 2, 2, k % 3 ? M.goldLight : '#ffc4a8');
-    if (k % 4 === 0) {
-      r(px - 1, py, 4, 1, M.goldLight);
-      r(px, py - 1, 1, 4, M.goldLight);
-    }
+    disc(r, px, py, 0.9, 0.65, k % 3 ? M.goldLight : '#ffc4a8');
+    if (k % 4) continue;
+    r(px - 2, py + 1 / 3, 4, 1 / 3, M.goldLight);
+    r(px - 1 / 6, py - 1.5, 1 / 3, 4, M.goldLight);
   }
   ctx.globalAlpha = 1;
 }

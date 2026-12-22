@@ -4,6 +4,7 @@ import { ACCENTS, M } from './palette.ts';
 import {
   HEIGHT,
   WIDTH,
+  along,
   between,
   brush,
   cached,
@@ -13,7 +14,9 @@ import {
   glow,
   mix,
   settleDusk,
+  shade,
   stamp,
+  thread,
   wrap,
   type Brush,
   type Context,
@@ -43,14 +46,20 @@ export function restSky(floor: number, time: number): Heaven {
 // A long silk banner in the colours of the district.
 function banner(r: Brush, x: number, y: number, height: number, [base, light]: readonly string[]) {
   r(x - 2, y - 3, 20, 2, M.gold);
-  for (let row = 0; row < height; row++) {
-    const wave = Math.sin(row * 0.09 + x) * 2;
-    r(x + wave - 1, y + row, 16, 1, M.ink);
-    r(x + wave, y + row, 14, 1, row % 22 < 9 ? mix(base, light, 0.35) : base);
-    r(x + wave + 1, y + row, 1, 1, M.goldLight);
-    r(x + wave + 12, y + row, 1, 1, M.goldLight);
-  }
-  for (const at of [14, 40]) if (at < height - 8) disc(r, x + 7, y + at, 4, 4, M.paperLight);
+  const { ctx } = r;
+  const wave = (down: number) => x + Math.sin(down * 0.09 + x) * 2;
+  const edge = (across: number) =>
+    along(16, (share) => [wave(share * height) + across, y + share * height] as const);
+  ctx.beginPath();
+  for (const [px, py] of [...edge(0), ...edge(14).reverse()]) ctx.lineTo(px, py);
+  ctx.closePath();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = M.ink;
+  ctx.stroke();
+  ctx.fillStyle = shade(r, [x - 2, 0, x + 16, 0], [mix(base, light, 0.35), base, base]);
+  ctx.fill();
+  for (const across of [1.5, 12.5]) thread(r, edge(across), 0.6, M.goldLight);
+  for (const at of [14, 40]) if (at < height - 8) disc(r, wave(at) + 7, y + at, 4, 4, M.paperLight);
   for (const at of [1, 6, 11]) r(x + at, y + height, 2, 5, M.red);
 }
 
@@ -67,7 +76,16 @@ function teaTable(r: Brush, x: number, y: number) {
   disc(r, x - 2, y - 22, 7, 5, '#4c7fae');
   disc(r, x - 4, y - 24, 3, 2, '#94c3dd');
   r(x - 4, y - 29, 4, 3, M.gold);
-  r(x + 5, y - 25, 6, 2, '#4c7fae');
+  thread(
+    r,
+    [
+      [x + 4, y - 21],
+      [x + 7, y - 22],
+      [x + 9.5, y - 26],
+    ],
+    1.8,
+    '#4c7fae',
+  );
   for (const bowl of [-20, 15]) {
     r(x + bowl - 1, y - 21, 9, 5, M.ink);
     r(x + bowl, y - 20, 7, 3, '#e9eef4');
@@ -104,15 +122,13 @@ function paintTerrace(ctx: Context, district: number) {
   // A string of lanterns runs out over the edge
   r(28, 118, 4, 104, M.ink);
   r(29, 118, 2, 104, M.red);
-  for (let k = 0; k <= 70; k++) {
-    const share = k / 70;
-    r(30 + share * 260, 120 + share * -30 + Math.sin(share * Math.PI) * 34, 2, 1, M.goldDark);
-  }
+  const cord = (share: number) =>
+    [30 + share * 260, 120 - share * 30 + Math.sin(share * Math.PI) * 34] as const;
+  thread(r, along(40, cord), 0.9, M.goldDark);
   for (const share of [0.2, 0.42, 0.64, 0.86]) {
-    const x = 30 + share * 260,
-      y = 120 + share * -30 + Math.sin(share * Math.PI) * 34 + 12;
-    hangingLantern(r, x, y, 1.1);
-    lamps.push({ x, y, radius: 60, strength: 0.8 });
+    const [x, y] = cord(share);
+    hangingLantern(r, x, y + 9, 1.1);
+    lamps.push({ x, y: y + 9, radius: 60, strength: 0.8 });
   }
   for (const [x, scale, lean] of [
     [66, 1.1, 1],
@@ -152,11 +168,13 @@ export function drawRest(ctx: Context, s: WorldFrame) {
     mood: seated ? 'happy' : 'calm',
   });
   if (s.reduced) return;
-  const r = brush(ctx);
-  for (let k = 0; k < 4; k++) {
-    const rise = wrap(s.time * 0.5 + k / 4, 1);
-    ctx.globalAlpha = 0.45 * Math.sin(rise * Math.PI);
-    r(389 + Math.sin(rise * 7 + k) * 3, 192 - rise * 24, 2, 4, '#ffffff');
+  // Steam from the pot
+  for (let k = 0; k < 3; k++) {
+    const rise = wrap(s.time * 0.35 + k / 3, 1);
+    const drift = (up: number) =>
+      [389 + Math.sin((rise + up * 0.3) * 6 + k) * 3, 194 - (rise + up * 0.3) * 22] as const;
+    ctx.globalAlpha = 0.4 * Math.sin(rise * Math.PI);
+    thread(brush(ctx), along(6, drift), 1.6, '#ffffff');
   }
   ctx.globalAlpha = 1;
 }

@@ -1,9 +1,19 @@
 import type { WorldFrame } from '../types.ts';
-import { balusters, beam, eave, hangingLantern, moonWindow, pillar, pine } from './architecture.ts';
+import {
+  balusters,
+  beam,
+  eave,
+  hangingLantern,
+  moonGate,
+  moonWindow,
+  pillar,
+  pine,
+} from './architecture.ts';
 import { drawBigLantern } from './big-lantern.ts';
 import { ACCENTS, M, P } from './palette.ts';
 import {
   HEIGHT,
+  along,
   between,
   brush,
   cached,
@@ -13,7 +23,10 @@ import {
   glow,
   scatter,
   settleDusk,
+  slab,
+  snap,
   stamp,
+  thread,
   wrap,
   type Brush,
   type Context,
@@ -58,51 +71,63 @@ function planks(r: Brush, x: number, width: number) {
   }
   r(x, RAIL - 2, width, 1, M.goldLight);
 }
+const arch = (at: number) => Math.sin((at / GAP) * Math.PI) * 9;
 function paintBridge(r: Brush, x: number, width: number) {
-  for (let at = 0; at < width; at++) {
-    const arc = Math.sin((at / (GAP - 1)) * Math.PI) * 9;
-    r(x + at, RAIL + 5, 1, 12 - arc, M.ink);
-    r(x + at, RAIL + 4, 1, 10 - arc, M.red);
-    r(x + at, RAIL + 4, 1, 1, M.redLight);
-    r(x + at, RAIL + 13 - arc, 1, 1, M.gold);
-  }
+  const under = (at: number) => RAIL + 14 - arch(at - x);
+  slab(
+    r,
+    x,
+    x + width,
+    () => RAIL + 4,
+    (at) => under(at) + 2,
+    M.ink,
+  );
+  slab(r, x, x + width, () => RAIL + 4, under, M.red);
+  r(x, RAIL + 4, width, 1, M.redLight);
+  thread(
+    r,
+    along(24, (share) => [x + share * width, under(x + share * width)]),
+    1.1,
+    M.gold,
+  );
   planks(r, x, width);
 }
 // Each bridge is laid from the near side to the far side, following its line of light.
 export function drawBridge(ctx: Context, x: number, built = 1) {
-  const width = Math.round(GAP * clamp(built));
-  if (width <= 0) return;
   const whole = cached('bridge', GAP, 28, (layer) => {
     layer.translate(0, 4 - RAIL);
     paintBridge(brush(layer), 0, GAP);
   });
-  ctx.imageSmoothingEnabled = false;
-  const left = Math.round(x);
-  ctx.drawImage(whole, 0, 0, width, 28, left, RAIL - 4, width, 28);
-  if (width < GAP) glow(ctx, left + width, RAIL, 34, '#ffe3a0', 0.8);
+  drawBuilt(ctx, whole, x, built);
+  if (built > 0 && built < 1) glow(ctx, x + GAP * built, RAIL, 34, '#ffe3a0', 0.8);
+}
+function drawBuilt(ctx: Context, whole: HTMLCanvasElement, x: number, built: number) {
+  if (built <= 0) return;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(snap(x), RAIL - 4, snap(GAP * clamp(built)), 28);
+  ctx.clip();
+  stamp(ctx, whole, x, RAIL - 4);
+  ctx.restore();
 }
 
 // After a missed word the crew lays bare boards on ropes, so the tram can still go on.
 function drawPlankBridge(ctx: Context, x: number, built: number) {
-  const width = Math.round(GAP * clamp(built));
-  if (width <= 0) return;
   const whole = cached('plank-bridge', GAP, 28, (layer) => {
     layer.translate(0, 4 - RAIL);
     const r = brush(layer);
-    for (let at = 0; at < GAP; at++) {
-      const sag = Math.sin((at / (GAP - 1)) * Math.PI) * 6;
-      r(at, RAIL + 4 + sag, 1, 3, M.ink);
-      r(at, RAIL + 5 + sag, 1, 1, at % 4 < 2 ? '#c9a06a' : '#9c7446');
-      if (at % 14 === 7) r(at, RAIL + 4, 1, sag, '#9c7446');
-    }
+    const sag = (share: number) => RAIL + 5 + Math.sin(share * Math.PI) * 6;
+    const rope = along(24, (share) => [share * GAP, sag(share)] as const);
+    thread(r, rope, 2.6, M.ink);
+    thread(r, rope, 1.1, '#c9a06a');
+    for (let at = 7; at < GAP; at += 14) r(at, RAIL + 4, 1, sag(at / GAP) - RAIL - 4, '#9c7446');
     for (let at = 0; at < GAP; at += 7) {
       r(at, RAIL - 1, 7, 6, M.ink);
       r(at, RAIL - 1, 5, 4, '#9a7258');
       r(at, RAIL - 1, 5, 1, '#c0977a');
     }
   });
-  ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(whole, 0, 0, width, 28, Math.round(x), RAIL - 4, width, 28);
+  drawBuilt(ctx, whole, x, built);
 }
 
 const LAND = { width: RAIL_SPAN - GAP, room: 46, top: 70 };
@@ -130,14 +155,13 @@ function paintBamboo(r: Brush, x: number, seed: number) {
     const tall = 44 + scatter(k + seed) * 22;
     const left = x + 40 + k * 5,
       bend = scatter(k * 3 + seed) * 5 - 2;
-    for (let at = 0; at < tall; at++)
-      r(
-        left + (bend * at) / tall,
-        RAIL - at,
-        2,
-        1,
-        at % 10 === 0 ? '#c4dc9a' : k % 2 ? '#4f8a72' : '#76ad7c',
-      );
+    const green = k % 2 ? '#4f8a72' : '#76ad7c';
+    const at = (up: number) => [left + 1 + bend * up, RAIL + 1 - up * tall] as const;
+    thread(r, [at(0), at(1)], 1.8, green);
+    for (let joint = 10; joint < tall; joint += 10) {
+      const [px, py] = at(joint / tall);
+      r(px - 1, py, 2, 0.8, '#c4dc9a');
+    }
     for (let leaf = 0; leaf < 4; leaf++)
       disc(
         r,
@@ -167,11 +191,7 @@ function paintStation(r: Brush, x: number, lamps: Lamp[], accent: readonly strin
   r(middle - 59, RAIL - 56, 118, 57, M.ink);
   r(middle - 58, RAIL - 55, 116, 56, '#6b4152');
   for (let at = -52; at < 58; at += 7) r(middle + at, RAIL - 55, 1, 56, '#4a2f44');
-  disc(r, middle, RAIL - 25, 24, 24, M.ink);
-  disc(r, middle, RAIL - 25, 23, 23, M.gold);
-  disc(r, middle, RAIL - 25, 20, 20, '#d98a48');
-  disc(r, middle, RAIL - 25, 17, 17, M.paper);
-  disc(r, middle, RAIL - 27, 12, 12, M.paperLight);
+  moonGate(r, middle, RAIL - 25, 20);
   for (const at of [-44, 44]) moonWindow(r, middle + at, RAIL - 26, 8);
   for (const at of [-59, -31, 24, 52]) pillar(r, middle + at, RAIL - 55, 57, 7);
   beam(r, middle - 62, RAIL - 60, 124, accent);
@@ -193,6 +213,7 @@ function landSprite(look: Look, seed: number, district: number) {
     LAND.width + LAND.room * 2,
     HEIGHT - LAND.top + 20,
     (ctx) => {
+      ctx.save();
       ctx.translate(0, -LAND.top);
       const r = brush(ctx);
       const x = LAND.room;
@@ -213,7 +234,7 @@ function landSprite(look: Look, seed: number, district: number) {
         paintStation(r, x, lamps, ACCENTS[district]);
       }
       planks(r, x, LAND.width);
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.restore();
       const { night, dusk } = viewOf(district);
       const local = lamps.map((lamp) => ({ ...lamp, y: lamp.y - LAND.top }));
       settleDusk(ctx, { night, amount: dusk * 0.85, lamps: local });
@@ -276,7 +297,7 @@ export function drawSkyrail(ctx: Context, s: WorldFrame) {
   const first = Math.floor((camera - GAP_AT) / RAIL_SPAN) - 1;
   const near = Array.from({ length: 6 }, (_, k) => ({
     index: first + k,
-    x: Math.round((first + k) * RAIL_SPAN + GAP_AT - camera),
+    x: snap((first + k) * RAIL_SPAN + GAP_AT - camera),
   }));
   const stationIndex = station === null ? null : Math.round((station - 65) / RAIL_SPAN) - 1;
 
@@ -401,9 +422,9 @@ function drawCar(
   const cheer = s.result === 'success' && !reduced && elapsed < 0.9;
   ctx.save();
   if (fall > 0) {
-    ctx.translate(Math.round(x), Math.round(y));
+    ctx.translate(x, y);
     ctx.rotate(fall * 0.65);
-    ctx.translate(-Math.round(x), -Math.round(y));
+    ctx.translate(-x, -y);
   }
   if (lowered > 0)
     drawBigLantern(ctx, {
@@ -418,7 +439,7 @@ function drawCar(
     });
   drawTram(ctx, {
     x,
-    y: y + (moving > 0.2 ? Math.round(Math.sin(elapsed * 34) * 0.6) : 0),
+    y: y + (moving > 0.2 ? Math.sin(elapsed * 34) * 0.4 : 0),
     level,
     turn: camera / 7,
     speed: moving,
@@ -457,8 +478,7 @@ function drawUpgrade(ctx: Context, x: number, y: number, elapsed: number) {
     const reach = 20 + age * 44 * (0.7 + scatter(k) * 0.6);
     const px = x + Math.cos(turn) * reach * 1.3,
       py = y - 28 + Math.sin(turn) * reach * 0.8 + age * age * 14;
-    r(px - 1, py, 3, 1, k % 3 ? M.goldLight : P.teal);
-    r(px, py - 1, 1, 3, k % 3 ? M.goldLight : P.teal);
+    disc(r, px, py, 1.2, 1, k % 3 ? M.goldLight : P.teal);
   }
   ctx.globalAlpha = 1;
 }

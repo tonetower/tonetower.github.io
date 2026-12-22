@@ -122,7 +122,11 @@ html {
 /* Sky lanterns are bright paper, so their tones are written in dark ink. */
 .world-scene[data-stage='landing'] .tone-door {
   color: #4a1f2e;
-  border-radius: 24% 24% 40% 40% / 12% 12% 70% 70%;
+  border-radius: 10% 10% 12% 12% / 20% 20% 80% 80%;
+}
+/* The right lantern may come down in front of the others, so their labels step aside first. */
+.world-scene[data-stage='landing'][data-phase='correct'] .tone-door:not(.has-heart-drop) > * {
+  animation: door-label-out 0.15s both;
 }
 .world-scene[data-stage='landing'] .tone-door .tone-symbol {
   text-shadow: none;

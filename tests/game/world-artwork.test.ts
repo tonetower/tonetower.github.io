@@ -36,39 +36,42 @@ const scenePicture = (state: Partial<WorldFrame>) =>
 
 afterEach(() => vi.restoreAllMocks());
 
-test.each(Object.entries(scenes))('%s artwork is made of whole pixels', (_name, scene) => {
-  const fractions: unknown[][] = [];
-  const check = (values: unknown[]) => {
-    const numbers = values.filter((value) => typeof value === 'number');
-    if (!numbers.every(Number.isInteger)) fractions.push(numbers);
-  };
-  const { fillRect } = CanvasRenderingContext2D.prototype;
-  vi.spyOn(CanvasRenderingContext2D.prototype, 'fillRect').mockImplementation(function (
-    this: CanvasRenderingContext2D,
-    ...rect
-  ) {
-    check(rect);
-    fillRect.apply(this, rect);
-  });
-  for (const time of [0, 0.37, 1.2, 4.6])
-    scenePicture({
-      ...scene,
-      time,
-      homeTime: time,
-      elapsed: time,
-      actor: { x: 237.4, y: 206.3 },
-      walking: true,
-      selected: 0,
-      answer: 0,
-      result: 'success',
-      open: 0.65,
-      walk: 0.38,
-      lives: 3,
-      maxLives: 4,
-      tones: ['M5 30 Q60 30 95 17'],
-    });
-  expect(fractions).toEqual([]);
-});
+test.each(Object.entries(scenes))(
+  '%s artwork never draws at an impossible place',
+  (_name, scene) => {
+    const lost: unknown[][] = [];
+    const context = CanvasRenderingContext2D.prototype;
+    for (const method of ['fillRect', 'ellipse', 'lineTo', 'moveTo', 'drawImage'] as const) {
+      const draw = context[method];
+      vi.spyOn(context, method).mockImplementation(function (
+        this: CanvasRenderingContext2D,
+        ...values: unknown[]
+      ) {
+        const numbers = values.filter((value) => typeof value === 'number');
+        if (!numbers.every(Number.isFinite)) lost.push([method, ...numbers]);
+        Reflect.apply(draw, this, values);
+      });
+    }
+    for (const time of [0, 0.37, 1.2, 4.6])
+      scenePicture({
+        ...scene,
+        time,
+        homeTime: time,
+        elapsed: time,
+        actor: { x: 237.4, y: 206.3 },
+        walking: true,
+        selected: 0,
+        answer: 0,
+        result: 'success',
+        open: 0.65,
+        walk: 0.38,
+        lives: 3,
+        maxLives: 4,
+        tones: ['M5 30 Q60 30 95 17'],
+      });
+    expect(lost).toEqual([]);
+  },
+);
 
 test.each(Object.entries(scenes))(
   '%s stays still for people who prefer reduced motion',

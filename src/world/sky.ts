@@ -3,17 +3,23 @@ import { M } from './palette.ts';
 import {
   HEIGHT,
   WIDTH,
+  along,
   between,
   brush,
   cached,
   clamp,
   disc,
+  ease,
   glow,
   gradient,
   grain,
   mix,
+  outline,
   scatter,
+  shade,
+  slab,
   stamp,
+  thread,
   wrap,
   type Brush,
   type Context,
@@ -25,6 +31,7 @@ interface View {
   ridges: readonly string[];
   mist: string;
   rim: string;
+  halo: string;
   night: string;
   dusk: number;
 }
@@ -35,6 +42,7 @@ const VIEWS: readonly View[] = [
     ridges: ['#6d5f84', '#4b4c74', '#333f60', '#243150'],
     mist: '#c98c86',
     rim: '#e9ab84',
+    halo: '#b0688c',
     night: '#121a36',
     dusk: 0.47,
   },
@@ -43,6 +51,7 @@ const VIEWS: readonly View[] = [
     ridges: ['#3f6e6d', '#2f585d', '#22444f', '#183340'],
     mist: '#6d9d90',
     rim: '#8fc0ac',
+    halo: '#5fa892',
     night: '#0c1c2e',
     dusk: 0.49,
   },
@@ -51,6 +60,7 @@ const VIEWS: readonly View[] = [
     ridges: ['#4d3357', '#3a2a4e', '#292243', '#1c1a35'],
     mist: '#7c4a5c',
     rim: '#d08a62',
+    halo: '#a14a70',
     night: '#120f28',
     dusk: 0.51,
   },
@@ -59,6 +69,7 @@ const VIEWS: readonly View[] = [
     ridges: ['#5d7ea8', '#415f8d', '#2d466f', '#1f3052'],
     mist: '#a9c4d2',
     rim: '#cfe2e2',
+    halo: '#6d9ce0',
     night: '#0e1732',
     dusk: 0.47,
   },
@@ -67,6 +78,7 @@ const VIEWS: readonly View[] = [
     ridges: ['#96597a', '#6c4470', '#473460', '#2c274c'],
     mist: '#f0a184',
     rim: '#ffd0a0',
+    halo: '#c8558e',
     night: '#15112f',
     dusk: 0.45,
   },
@@ -74,6 +86,7 @@ const VIEWS: readonly View[] = [
 export const viewOf = (district: number) => VIEWS[clamp(Math.floor(district), 0, 4)];
 export const skyColor = (district: number, y: number) => gradient(viewOf(district).sky, y / 176);
 const RAIN = 1;
+const SEA_TOP = 188;
 
 // Round heads, a flat foot and one quiet spiral, like the clouds on an old scroll.
 function curledCloud(
@@ -81,40 +94,52 @@ function curledCloud(
   { x, y, width, seed }: { x: number; y: number; width: number; seed: number },
   { body, light, foot }: { body: string; light: string; foot: string },
 ) {
-  const heads = Math.max(3, Math.round(width / 15));
+  const heads = Math.max(3, Math.round(width / 17));
   const head = (k: number) => {
     const at = (k + 0.5) / heads;
     const swell = 0.55 + Math.sin(at * Math.PI) * 0.75;
     return {
       cx: x + at * width,
-      radius: (5 + scatter(seed + k) * 5) * swell * Math.min(1.25, 0.6 + width / 150),
+      radius: (5.6 + scatter(seed + k) * 5) * swell * Math.min(1.25, 0.6 + width / 150),
     };
   };
+  const fill = shade(r, [0, y - 20, 0, y + 7], [mix(body, light, 0.45), body, foot]);
+  // A soft edge of light, and under it the body in one piece.
   for (let k = 0; k < heads; k++) {
     const { cx, radius } = head(k);
     disc(r, cx, y - radius * 0.55, radius * 1.25, radius, light);
-    disc(r, cx + 1, y - radius * 0.55 + 1.6, radius * 1.2, radius * 0.92, body);
+    disc(r, cx + 0.5, y - radius * 0.55 + 1.3, radius * 1.22, radius * 0.95, fill);
   }
-  for (let k = 0; k < 4; k++)
-    r(x - 8 + k * 5, y + k * 2 - 1, width + 16 - k * 10, 2, k < 2 ? body : foot);
+  const { ctx } = r;
+  ctx.beginPath();
+  ctx.ellipse(x + width / 2, y, width / 2 + 10, 7, 0, 0, Math.PI * 2);
+  ctx.fillStyle = fill;
+  ctx.fill();
   for (let k = 0; k < heads; k += 2) {
     const { cx, radius } = head(k);
-    const curl = radius * 0.62;
-    if (curl <= 3) continue;
-    for (let turn = 0; turn < 7.6; turn += 0.22) {
-      const reach = curl * (1 - turn / 9.4);
-      r(
-        cx + Math.cos(turn + 2.6) * reach * 1.15,
-        y - radius + Math.sin(turn + 2.6) * reach,
-        1,
-        1,
-        light,
-      );
-    }
+    const curl = radius * 0.6;
+    if (curl <= 4) continue;
+    thread(
+      r,
+      along(36, (share) => {
+        const turn = 2.6 + share * 6.6,
+          reach = curl * (1 - share * 0.8);
+        return [cx + Math.cos(turn) * reach * 1.15, y - radius * 0.8 + Math.sin(turn) * reach];
+      }),
+      1,
+      mix(body, light, 0.8),
+    );
   }
+  // Nobody sees where a cloud ends: its foot dissolves into the haze.
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.fillStyle = shade(r, [0, y - 8, 0, y + 5], ['#00000000', '#000000']);
+  ctx.fillRect(x - 40, y - 8, width + 80, 24);
+  ctx.globalCompositeOperation = 'source-over';
 }
 
 const CLOUD_ROOM = 24;
+// The rows further down lie a little more in shadow.
+const shadeOf = (row: number) => 0.18 + row * 0.13;
 export function drawCloud(
   ctx: Context,
   {
@@ -138,11 +163,11 @@ export function drawCloud(
   const wide = Math.round(width);
   const sprite = cached(['cloud', wide, seed, district, row].join(), wide + 48, 48, (layer) => {
     const { mist, rim, ridges } = viewOf(district);
-    const body = mix(mix(mist, '#ffffff', 0.1), ridges[2], 0.18 + row * 0.2);
+    const body = mix(mix(mist, '#ffffff', 0.1), ridges[2], shadeOf(row));
     curledCloud(
       brush(layer),
       { x: CLOUD_ROOM, y: 34, width: wide, seed },
-      { body, light: mix(body, rim, 0.55), foot: mix(body, ridges[2], 0.3) },
+      { body, light: mix(body, rim, 0.44 - row * 0.05), foot: mix(body, ridges[2], 0.3) },
     );
   });
   stamp(ctx, sprite, x - CLOUD_ROOM, y - 34, alpha);
@@ -155,7 +180,7 @@ export function drawCloudSea(
     district,
     time,
     camera = 0,
-    top = 188,
+    top = SEA_TOP,
     rows = 3,
     firstRow = 0,
     height = HEIGHT,
@@ -175,9 +200,12 @@ export function drawCloudSea(
   const before = ctx.globalAlpha;
   ctx.globalAlpha = before * alpha;
   for (let row = firstRow; row < rows; row++) {
-    const body = mix(mix(mist, '#ffffff', 0.1), ridges[2], 0.18 + row * 0.2);
-    const y = top + row * 17;
-    brush(ctx)(0, y + 7, WIDTH, height - y - 7, mix(body, ridges[2], 0.3));
+    const body = mix(mix(mist, '#ffffff', 0.1), ridges[2], shadeOf(row));
+    const y = Math.round(top) + row * 17;
+    const haze = mix(body, ridges[2], 0.3);
+    ctx.fillStyle = shade(brush(ctx), [0, y - 8, 0, y + 12], [haze + '00', haze]);
+    ctx.fillRect(0, y - 8, WIDTH, 20);
+    brush(ctx)(0, y + 12, WIDTH, row < rows - 1 ? 17 : height - y - 12, haze);
     for (let k = 0; k < 7; k++) {
       const drift = time * (1.2 + row * 1.3) - camera * (0.07 + row * 0.1);
       drawCloud(ctx, {
@@ -194,18 +222,17 @@ export function drawCloudSea(
 }
 
 const moonSize = (district: number) => 15 + district ** 1.7 * 3.6;
-function paintMoon(ctx: Context, x: number, y: number, radius: number) {
+function paintMoon(ctx: Context, x: number, y: number, radius: number, halo: string) {
   const r = brush(ctx);
-  glow(ctx, x, y, radius * 2.6 + 34, '#ffe2ac', 0.42);
-  glow(ctx, x, y, radius * 1.5 + 8, '#fff0cc', 0.3);
+  // The wide halo takes a color of the sky, since cream light over navy turns grey.
+  glow(ctx, x, y, radius * 3.6 + 48, halo, 0.62);
+  glow(ctx, x, y, radius * 1.6 + 10, '#ffd9a0', 0.5);
   disc(r, x, y, radius, radius, '#f3d8a4');
-  for (let row = -Math.ceil(radius); row <= radius; row++) {
-    const edge = Math.sqrt(Math.max(0, radius ** 2 - row ** 2));
-    const lit = Math.sqrt(Math.max(0, (radius * 0.97) ** 2 - (row + radius * 0.14) ** 2));
-    const from = Math.max(-edge, -lit - radius * 0.14),
-      to = Math.min(edge, lit - radius * 0.14);
-    r(x + from, y + row, to - from, 1, '#fff2d0');
-  }
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(x, y + 0.5, radius, radius + 0.25, 0, 0, Math.PI * 2);
+  ctx.clip();
+  disc(r, x - radius * 0.12, y - radius * 0.12, radius * 0.98, radius * 0.98, '#fff2d0');
   for (const [across, down, wide, tall] of [
     [-0.35, -0.3, 0.26, 0.17],
     [0.22, -0.48, 0.17, 0.1],
@@ -213,16 +240,18 @@ function paintMoon(ctx: Context, x: number, y: number, radius: number) {
     [-0.5, 0.26, 0.13, 0.1],
     [0.5, 0.05, 0.14, 0.12],
   ])
-    disc(r, x + across * radius, y + down * radius, wide * radius, tall * radius, '#f5dfb0');
+    disc(r, x + across * radius, y + down * radius, wide * radius, tall * radius, '#f7e3b8');
+  ctx.restore();
 }
 
 // One range of mountains. The first is a soft line far away, the others are pillars of rock.
-function paintRidge(r: Brush, view: View, range: number, offset: number, height: number) {
+function paintRidge(r: Brush, view: View, range: number, offset: number) {
+  const { ctx } = r;
   const color = view.ridges[range];
   const base = 172 + range * 12;
   const tall = [40, 66, 62][range];
   const spread = [128, 58, 78][range];
-  for (let x = 0; x < WIDTH; x += 2) {
+  const shape = (x: number) => {
     const at = (x + offset) / spread + range * 0.37 + 40;
     let rise = 0,
       side = 1;
@@ -231,62 +260,109 @@ function paintRidge(r: Brush, view: View, range: number, offset: number, height:
       const center = peak + 0.2 + scatter(peak + range * 91) * 0.6;
       const wide = range ? 0.26 + scatter(peak + range * 13) * 0.2 : 0.7 + scatter(peak) * 0.4;
       const away = Math.abs(at - center) / wide;
-      const shape = range ? clamp((1 - away) * 2.6) ** 0.5 : Math.max(0, 1 - away) ** 1.2;
-      const top = tall * (0.35 + scatter(peak * 3 + range * 7) * 0.85) * shape;
+      const swell = range ? clamp((1 - away) * 2.6) ** 0.5 : ease(1 - away);
+      const top = tall * (0.35 + scatter(peak * 3 + range * 7) * 0.85) * swell;
       if (top > rise) {
         rise = top;
         side = (at - center) / wide;
       }
     }
-    rise += grain(at * 9, range + 5) * 6;
-    const top = Math.round(base - rise);
-    r(x, top, 2, height - top, range && side > 0.25 ? mix(color, view.night, 0.2) : color);
-    r(x, top, 2, 1, mix(color, view.rim, 0.42));
-    if (!range) continue;
-    if (side < -0.3 && rise > 16) r(x, top + 2, 2, rise * 0.7, mix(color, view.rim, 0.14));
-    if (rise > 22 && grain(at * 14, range + 2) > 0.55) {
-      r(x - 1, top - 2, 4, 3, mix(M.pine, color, 0.42));
-      r(x, top - 3, 2, 1, mix(M.pineLight, color, 0.42));
+    return { rise: rise + grain(at * (range ? 9 : 4), range + 5) * (range ? 5 : 3), side };
+  };
+  const top = (x: number) => base - shape(x).rise;
+  const floor = () => base + 40;
+  // Every range fades into the mist that lies in front of it.
+  const tone = (from: string) =>
+    shade(r, [0, base - tall, 0, base + 14], [from, mix(from, view.mist, 0.4)]);
+  slab(r, -2, WIDTH + 2, top, floor, tone(color));
+  if (!range) return;
+  ctx.save();
+  outline(ctx, -2, WIDTH + 2, top, floor);
+  ctx.clip();
+  // One lit face and one in shadow give each pillar its shape.
+  for (const [darker, fill] of [
+    [true, mix(color, view.night, 0.2)],
+    [false, mix(color, view.rim, 0.12)],
+  ] as const) {
+    let from: number | undefined;
+    for (let x = -2; x <= WIDTH + 4; x += 2) {
+      const { rise, side } = shape(x);
+      const inside = x < WIDTH + 4 && rise > 12 && (darker ? side > 0.2 : side < -0.35);
+      if (inside) from ??= x;
+      else if (from !== undefined) {
+        const [left, right] = [from, x];
+        slab(
+          r,
+          left,
+          right,
+          () => base - tall * 1.4,
+          () => base,
+          shade(r, [0, base - tall * 0.9, 0, base - 4], [fill, fill + '00']),
+        );
+        from = undefined;
+      }
     }
-    if (rise > 26 && grain(at * 20, range + 12) > 0.72)
-      r(x, top + 8 + grain(at * 7, 3) * 16, 3, 2, mix(M.pine, color, 0.5));
+  }
+  ctx.restore();
+  // Pines hold on where the rock is steep.
+  for (let x = -10; x <= WIDTH + 10; x += 5) {
+    const spot = Math.floor((x + offset) / 5);
+    const { rise } = shape(x);
+    if (rise < 24 || scatter(spot + range * 40) < 0.7) continue;
+    const wide = 3 + scatter(spot * 3) * 3;
+    disc(r, x, base - rise - 0.5, wide, 1.8, mix(M.pine, color, 0.55));
+    disc(r, x - 0.6, base - rise - 1.4, wide * 0.6, 0.9, mix(M.pineLight, color, 0.6));
   }
 }
 
-// Sky, stars, moon and mountains hardly change, so they are painted once for every view.
-function backdrop(
+// Sky, stars and moon never change, so they are painted once for every view.
+function drawBackdrop(
+  ctx: Context,
   district: number,
   moon: readonly [x: number, y: number, radius?: number],
-  camera: number,
   height: number,
+  horizon: number,
 ) {
-  const offsets = [0.02, 0.05, 0.08].map((speed) => Math.round((camera * speed) / 2) * 2);
-  const view = viewOf(district);
-  return cached(
-    ['backdrop', district, ...moon, ...offsets, height].join(),
+  const layer = cached(
+    ['backdrop', district, ...moon, height, horizon].join(),
     WIDTH,
     height,
-    (ctx) => {
-      const r = brush(ctx);
-      for (let y = 0; y < height; y += 3) r(0, y, WIDTH, 3, gradient(view.sky, y / 176));
+    (still) => {
+      const r = brush(still);
+      still.fillStyle = shade(r, [0, 0, 0, horizon - 12], viewOf(district).sky);
+      still.fillRect(0, 0, WIDTH, height);
       for (let k = 0; k < 70 + district * 22; k++) {
-        const y = 4 + scatter(k + 200) ** 1.4 * 130;
-        ctx.globalAlpha = clamp((1 - y / 150) * (district === RAIN ? 0.25 : 0.8));
-        r(scatter(k) * WIDTH, y, 1, 1, '#f3ead2');
+        const y = 4 + scatter(k + 200) ** 1.4 * (horizon - 58);
+        still.globalAlpha = clamp((1 - y / (horizon - 38)) * (district === RAIN ? 0.25 : 0.8));
+        const size = 0.35 + scatter(k + 70) * 0.35;
+        disc(r, scatter(k) * WIDTH, y, size, size - 0.25, '#f3ead2');
       }
-      ctx.globalAlpha = 1;
-      paintMoon(ctx, moon[0], moon[1], moon[2] ?? moonSize(district));
-      for (const range of [0, 1, 2]) {
-        paintRidge(r, view, range, offsets[range], height);
-        const base = 172 + range * 12;
-        for (let band = 0; band < 7; band++) {
-          ctx.globalAlpha = 0.05 + band * 0.035;
-          r(0, base - 14 + band * 5, WIDTH, 5, view.mist);
-        }
-        ctx.globalAlpha = 1;
-      }
+      still.globalAlpha = 1;
+      paintMoon(still, moon[0], moon[1], moon[2] ?? moonSize(district), viewOf(district).halo);
     },
   );
+  stamp(ctx, layer, 0, 0);
+}
+// The mountains pass by slowly. They are painted one screen at a time.
+const RIDGES = { top: 60, height: 180, speeds: [0.02, 0.05, 0.08] };
+function drawRidges(ctx: Context, district: number, camera: number, sink: number) {
+  RIDGES.speeds.forEach((speed, range) => {
+    const offset = camera * speed;
+    for (let tile = Math.floor(offset / WIDTH); tile * WIDTH < offset + WIDTH; tile++) {
+      const key = ['ridge', district, range, tile].join();
+      const layer = cached(key, WIDTH, RIDGES.height, (still) => {
+        const view = viewOf(district);
+        const r = brush(still);
+        still.translate(0, -RIDGES.top);
+        paintRidge(r, view, range, tile * WIDTH);
+        // Mist hangs in front of every range.
+        const from = 146 + range * 12;
+        still.fillStyle = shade(r, [0, from, 0, from + 50], [view.mist + '00', view.mist + '55']);
+        still.fillRect(0, from, WIDTH, RIDGES.height);
+      });
+      stamp(ctx, layer, tile * WIDTH - offset, RIDGES.top + sink);
+    }
+  });
 }
 
 function drawTwinkles(ctx: Context, district: number, time: number) {
@@ -297,8 +373,10 @@ function drawTwinkles(ctx: Context, district: number, time: number) {
     if (shine < 0.72) continue;
     const x = scatter(k * 13) * WIDTH,
       y = 6 + scatter(k * 13 + 200) ** 1.4 * 100;
-    r(x - 1, y, 3, 1, '#f3ead2');
-    r(x, y - 1, 1, 3, '#f3ead2');
+    const size = 1 + (shine - 0.72) * 4;
+    r(x - size, y - 1 / 6, size * 2, 1 / 3, '#f3ead2');
+    r(x - 1 / 6, y - size, 1 / 3, size * 2, '#f3ead2');
+    disc(r, x, y - 0.5, 0.6, 0.35, '#ffffff');
   }
 }
 
@@ -309,6 +387,59 @@ interface Isle {
   seed: number;
   far?: number;
 }
+// Rock that tapers downwards, cut into a few clean faces.
+function rockFace(
+  r: Brush,
+  {
+    left,
+    ground,
+    width,
+    depth,
+    seed,
+    tones,
+  }: {
+    left: number;
+    ground: number;
+    width: number;
+    depth: (at: number) => number;
+    seed: number;
+    tones: readonly string[];
+  },
+) {
+  const { ctx } = r;
+  const [light, middle, dark] = tones;
+  const right = left + width;
+  const deepest = Math.max(...along(24, (share) => depth(share * width)));
+  ctx.save();
+  outline(
+    ctx,
+    left,
+    right,
+    () => ground,
+    (at) => ground + depth(at - left),
+  );
+  ctx.clip();
+  ctx.fillStyle = shade(r, [left, 0, right, 0], [light, middle, dark]);
+  ctx.fillRect(left, ground, width, deepest + 4);
+  const faces = Math.max(3, Math.round(width / 20));
+  for (let k = 0; k < faces; k++) {
+    const at = left + ((k + 0.25 + scatter(k + seed) * 0.5) / faces) * width;
+    const wide = (width / faces) * (0.45 + scatter(k * 3 + seed) * 0.4);
+    const lean = (left + width / 2 - at) * 0.3;
+    ctx.beginPath();
+    ctx.moveTo(at, ground);
+    ctx.lineTo(at + wide, ground);
+    ctx.lineTo(at + wide * 0.7 + lean, ground + deepest * (0.55 + scatter(k + seed * 5) * 0.4));
+    ctx.lineTo(at + wide * 0.1 + lean, ground + deepest);
+    ctx.closePath();
+    ctx.fillStyle = (k + seed) % 2 ? dark + '80' : light + '55';
+    ctx.fill();
+  }
+  ctx.fillStyle = shade(r, [0, ground, 0, ground + deepest], [dark + '00', dark + 'b0']);
+  ctx.fillRect(left, ground, width, deepest + 4);
+  ctx.restore();
+}
+
 const ISLE_TOP = 70;
 const ISLE_ROOM = 30;
 // Rock that tapers into the air, with a lit pavilion, pines and a stream that falls into the clouds.
@@ -336,27 +467,37 @@ export function drawIsle(
       const parts = tinted(mix(view.ridges[1], view.mist, 0.3), far);
       const grass = mix('#5f9a78', view.ridges[1], far),
         grassLight = mix('#a9d08c', view.rim, far * 0.8);
-      for (let at = 0; at < wide; at += 2) {
-        const along = at / wide;
-        const deep =
-          Math.sin(clamp(along * 1.04) * Math.PI) ** 0.75 *
+      rockFace(r, {
+        left,
+        ground: ground - 1,
+        width: wide,
+        depth: (at) =>
+          Math.sin(clamp((at / wide) * 1.02) * Math.PI) ** 0.75 *
             wide *
             0.36 *
             (0.72 + grain(at * 0.09, seed) * 0.62) +
-          grain(at * 0.5, seed + 2) * 4;
-        for (let down = 0; down < deep; down += 2) {
-          const face =
-            grain(at * 0.13 + down * 0.02, seed + 5) * 0.75 - along * 0.55 + 0.32 - down / 260;
-          r(left + at, ground + down, 2, 2, rock[face > 0.46 ? 0 : face > 0.16 ? 1 : 2]);
-        }
-      }
-      for (let at = 0; at <= wide; at++) {
-        const out = at / (wide / 2) - 1;
-        const rise =
-          3 + Math.sqrt(Math.max(0, 1 - out * out)) * 3 + grain((at - wide / 2) * 0.2, seed) * 1.5;
-        r(left + at, ground - rise, 1, rise + 2 + grain(at * 0.35, seed + 1) * 3, grass);
-        r(left + at, ground - rise, 1, 1, grassLight);
-      }
+          grain(at * 0.35, seed + 2) * 3,
+        seed,
+        tones: rock,
+      });
+      const turf = (at: number) => {
+        const out = (at - left) / (wide / 2) - 1;
+        return ground - 3 - Math.sqrt(Math.max(0, 1 - out * out)) * 3.5;
+      };
+      slab(
+        r,
+        left - 1,
+        left + wide + 1,
+        turf,
+        (at) => ground + 1.5 + grain((at - left) * 0.22, seed + 1) * 3.5,
+        grass,
+      );
+      thread(
+        r,
+        along(20, (share) => [left + share * wide, turf(left + share * wide) + 0.5]),
+        1.1,
+        grassLight,
+      );
       if (wide <= 46) {
         pine(
           r,
@@ -390,21 +531,29 @@ export function drawIsle(
       glow(layer, house, floor - roomTall * 0.5, 30 * scale + 6, M.flame, 0.42, 'source-atop');
     },
   );
-  const bob = Math.round(Math.sin(time * 0.35 + seed) * 1.4);
-  const r = brush(ctx);
-  const fall = x + wide * (0.66 + scatter(seed) * 0.12);
+  const bob = Math.sin(time * 0.35 + seed) * 1.4;
   stamp(ctx, sprite, x - ISLE_ROOM, y + bob - ISLE_TOP);
   if (wide <= 46) return;
-  for (let down = 0; down < 60; down += 2) {
-    const thin = 1 - down / 60;
-    const bright = wrap(down * 3 - Math.floor(time * 26), 9) < 3;
-    r(
-      fall + Math.sin(down * 0.2 + time * 3) * 0.6,
-      y + bob + 1 + down,
-      3 * thin + 0.6,
-      2,
-      mix(bright ? '#ffffff' : '#a9e0e4', view.mist, clamp(far * 0.7 + (1 - thin) * 0.5)),
+  // The stream: one pale thread with bright water running down inside it.
+  const r = brush(ctx);
+  const fall = x + wide * (0.66 + scatter(seed) * 0.12);
+  const top = y + bob;
+  const water = mix('#a9e0e4', view.mist, clamp(far * 0.7));
+  const stream = (from: number, to: number, width: number, color: string | CanvasGradient) =>
+    thread(
+      r,
+      along(6, (share) => [
+        fall + 1 + Math.sin(between(from, to, share) * 0.09 + time * 1.4) * 0.5,
+        top + between(from, to, share),
+      ]),
+      width,
+      color,
     );
+  stream(0, 56, 2.4, shade(r, [0, top, 0, top + 56], [water + 'e0', water + 'a0', water + '00']));
+  for (let k = 0; k < 4; k++) {
+    const from = wrap(time * 24 + k * 13, 52);
+    const alpha = Math.round((1 - from / 52) * 170);
+    stream(from, from + 5, 1, '#ffffff' + alpha.toString(16).padStart(2, '0'));
   }
 }
 
@@ -426,25 +575,43 @@ export function paintRock(
     mix('#4b4f78', ridges[2], 0.15),
     mix('#343760', ridges[3], 0.15),
   ];
-  for (let at = -4; at < width + 4; at += 2) {
-    const along = (at + 4) / (width + 8);
-    const deep =
-      Math.sin(clamp(along) * Math.PI) ** 0.55 * depth * (0.72 + grain(at * 0.09, seed) * 0.6) +
-      grain(at * 0.5, seed + 2) * 4;
-    for (let down = 0; down < deep; down += 2) {
-      const face =
-        grain(at * 0.13 + down * 0.02, seed + 5) * 0.75 - along * 0.4 + 0.3 - down / (depth * 6);
-      r(x + at, y + 6 + down, 2, 2, face > 0.46 ? light : face > 0.18 ? middle : dark);
-    }
-  }
-  for (let at = -5; at < width + 5; at++) {
-    r(x + at, y + 1, 1, 7 + grain(at * 0.3, seed + 1) * 5, '#4f8a72');
-    r(x + at, y + 1, 1, 2, '#8fc08a');
-    if (scatter(at + seed * 31) < 0.86) continue;
-    const blade = 2 + scatter(at) * 4;
-    r(x + at, y + 1 - blade, 1, blade, '#8fc08a');
-    if (scatter(at * 3 + seed) > 0.55)
-      r(x + at - 1, y - blade, 3, 2, scatter(at) > 0.5 ? '#ffbeb0' : M.paperLight);
+  rockFace(r, {
+    left: x - 4,
+    ground: y + 5,
+    width: width + 8,
+    depth: (at) =>
+      Math.sin(clamp(at / (width + 8)) * Math.PI) ** 0.55 *
+        depth *
+        (0.72 + grain(at * 0.09, seed) * 0.6) +
+      grain(at * 0.35, seed + 2) * 3,
+    seed,
+    tones: [light, middle, dark],
+  });
+  slab(
+    r,
+    x - 5,
+    x + width + 5,
+    () => y + 1,
+    (at) => y + 7.5 + grain((at - x) * 0.2, seed + 1) * 5,
+    '#4f8a72',
+  );
+  r(x - 5, y + 1, width + 10, 1.6, '#8fc08a');
+  // A tuft of grass now and then, some of them in flower
+  for (let k = 0; k < width / 22; k++) {
+    const at = x + 6 + (k + scatter(k + seed * 31) * 0.8) * 22;
+    if (at > x + width - 4) break;
+    for (const lean of [-1.8, 0, 1.8])
+      thread(
+        r,
+        [
+          [at, y + 1.5],
+          [at + lean, y - 2.4 + Math.abs(lean) * 0.6],
+        ],
+        0.8,
+        '#8fc08a',
+      );
+    if (scatter(k * 3 + seed) > 0.5)
+      disc(r, at, y - 3.6, 1.4, 1.1, scatter(k + seed) > 0.5 ? '#ffbeb0' : M.paperLight);
   }
 }
 
@@ -456,36 +623,41 @@ function drawCrane(ctx: Context, x: number, y: number, size: number, beat: numbe
     const flap = Math.sin((pose / CRANE.poses) * Math.PI * 2);
     // It flies to the left, so everything is mirrored around its body.
     const across = (at: number) => CRANE.x - at * size;
-    const stroke = (from: number[], to: number[], wide: number, color: string) => {
-      const steps = Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1]) * size);
-      for (let k = 0; k <= steps; k++)
-        r(
-          across(between(from[0], to[0], k / steps)),
-          CRANE.y + between(from[1], to[1], k / steps) * size,
-          wide,
-          wide,
-          color,
-        );
-    };
+    const stroke = (from: number[], to: number[], wide: number, color: string) =>
+      thread(
+        r,
+        [from, to].map(([at, down]) => [across(at), CRANE.y + down * size] as const),
+        wide,
+        color,
+      );
     stroke([-8, 1], [-17, 3], 1, '#3a3f66');
     stroke([6, 0], [13, -3], Math.ceil(1.4 * size), '#ffffff');
     stroke([13, -3], [17, -2], 1, M.gold);
     r(across(12), CRANE.y - 4 * size, 2, 1, '#e0564f');
     disc(r, CRANE.x, CRANE.y, 8 * size, 2.6 * size, '#ffffff');
     disc(r, across(-1), CRANE.y + 1, 7 * size, 1.4 * size, '#cdd3ea');
-    for (let k = 0; k < 15; k++) {
-      const out = k / 14;
-      const lift = -flap * 13 * out * (1.2 - out * 0.35);
-      for (let feather = 0; feather < 6 - out * 2; feather++) {
-        const dark = out > 0.72 || (feather > 3 && out > 0.3);
-        r(
-          across(2 - out * 6 - feather),
-          CRANE.y + (lift + (feather > 3 ? 1 : 0)) * size,
-          1,
-          2 * size,
-          dark ? '#2c3158' : out < 0.35 ? '#ffffff' : '#eef0fa',
+    // The near wing: white at the shoulder, dark at the tips
+    const lift = (out: number) => -flap * 13 * out * (1.2 - out * 0.35);
+    for (const [reach, wide, color] of [
+      [1, 5.6, '#2c3158'],
+      [0.74, 6, '#ffffff'],
+    ] as const) {
+      const { ctx: sketch } = r;
+      sketch.beginPath();
+      for (let k = 0; k <= 10; k++) {
+        const out = (k / 10) * reach;
+        sketch.lineTo(across(2 - out * 6), CRANE.y + (lift(out) - 0.6) * size);
+      }
+      for (let k = 10; k >= 0; k--) {
+        const out = (k / 10) * reach;
+        sketch.lineTo(
+          across(2 - out * 6 - wide * (1 - out * 0.45)),
+          CRANE.y + (lift(out) + 1.8) * size,
         );
       }
+      sketch.closePath();
+      sketch.fillStyle = color;
+      sketch.fill();
     }
   });
   stamp(ctx, sprite, x - CRANE.x, y - CRANE.y);
@@ -495,21 +667,30 @@ function drawCrane(ctx: Context, x: number, y: number, size: number, beat: numbe
 export function drawSkyLantern(ctx: Context, x: number, y: number, size: number, flicker = 1) {
   const sprite = cached(['sky-lantern', size].join(), 48, 48, (layer) => {
     const r = brush(layer);
-    glow(layer, 24, 24, size * 5 + 3, '#ff9c4a', 0.5, 'source-over');
-    if (size >= 3) {
-      r(21, 19, 7, 1, '#c9763f');
-      r(20, 20, 9, 8, '#e89a4c');
-      r(21, 21, 7, 6, '#ffc56e');
-      r(23, 23, 3, 5, '#fff0bd');
-      r(21, 28, 7, 1, '#9c5638');
-    } else if (size === 2) {
-      r(22, 21, 5, 6, '#e89a4c');
-      r(23, 22, 3, 4, '#ffd684');
-      r(24, 24, 1, 2, '#fff3c8');
-    } else {
-      r(23, 23, 2, 3, '#ffb95f');
-      r(23, 23, 1, 1, '#fff0bd');
-    }
+    glow(layer, 24, 24, size * 6 + 4, '#ff9c4a', 0.55, 'source-over');
+    // A paper bag of light, wider at the top
+    const [half, tall] = [
+      [1.1, 2.6],
+      [2.4, 5.4],
+      [4, 8.6],
+    ][size - 1];
+    const bag = (grow: number, color: string | CanvasGradient) => {
+      layer.beginPath();
+      layer.moveTo(24 - half - grow, 24 - tall / 2);
+      layer.quadraticCurveTo(
+        24,
+        24 - tall / 2 - half * 0.7 - grow,
+        24 + half + grow,
+        24 - tall / 2,
+      );
+      layer.lineTo(24 + (half + grow) * 0.78, 24 + tall / 2 + grow * 0.4);
+      layer.lineTo(24 - (half + grow) * 0.78, 24 + tall / 2 + grow * 0.4);
+      layer.closePath();
+      layer.fillStyle = color;
+      layer.fill();
+    };
+    if (size > 1) bag(0.6, '#b9683a');
+    bag(0, shade(r, [0, 24 - tall / 2 - 1, 0, 24 + tall / 2], ['#e8954a', '#ffc56e', '#fff0bd']));
   });
   stamp(ctx, sprite, x - 24, y - 24, flicker);
 }
@@ -524,87 +705,112 @@ export function drawKoi(ctx: Context, x: number, y: number, time: number) {
     '#ffc9b4',
     '#c7443c',
   ];
-  const spine = (along: number): [number, number] => [
-    x - along * 66,
-    y + Math.sin(along * 4.2 - time * 1.6) * (1.5 + along * 9),
+  const spine = (share: number): [number, number] => [
+    x - share * 66,
+    y + Math.sin(share * 4.2 - time * 1.6) * (1.5 + share * 9),
   ];
+  // A fin is a fan of silk: pale at the hem, with a few fine rays.
   const fin = (
     [fx, fy]: readonly [number, number],
-    {
-      angle,
-      length,
-      spread,
-      rays,
-      phase,
-    }: Record<'angle' | 'length' | 'spread' | 'rays' | 'phase', number>,
+    { angle, length, spread, phase }: Record<'angle' | 'length' | 'spread' | 'phase', number>,
   ) => {
-    for (let ray = 0; ray < rays; ray++)
-      for (let at = 0; at < length; at++) {
-        const out = at / length;
+    const ray = (side: number) =>
+      along(8, (out) => {
         const turn =
           angle +
-          (ray / (rays - 1) - 0.5) * spread * (0.5 + out * 0.7) +
+          side * spread * (0.5 + out * 0.7) +
           Math.sin(time * 1.6 - out * 2.6 + phase) * 0.24 * out;
-        const color = out > 0.75 ? white : ray % 3 === 1 ? orange : blush;
-        r(fx + Math.cos(turn) * at, fy + Math.sin(turn) * at, 2, 2, color);
-      }
+        const reach = out * length * (1 - Math.abs(side) * 0.16);
+        return [fx + Math.cos(turn) * reach, fy + Math.sin(turn) * reach] as const;
+      });
+    const silk = ctx.createRadialGradient(fx, fy, 0, fx, fy, length);
+    silk.addColorStop(0, orange);
+    silk.addColorStop(0.45, blush);
+    silk.addColorStop(1, white + 'd0');
+    const hem = along(8, (k) => ray(k - 0.5)[8]);
+    ctx.beginPath();
+    for (const [px, py] of [...ray(-0.5), ...hem, ...ray(0.5).reverse()]) ctx.lineTo(px, py);
+    ctx.closePath();
+    ctx.fillStyle = silk;
+    ctx.fill();
+    for (const side of [-0.3, -0.1, 0.1, 0.3]) thread(r, ray(side), 0.6, orange + '80');
   };
   glow(ctx, x - 28, y, 64, '#ffc9a0', 0.34);
   const tail = spine(0.97),
     before = spine(0.84);
   const trail = Math.atan2(tail[1] - before[1], tail[0] - before[0]);
-  fin(tail, { angle: trail - 0.42, length: 30, spread: 0.7, rays: 8, phase: 0 });
-  fin(tail, { angle: trail + 0.42, length: 27, spread: 0.7, rays: 8, phase: 1 });
-  const back = spine(0.36),
-    breast = spine(0.27),
-    belly = spine(0.62);
-  fin([back[0], back[1] - 7], {
+  fin(tail, { angle: trail - 0.42, length: 30, spread: 0.7, phase: 0 });
+  fin(tail, { angle: trail + 0.42, length: 27, spread: 0.7, phase: 1 });
+  const [top, breast, hip] = [spine(0.36), spine(0.27), spine(0.62)];
+  fin([top[0], top[1] - 7], {
     angle: Math.PI + 0.62,
     length: 15,
     spread: 0.9,
-    rays: 7,
     phase: 2,
   });
   fin([breast[0], breast[1] + 5], {
     angle: Math.PI - 0.85,
     length: 19,
     spread: 0.7,
-    rays: 7,
     phase: 3,
   });
-  fin([belly[0], belly[1] + 3], {
+  fin([hip[0], hip[1] + 3], {
     angle: Math.PI - 0.7,
     length: 11,
     spread: 0.7,
-    rays: 5,
     phase: 4,
   });
-  for (let k = 84; k >= 0; k--) {
-    const along = k / 84;
-    const [cx, cy] = spine(along);
-    const half =
-      along < 0.3
-        ? 9.2 * Math.sqrt(1 - ((0.3 - along) / 0.31) ** 2) + 0.4
-        : 9.4 * (1 - (along - 0.3) / 0.74) ** 0.8 + 0.9;
-    r(cx - 1, cy - half, 2, half * 2, cream);
-    r(cx - 1, cy - half, 2, half * 0.9, white);
-    r(cx - 1, cy + half * 0.72, 2, half * 0.28, '#e2c3c0');
-    const patch = Math.sqrt(
-      Math.max(
-        0,
-        1 - Math.abs(along - 0.1) / 0.09,
-        1 - Math.abs(along - 0.36) / 0.13,
-        1 - Math.abs(along - 0.66) / 0.12,
-      ),
+  const shareAt = (at: number) => (x - at) / 66;
+  const middle = (at: number) => spine(shareAt(at))[1];
+  const half = (at: number) => {
+    const share = shareAt(at);
+    return share < 0.3
+      ? 9.2 * Math.sqrt(Math.max(0, 1 - ((0.3 - share) / 0.3) ** 2)) + 0.05
+      : 9.4 * (1 - (share - 0.3) / 0.74) ** 0.8 + 0.6;
+  };
+  const back = (at: number) => middle(at) - half(at),
+    belly = (at: number) => middle(at) + half(at);
+  slab(
+    r,
+    x - 66,
+    x,
+    back,
+    belly,
+    shade(r, [0, y - 9, 0, y + 10], [white, white, cream, '#e2c3c0']),
+  );
+  ctx.save();
+  outline(ctx, x - 66, x, back, belly);
+  ctx.clip();
+  for (const [at, wide] of [
+    [0.1, 0.09],
+    [0.36, 0.13],
+    [0.66, 0.12],
+  ]) {
+    const patch = (px: number) =>
+      Math.sqrt(Math.max(0, 1 - ((shareAt(px) - at) / wide) ** 2)) * half(px);
+    const [from, to] = [x - (at + wide) * 66, x - (at - wide) * 66];
+    slab(
+      r,
+      from,
+      to,
+      (px) => back(px) - 1,
+      (px) => back(px) + patch(px) * 1.45,
+      orange,
     );
-    if (patch > 0.1) {
-      r(cx - 1, cy - half, 2, half * 1.45 * patch, orange);
-      r(cx - 1, cy - half, 2, half * 0.3 * patch, rust);
-    }
+    slab(
+      r,
+      from,
+      to,
+      (px) => back(px) - 1,
+      (px) => back(px) + patch(px) * 0.34,
+      rust,
+    );
   }
+  ctx.restore();
   const [ex, ey] = spine(0.085);
-  disc(r, ex, ey - 0.5, 2, 2, white);
-  r(ex - 1, ey - 1, 2, 2, M.ink);
+  disc(r, ex, ey - 0.5, 2, 1.75, white);
+  disc(r, ex + 0.3, ey - 0.4, 1.1, 0.95, M.ink);
+  disc(r, ex + 0.7, ey - 1, 0.35, 0.1, white);
 }
 
 export type LanternPlace = (index: number, time: number) => { x: number; y: number; size: number };
@@ -643,11 +849,12 @@ export function drawHeaven(
     isles = [],
     lanterns = 0,
     place = openSky,
-    seaTop = 188,
+    seaTop = SEA_TOP,
     koi = false,
   }: Heaven,
 ) {
-  stamp(ctx, backdrop(district, moon, camera, height), 0, 0);
+  drawBackdrop(ctx, district, moon, height, seaTop);
+  drawRidges(ctx, district, camera, seaTop - SEA_TOP);
   drawTwinkles(ctx, district, time);
   for (const isle of isles) drawIsle(ctx, isle, district, time);
   const swim = wrap(time / 90, 1) / 0.3;

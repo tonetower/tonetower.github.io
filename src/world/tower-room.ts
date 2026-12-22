@@ -1,9 +1,20 @@
 import type { WorldFrame } from '../types.ts';
-import { beam, bonsai, eave, hangingLantern, lattice, masonry, pillar } from './architecture.ts';
+import {
+  beam,
+  blossom,
+  bonsai,
+  eave,
+  hangingLantern,
+  lattice,
+  masonry,
+  pillar,
+  warmLight,
+} from './architecture.ts';
 import { ACCENTS, M } from './palette.ts';
 import {
   WIDTH,
   HEIGHT,
+  along,
   between,
   brush,
   cached,
@@ -12,11 +23,13 @@ import {
   districtOf,
   during,
   glow,
-  gradient,
   mix,
   scatter,
   settleDusk,
+  shade,
+  slab,
   stamp,
+  thread,
   type Brush,
   type Context,
   type Lamp,
@@ -103,14 +116,8 @@ function paintDoorway(r: Brush, [x, y, w, h]: Slot, state: DoorState) {
     return;
   }
   // A lit staircase leads up inside the wall.
-  for (let k = 0; k < 8; k++)
-    r(
-      x + k * w * 0.03,
-      y + k,
-      w - k * w * 0.06,
-      h - k,
-      gradient(['#7a3438', '#a9543a', '#d98a48', '#f3b765'], k / 7),
-    );
+  r.ctx.fillStyle = warmLight(r, x + w / 2, y + h * 0.3, h * 0.78);
+  r.ctx.fillRect(x, y, w, h);
   const steps = 7;
   for (let k = 0; k < steps; k++) {
     const inset = 2 + k * w * 0.05;
@@ -122,7 +129,6 @@ function paintDoorway(r: Brush, [x, y, w, h]: Slot, state: DoorState) {
     r(post, y, 5, h - 2, M.red);
     r(post, y, 1, h - 2, M.redLight);
   }
-  disc(r, x + w / 2, y + h * 0.2, w * 0.24, w * 0.2, '#ffcf86');
   hangingLantern(r, x + w / 2, y + 9, 0.8);
 }
 function paintDoorLeaf(r: Brush, [x, y, , h]: Slot, width: number, lit: boolean) {
@@ -200,28 +206,69 @@ function paintWindow(ctx: Context, [x, y, radius]: Circle) {
   disc(r, x, y, radius, radius, '#000000');
   ctx.globalCompositeOperation = 'source-over';
   if (radius < 30) return;
-  // Thin bars at the sides, a ledge at the foot, and nothing in front of the moon.
-  for (let k = 0; k < 3; k++) {
-    const away = radius - 1 - k * 7;
-    const half = Math.sqrt(Math.max(0, radius ** 2 - away ** 2));
-    r(x - away, y - half, 1, half * 2, M.redDark);
-    r(x + away, y - half, 1, half * 2, M.redDark);
-  }
-  r(x - radius * 0.72, y + radius * 0.7, radius * 1.44, 1, M.redDark);
+  // A plum tree outside reaches in and flowers, and nothing stands in front of the moon.
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x, y + 0.5, radius, 0, Math.PI * 2);
+  ctx.clip();
+  const reach = radius * 0.9;
+  const bough = (share: number) =>
+    [
+      x - radius + share * reach * 1.05,
+      y - radius * 0.72 + Math.sin(share * 2.6) * reach * 0.2 + share * share * reach * 0.2,
+    ] as const;
+  const twigs = [0.28, 0.5, 0.74].map((share, k) => {
+    const [fx, fy] = bough(share);
+    const long = reach * (0.34 - k * 0.05);
+    return along(
+      6,
+      (out) =>
+        [
+          fx + out * long * 0.8,
+          fy + (k === 1 ? -0.5 : 1) * out * long * (0.5 + out * 0.4),
+        ] as const,
+    );
+  });
+  thread(
+    r,
+    along(12, (share) => bough(share * 0.55)),
+    2.4,
+    '#3a2438',
+  );
+  thread(r, along(16, bough), 1.4, '#3a2438');
+  for (const twig of twigs) thread(r, twig, 0.9, '#3a2438');
+  const flowers = [bough(0.4), bough(0.62), bough(0.86), bough(1)];
+  for (const twig of twigs) flowers.push(twig[2], twig[4], twig[6]);
+  flowers.forEach(([fx, fy], k) => {
+    const size = k % 3 === 1 ? 1 : 1.5 + scatter(k) * 0.5;
+    blossom(r, fx, fy, size, k % 2 ? '#ffc2bd' : '#f79a9c', '#fff0c4');
+  });
+  ctx.restore();
 }
 
 // A paper umbrella left open to dry.
 function umbrella(r: Brush, x: number, ground: number, [base, light, dark]: readonly string[]) {
   const top = ground - 27;
   r(x - 1, top + 6, 2, 21, '#96604f');
-  for (let at = -21; at <= 21; at++) {
-    const out = Math.abs(at) / 21;
-    const from = top + out ** 2 * 14;
-    const scallop = Math.abs(Math.sin((at / 7) * Math.PI)) * 2;
-    r(x + at, from - 1, 1, 9 * (1 - out) + 5, M.ink);
-    r(x + at, from, 1, 9 * (1 - out) + 2 + scallop, at < -7 ? light : at < 8 ? base : dark);
-    if (Math.abs(at) % 7 === 0) r(x + at, from, 1, 8 * (1 - out) + 2, M.goldLight);
-  }
+  const dome = (at: number) => top + ((at - x) / 21) ** 2 * 14;
+  const hem = (at: number) =>
+    top + 14 - (1 - Math.abs(at - x) / 21) * 3 + Math.abs(Math.sin(((at - x) / 7) * Math.PI)) * 2;
+  slab(
+    r,
+    x - 22,
+    x + 22,
+    (at) => dome(at) - 1,
+    (at) => hem(at) + 1,
+    M.ink,
+  );
+  slab(r, x - 21, x + 21, dome, hem, shade(r, [x - 21, 0, x + 21, 0], [light, base, base, dark]));
+  for (const rib of [-14, -7, 0, 7, 14])
+    thread(
+      r,
+      along(8, (out) => [x + rib * out ** 0.7, between(top, hem(x + rib), out)]),
+      0.6,
+      M.goldLight + 'c0',
+    );
   r(x - 1, top - 4, 3, 4, M.gold);
 }
 // A lantern that still waits for its paper.
@@ -231,8 +278,15 @@ function lanternFrame(r: Brush, x: number, ground: number) {
   for (const leg of [-14, 11]) r(x + leg, ground - 10, 3, 10, M.plankDark);
   disc(r, x, ground - 22, 9, 9, M.goldDark);
   disc(r, x, ground - 22, 7, 7, '#3b3350');
-  for (const at of [-4, 0, 4]) r(x + at, ground - 30, 1, 16, M.gold);
-  for (const at of [-4, 2]) r(x - 8, ground - 22 + at, 16, 1, M.gold);
+  for (const bulge of [-7.6, -3.8, 0, 3.8, 7.6])
+    thread(
+      r,
+      along(12, (down) => [x + Math.sin(down * Math.PI) * bulge, ground - 30 + down * 17]),
+      0.7,
+      M.gold,
+    );
+  for (const at of [-4, 0, 4])
+    r(x - Math.sqrt(64 - at * at), ground - 21.5 + at, Math.sqrt(64 - at * at) * 2, 0.7, M.gold);
   r(x + 11, ground - 17, 5, 4, M.redLight);
 }
 function vines(r: Brush) {
@@ -243,12 +297,18 @@ function vines(r: Brush) {
     [360, 13],
     [401, 17],
     [409, 30],
-  ])
-    for (let k = 0; k < length; k++) {
-      const sway = Math.sin(k * 0.35 + x) * 1.6;
-      r(x + sway, 34 + k, 1, 1, M.pine);
-      if (k % 4 === 1) r(x + sway + (k % 8 === 1 ? -3 : 1), 34 + k, 3, 2, M.pineLight);
+  ]) {
+    const sway = (down: number) => x + Math.sin(down * 0.35 + x) * 1.6;
+    const stem = along(length, (share) => [sway(share * length), 34 + share * length] as const);
+    thread(r, stem, 0.8, M.pine);
+    for (let k = 2; k < length; k += 4) {
+      const side = k % 8 === 2 ? -1 : 1;
+      r.ctx.fillStyle = k % 3 ? M.pineLight : '#6da275';
+      r.ctx.beginPath();
+      r.ctx.ellipse(sway(k) + side * 1.8, 34 + k, 2.2, 1.1, side * 0.6, 0, Math.PI * 2);
+      r.ctx.fill();
     }
+  }
 }
 function paintProps(r: Brush, district: number, count: number) {
   if (district === 0 || district === 3) vines(r);
@@ -269,11 +329,14 @@ function paintGallery(r: Brush, count: number) {
     // A bamboo ladder leans between the lower doors.
     const lean = (y: number) =>
       between(LADDER.to, LADDER.from, (y - GALLERY + 16) / (224 - GALLERY + 16));
-    for (let y = GALLERY - 16; y < 224; y++)
-      for (const rail of [-8, 6]) {
-        r(lean(y) + rail - 1, y, 4, 1, M.ink);
-        r(lean(y) + rail, y, 2, 1, y % 19 < 2 ? '#c4dc9a' : '#a9824e');
-      }
+    for (const rail of [-7, 7]) {
+      const line = [
+        [lean(GALLERY - 16) + rail, GALLERY - 16],
+        [lean(224) + rail, 224],
+      ] as const;
+      thread(r, line, 3.4, M.ink);
+      thread(r, line, 1.8, '#b98f56');
+    }
     for (let y = GALLERY + 4; y < 220; y += 9) {
       r(lean(y) - 7, y, 14, 3, M.ink);
       r(lean(y) - 6, y, 12, 1, M.plankLight);

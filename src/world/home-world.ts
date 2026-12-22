@@ -3,6 +3,7 @@ import {
   balusters,
   eave,
   hangingLantern,
+  litDoor,
   moonWindow,
   pagoda,
   pillar,
@@ -13,6 +14,7 @@ import { drawHomeRewards } from './home-rewards.ts';
 import { M } from './palette.ts';
 import {
   WIDTH,
+  along,
   brush,
   cached,
   clamp,
@@ -20,7 +22,9 @@ import {
   glow,
   scatter,
   settleDusk,
+  slab,
   stamp,
+  thread,
   type Brush,
   type Context,
   type Lamp,
@@ -37,14 +41,26 @@ const FULL_HEIGHT = 288;
 function paintBridge(r: Brush) {
   const from = 212,
     to = 270;
-  for (let x = from; x < to; x++) {
-    const along = (x - from) / (to - from);
-    const arc = Math.sin(along * Math.PI) * 11;
-    r(x, GROUND + 5, 1, 16 - arc, M.ink);
-    r(x, GROUND + 5, 1, 14 - arc, M.red);
-    r(x, GROUND + 5, 1, 1, M.redLight);
-    r(x, GROUND + 18 - arc, 1, 1, M.gold);
-  }
+  const arc = (x: number) => GROUND + 19 - Math.sin(((x - from) / (to - from)) * Math.PI) * 11;
+  slab(
+    r,
+    from,
+    to,
+    () => GROUND + 5,
+    (x) => arc(x) + 2,
+    M.ink,
+  );
+  slab(r, from, to, () => GROUND + 5, arc, M.red);
+  r(from, GROUND + 5, to - from, 1, M.redLight);
+  thread(
+    r,
+    along(24, (share) => {
+      const x = from + share * (to - from);
+      return [x, arc(x)] as const;
+    }),
+    1.1,
+    M.gold,
+  );
   for (let x = from - 2; x <= to; x += 12) {
     r(x, GROUND - 13, 4, 14, M.ink);
     r(x, GROUND - 12, 3, 13, M.red);
@@ -59,11 +75,7 @@ function paintStation(r: Brush, x: number, lamps: Lamp[]) {
   for (let at = -40; at < 44; at += 7) r(x + at, GROUND - 47, 1, 48, '#4a2f44');
   moonWindow(r, x - 27, GROUND - 25, 9);
   moonWindow(r, x + 27, GROUND - 25, 9);
-  r(x - 12, GROUND - 34, 24, 35, M.ink);
-  r(x - 11, GROUND - 33, 22, 34, M.gold);
-  r(x - 9, GROUND - 31, 18, 32, '#d98a48');
-  r(x - 7, GROUND - 28, 14, 29, M.paper);
-  r(x - 5, GROUND - 25, 10, 26, M.paperLight);
+  litDoor(r, x - 8, GROUND - 29, 16, 30);
   for (const at of [-45, 38]) pillar(r, x + at, GROUND - 47, 48, 7);
   eave(r, x, GROUND - 46, 122, 20, { bells: true });
   lamps.push(

@@ -1,5 +1,13 @@
 import type { WorldFrame } from '../types.ts';
-import { balusters, bonsai, eave, hangingLantern, pagoda, planks } from './architecture.ts';
+import {
+  balusters,
+  bonsai,
+  eave,
+  hangingLantern,
+  moonGate,
+  pagoda,
+  planks,
+} from './architecture.ts';
 import { ACCENTS, M } from './palette.ts';
 import {
   HEIGHT,
@@ -15,6 +23,7 @@ import {
   scatter,
   settleDusk,
   stamp,
+  thread,
   type Context,
 } from './paint.ts';
 import { drawBigLantern } from './big-lantern.ts';
@@ -66,8 +75,8 @@ function drawLastRide(ctx: Context, t: number, x: number) {
   const up = during(t, 0, RIDE_SECONDS),
     leave = during(t, RIDE_SECONDS + 0.1, 2.6);
   const size = between(1, 0.12, leave ** 0.7);
-  const width = Math.round(66 * size),
-    height = Math.round(70 * size);
+  const width = 66 * size,
+    height = 70 * size;
   const cx = between(between(x - 44, x + 8, up), 60, leave),
     cy = between(between(300, 128, up), 24, leave);
   if (width <= 14) {
@@ -144,11 +153,7 @@ function drawArrival(ctx: Context, t: number, reduced: boolean) {
     paint(318, 110, 132, 94, M.ink);
     paint(319, 111, 130, 93, '#8a4a52');
     for (let x = 324; x < 446; x += 9) paint(x, 111, 1, 93, '#6b3745');
-    disc(paint, 384, 164, 39, 39, M.ink);
-    disc(paint, 384, 164, 38, 38, M.gold);
-    disc(paint, 384, 164, 34, 34, '#d98a48');
-    disc(paint, 384, 165, 30, 30, M.paper);
-    disc(paint, 384, 167, 23, 23, M.paperLight);
+    moonGate(paint, 384, 164, 34);
     paint(346, 203, 76, 1, M.goldLight);
     for (const x of [322, 438]) {
       paint(x - 1, 110, 10, 94, M.ink);
@@ -203,28 +208,37 @@ const BURSTS = [
   { x: 330, y: 58, reach: 20, colors: ['#ffb3a0', M.paperLight] },
 ] as const;
 function drawFireworks(ctx: Context, t: number) {
-  const r = brush(ctx);
-  BURSTS.forEach(({ x, y, reach, colors }, k) => {
+  BURSTS.forEach((burst, k) => {
     const age = (t - 2.4 + (3 - k) * 1.4) % 4.8;
-    if (t < 2.4 + k * 1.4 || age > 2.2) return;
-    const open = 1 - (1 - clamp(age / 0.9)) ** 3;
-    const fade = 1 - clamp((age - 0.7) / 1.5);
-    if (age < 0.5) glow(ctx, x, y, reach * 1.6, colors[0], 0.5 * (1 - age / 0.5));
-    for (let ray = 0; ray < 18; ray++) {
-      const turn = (ray / 18) * Math.PI * 2;
-      const far = reach * open * (ray % 2 ? 0.66 : 1);
-      for (let step = 0; step < 5; step++) {
-        const at = far * (1 - step * 0.13);
-        ctx.globalAlpha = fade * (1 - step * 0.2);
-        r(
-          x + Math.cos(turn) * at,
-          y + Math.sin(turn) * at + age * age * 3.4 - step * age * 0.6,
-          step ? 1 : 2,
-          step ? 1 : 2,
-          colors[ray % 2],
-        );
-      }
-    }
+    if (t >= 2.4 + k * 1.4 && age <= 2.2) drawFirework(ctx, { ...burst, age });
   });
+}
+interface Firework {
+  x: number;
+  y: number;
+  reach: number;
+  colors: readonly [string, string];
+  age: number;
+}
+export function drawFirework(ctx: Context, { x, y, reach, colors, age }: Firework) {
+  const r = brush(ctx);
+  const open = 1 - (1 - clamp(age / 0.9)) ** 3;
+  const fade = 1 - clamp((age - 0.7) / 1.5);
+  if (age < 0.5) glow(ctx, x, y, reach * 1.6, colors[0], 0.5 * (1 - age / 0.5));
+  for (let ray = 0; ray < 18; ray++) {
+    const turn = (ray / 18) * Math.PI * 2;
+    const far = reach * open * (ray % 2 ? 0.66 : 1);
+    const at = (back: number) =>
+      [
+        x + Math.cos(turn) * far * back,
+        y + Math.sin(turn) * far * back + age * age * 3.4 * back,
+      ] as const;
+    // A spark with a tail that thins out behind it
+    ctx.globalAlpha = fade * 0.4;
+    thread(r, [at(0.4), at(1)], 0.7, colors[ray % 2]);
+    ctx.globalAlpha = fade;
+    thread(r, [at(0.75), at(1)], 1.1, colors[ray % 2]);
+    disc(r, at(1)[0], at(1)[1] - 0.5, 1.1, 0.85, '#ffffff');
+  }
   ctx.globalAlpha = 1;
 }

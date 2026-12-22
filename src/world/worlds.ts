@@ -5,7 +5,7 @@ export { doorSlots } from './tower-layout.ts';
 export const answerObject = (floor: number) => (stageOf(floor) === 'landing' ? 'lantern' : 'door');
 /**
  * Tone Tower's illustrated places.
- * All artwork is drawn locally on a shared pixel grid. The game owns controls, timing and progression;
+ * All artwork is drawn locally on one shared stage, 480 units wide. The game owns controls, timing and progression;
  * these renderers only turn a snapshot into a scene.
  */
 export const districts = {

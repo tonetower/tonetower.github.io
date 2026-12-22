@@ -1,5 +1,6 @@
 import { test } from 'vitest';
 import { assert } from 'vitest';
+import { FINE } from '../../src/world/paint.ts';
 import { animateWorld } from '../../src/world/world-runtime.ts';
 
 for (const height of [240, 400]) {
@@ -44,9 +45,9 @@ for (const height of [240, 400]) {
         height,
         phase: 'answering',
       });
-      assert.equal(canvas.width, 960, 'backing width must not double again on retry');
-      assert.equal(canvas.height, height * 2);
-      assert.deepEqual(transforms.at(-1), [2, 0, 0, 2, 0, 0]);
+      assert.equal(canvas.width, 480 * FINE, 'backing width must not grow again on retry');
+      assert.equal(canvas.height, height * FINE);
+      assert.deepEqual(transforms.at(-1), [FINE, 0, 0, FINE, 0, 0]);
       assert.equal(frames.size, 1);
       const [id, frame] = [...frames][0];
       frames.delete(id);

@@ -6,6 +6,7 @@ import {
   eave,
   hangingLantern,
   lattice,
+  litDoor,
   moonWindow,
   pillar,
   planks,
@@ -15,6 +16,7 @@ import { ACCENTS, M } from './palette.ts';
 import {
   HEIGHT,
   WIDTH,
+  along,
   between,
   brush,
   cached,
@@ -27,6 +29,7 @@ import {
   scatter,
   settleDusk,
   stamp,
+  thread,
   type Context,
   type Lamp,
 } from './paint.ts';
@@ -88,11 +91,7 @@ function paintLanding(ctx: Context, district: number) {
   moonWindow(r, 69, 100, 19);
   lamps.push({ x: 69, y: 100, radius: 56 });
   // An open door with the light of the stairs
-  r(46, 148, 46, 76, M.ink);
-  r(47, 149, 44, 75, M.gold);
-  r(49, 151, 40, 73, M.redDark);
-  for (let k = 0; k < 6; k++)
-    r(53 + k * 2, 153 + k * 3, 32 - k * 4, 71 - k * 3, mix('#a9543a', '#ffd68c', k / 5));
+  litDoor(r, 51, 153, 36, 71);
   lamps.push({ x: 69, y: 190, radius: 60, strength: 0.8 });
   // The landing is a jetty with nothing but cloud underneath.
   planks(r, 0, DECK, 448);
@@ -100,10 +99,16 @@ function paintLanding(ctx: Context, district: number) {
     r(x - 1, 232, 9, 8, M.ink);
     r(x, 232, 7, 8, M.red);
     r(x, 232, 2, 8, M.redLight);
-    for (let k = 0; k < 7; k++) {
-      r(x - 2 - k, 233 + k, 3, 2, M.redDark);
-      r(x + 6 + k, 233 + k, 3, 2, M.redDark);
-    }
+    for (const side of [-1, 1])
+      thread(
+        r,
+        [
+          [x + 3.5 + side * 4, 233],
+          [x + 3.5 + side * 11, 241],
+        ],
+        2.4,
+        M.redDark,
+      );
   }
   balusters(r, 122, 136, DECK - 21, 21);
   bonsai(r, 32, DECK, 0.7, -1);
@@ -122,16 +127,16 @@ function drawRope(ctx: Context, [x, y, w, h]: Slot, index: number, bob: number) 
   const cx = x + w / 2,
     from = y + bob + h + 25;
   const peg = cx + (scatter(index) - 0.5) * 12;
-  for (let at = from; at < DECK - 3; at++) {
-    const down = (at - from) / Math.max(1, DECK - 3 - from);
-    r(
-      between(cx, peg, down) + Math.sin(down * Math.PI) * 4,
-      at,
-      1,
-      1,
-      Math.round(at) % 3 ? M.plankLight : '#8c574e',
-    );
-  }
+  const line = along(
+    12,
+    (down) =>
+      [
+        between(cx, peg, down) + Math.sin(down * Math.PI) * 4,
+        between(from, DECK - 3, down),
+      ] as const,
+  );
+  thread(r, line, 1.6, M.ink + 'a0');
+  thread(r, line, 0.8, M.plankLight);
   r(peg - 2, DECK - 7, 6, 7, M.ink);
   r(peg - 1, DECK - 7, 4, 7, M.gold);
 }
@@ -183,8 +188,8 @@ export function drawLanternArrival(ctx: Context, s: WorldFrame, stand: number) {
     leave = during(age, 0.7, 1.9);
   const home = homeOf(floor % 20, s.time);
   const size = between(1, 0.12, leave ** 0.7);
-  const w = Math.round(width * size),
-    h = Math.round(height * size);
+  const w = width * size,
+    h = height * size;
   const cx = between(between(x, dock.x, fly) + width / 2, home.x, leave),
     cy = between(between(left, dock.y, fly) + height / 2, home.y, leave);
   const hop = during(age, 0.5, 0.3);

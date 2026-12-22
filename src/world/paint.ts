@@ -1,21 +1,36 @@
-// Pixel tools shared by every scene: an integer brush, colour mixing, stepped light and cached layers.
+// Drawing tools shared by every scene: a brush, smooth shapes, colour mixing, soft light and cached layers.
 export type Context = CanvasRenderingContext2D;
-export type Brush = (x: number, y: number, w: number, h: number, color: string) => void;
+export interface Brush {
+  (x: number, y: number, w: number, h: number, color: string): void;
+  readonly ctx: Context;
+}
 
 export const WIDTH = 480;
 export const HEIGHT = 240;
+// The stage is 480 units wide, and every unit is drawn this many times finer.
+export const FINE = 3;
+export const snap = (n: number) => Math.round(n * FINE) / FINE;
 
+const brushes = new WeakMap<Context, Brush>();
+// Straight parts land exactly on the fine grid, so neighbours meet without a seam.
 export function brush(ctx: Context): Brush {
-  return (x, y, w, h, color) => {
+  const known = brushes.get(ctx);
+  if (known) return known;
+  const paint = (x: number, y: number, w: number, h: number, color: string) => {
     if (w <= 0 || h <= 0) return;
+    const left = snap(x),
+      top = snap(y);
     ctx.fillStyle = color;
     ctx.fillRect(
-      Math.round(x),
-      Math.round(y),
-      Math.max(1, Math.round(w)),
-      Math.max(1, Math.round(h)),
+      left,
+      top,
+      Math.max(1 / FINE, snap(x + w) - left),
+      Math.max(1 / FINE, snap(y + h) - top),
     );
   };
+  const made = Object.assign(paint, { ctx });
+  brushes.set(ctx, made);
+  return made;
 }
 
 export const clamp = (n: number, low = 0, high = 1) => Math.max(low, Math.min(high, n));
@@ -56,15 +71,66 @@ export const grain = (x: number, seed = 0) => {
   return between(scatter(cell + seed * 57), scatter(cell + 1 + seed * 57), ease(x - cell));
 };
 
-export function disc(r: Brush, x: number, y: number, rx: number, ry: number, color: string) {
-  for (let row = -Math.ceil(ry); row <= ry; row++) {
-    const half = Math.round(rx * Math.sqrt(Math.max(0, 1 - (row / (ry + 0.35)) ** 2)));
-    if (half > 0) r(x - half, y + row, half * 2, 1, color);
-  }
+type Ink = string | CanvasGradient;
+export function disc({ ctx }: Brush, x: number, y: number, rx: number, ry: number, color: Ink) {
+  if (rx <= 0 || ry <= 0) return;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.ellipse(x, y + 0.5, rx, ry + 0.25, 0, 0, Math.PI * 2);
+  ctx.fill();
+}
+type Edge = (x: number) => number;
+// The outline of everything between two curves, from left to right and back.
+export function outline(ctx: Context, from: number, to: number, top: Edge, bottom: Edge) {
+  const steps = Math.max(2, Math.ceil(to - from));
+  const at = (k: number) => from + ((to - from) * k) / steps;
+  ctx.beginPath();
+  for (let k = 0; k <= steps; k++) ctx.lineTo(at(k), top(at(k)));
+  for (let k = steps; k >= 0; k--) ctx.lineTo(at(k), bottom(at(k)));
+  ctx.closePath();
+}
+export function slab(
+  { ctx }: Brush,
+  from: number,
+  to: number,
+  top: Edge,
+  bottom: Edge,
+  color: Ink,
+) {
+  if (to <= from) return;
+  outline(ctx, from, to, top, bottom);
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+// A thread through a row of points, with round ends.
+export function thread(
+  { ctx }: Brush,
+  points: readonly (readonly [x: number, y: number])[],
+  width: number,
+  color: Ink,
+) {
+  if (!points.length) return;
+  ctx.beginPath();
+  for (const [x, y] of points) ctx.lineTo(x, y);
+  ctx.lineWidth = width;
+  ctx.lineCap = ctx.lineJoin = 'round';
+  ctx.strokeStyle = color;
+  ctx.stroke();
+}
+export const along = <T>(steps: number, place: (share: number) => T) =>
+  Array.from({ length: steps + 1 }, (_, k) => place(k / steps));
+export function shade(
+  { ctx }: Brush,
+  [x0, y0, x1, y1]: readonly [number, number, number, number],
+  colors: readonly string[],
+) {
+  const fill = ctx.createLinearGradient(x0, y0, x1, y1);
+  colors.forEach((color, k) => fill.addColorStop(k / (colors.length - 1), color));
+  return fill;
 }
 
 // Still artwork is drawn once and reused. The oldest layers go first when space runs out.
-const PIXEL_BUDGET = 14_000_000;
+const LAYER_BUDGET = 24_000_000;
 const layers = new Map<string, HTMLCanvasElement>();
 let pixels = 0;
 export function cached(
@@ -82,44 +148,41 @@ export function cached(
   const { canvas, ctx } = createLayer(width, height);
   paint(ctx);
   layers.set(key, canvas);
-  pixels += width * height;
+  pixels += canvas.width * canvas.height;
   for (const [oldKey, old] of layers) {
-    if (pixels <= PIXEL_BUDGET || oldKey === key) break;
+    if (pixels <= LAYER_BUDGET || oldKey === key) break;
     layers.delete(oldKey);
     pixels -= old.width * old.height;
   }
   return canvas;
 }
-function createLayer(width = WIDTH, height = HEIGHT) {
+function createLayer(width: number, height: number) {
   const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
+  canvas.width = Math.ceil(width * FINE);
+  canvas.height = Math.ceil(height * FINE);
   const ctx = canvas.getContext('2d')!;
-  ctx.imageSmoothingEnabled = false;
+  ctx.scale(FINE, FINE);
   return { canvas, ctx };
 }
 export function stamp(ctx: Context, image: HTMLCanvasElement, x: number, y: number, alpha = 1) {
   if (alpha <= 0) return;
   const before = ctx.globalAlpha;
-  ctx.imageSmoothingEnabled = false;
   ctx.globalAlpha = before * Math.min(1, alpha);
-  ctx.drawImage(image, Math.round(x), Math.round(y));
+  ctx.drawImage(image, snap(x), snap(y), image.width / FINE, image.height / FINE);
   ctx.globalAlpha = before;
 }
 
-const LIGHT_STEPS = 14;
-function lightSprite(radius: number, color: string) {
-  return cached(['light', radius, color].join(), radius * 2, radius * 2, (ctx) => {
-    const image = ctx.createImageData(radius * 2, radius * 2);
-    const rgb = [1, 3, 5].map((at) => channel(color, at));
-    for (let y = 0; y < radius * 2; y++)
-      for (let x = 0; x < radius * 2; x++) {
-        const near = ease(1 - Math.hypot(x - radius + 0.5, y - radius + 0.5) / radius);
-        const at = (y * radius * 2 + x) * 4;
-        image.data.set(rgb, at);
-        image.data[at + 3] = (Math.round(near * LIGHT_STEPS) / LIGHT_STEPS) * 255;
-      }
-    ctx.putImageData(image, 0, 0);
+const LIGHT_SIZE = 64;
+function lightSprite(color: string) {
+  return cached(['light', color].join(), LIGHT_SIZE, LIGHT_SIZE, (ctx) => {
+    const middle = LIGHT_SIZE / 2;
+    const fill = ctx.createRadialGradient(middle, middle, 0, middle, middle, middle);
+    for (let k = 0; k <= 24; k++) {
+      const alpha = Math.round(ease(1 - k / 24) * 255);
+      fill.addColorStop(k / 24, color + alpha.toString(16).padStart(2, '0'));
+    }
+    ctx.fillStyle = fill;
+    ctx.fillRect(0, 0, LIGHT_SIZE, LIGHT_SIZE);
   });
 }
 export function glow(
@@ -132,11 +195,12 @@ export function glow(
   blend: GlobalCompositeOperation = 'screen',
 ) {
   if (alpha <= 0.004 || radius < 1) return;
-  const size = Math.round(radius);
-  const before = ctx.globalCompositeOperation;
+  const { globalCompositeOperation: blended, globalAlpha: before } = ctx;
   ctx.globalCompositeOperation = blend;
-  stamp(ctx, lightSprite(size, color), Math.round(x) - size, Math.round(y) - size, clamp(alpha));
-  ctx.globalCompositeOperation = before;
+  ctx.globalAlpha = before * clamp(alpha);
+  ctx.drawImage(lightSprite(color), x - radius, y - radius, radius * 2, radius * 2);
+  ctx.globalAlpha = before;
+  ctx.globalCompositeOperation = blended;
 }
 
 export interface Lamp {
@@ -151,7 +215,8 @@ export function settleDusk(
   ctx: Context,
   { night, amount, lamps }: { night: string; amount: number; lamps: Lamp[] },
 ) {
-  const { width, height } = ctx.canvas;
+  const width = ctx.canvas.width / FINE,
+    height = ctx.canvas.height / FINE;
   const dusk = createLayer(width, height);
   dusk.ctx.globalAlpha = amount;
   brush(dusk.ctx)(0, 0, width, height, night);
@@ -159,7 +224,7 @@ export function settleDusk(
   for (const { x, y, radius, strength = 1 } of lamps)
     glow(dusk.ctx, x, y, radius, '#ffffff', strength, 'destination-out');
   ctx.globalCompositeOperation = 'source-atop';
-  ctx.drawImage(dusk.canvas, 0, 0);
+  ctx.drawImage(dusk.canvas, 0, 0, width, height);
   ctx.globalCompositeOperation = 'source-over';
   for (const { x, y, radius, strength = 1, color = '#ffb765' } of lamps)
     glow(ctx, x, y, radius * 0.85, color, 0.3 * strength, 'source-atop');

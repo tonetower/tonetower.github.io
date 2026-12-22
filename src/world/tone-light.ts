@@ -1,6 +1,16 @@
 import type { Point } from '../types.ts';
 import { hangingLantern } from './architecture.ts';
-import { between, brush, clamp, disc, during, glow, scatter, type Context } from './paint.ts';
+import {
+  between,
+  brush,
+  clamp,
+  disc,
+  during,
+  glow,
+  scatter,
+  thread,
+  type Context,
+} from './paint.ts';
 import { drawSkyLantern } from './sky.ts';
 // A correct answer is drawn at the pitch it was spoken, as a line of light.
 
@@ -57,38 +67,37 @@ export function drawContour(
 ) {
   if (!tones.length || drawn <= 0 || alpha <= 0) return;
   const r = brush(ctx);
-  const share = width / tones.length;
   const before = ctx.globalAlpha;
   ctx.globalAlpha = before * alpha;
-  let head: Point | undefined;
+  let head: readonly [number, number] | undefined;
   tones.forEach((path, syllable) => {
-    for (const stroke of strokesOf(path))
-      for (let k = 1; k < stroke.length; k++) {
-        const [a, b] = [stroke[k - 1], stroke[k]].map((point) => ({
-          along: (syllable + point.x / GUIDE.width) / tones.length,
+    for (const stroke of strokesOf(path)) {
+      const line = stroke
+        .map((point) => ({
+          share: (syllable + point.x / GUIDE.width) / tones.length,
           down: (point.y - GUIDE.middle) / GUIDE.middle,
-        }));
-        if (a.along > drawn) return;
-        const steps = Math.max(1, Math.ceil(((b.along - a.along) * width) / 2));
-        for (let step = 0; step < steps; step++) {
-          const along = between(a.along, b.along, step / steps);
-          if (along > drawn) return;
-          const at = place({
-            x: x + along * width,
-            y: y + between(a.down, b.down, step / steps) * height,
-          });
-          const inner = ((along * width) % share) / share;
-          const thick = 2 + Math.sin(inner * Math.PI) * 2;
-          if ((k + step) % 3 === 0) glow(ctx, at.x, at.y, 16, '#ffb35c', 0.22);
-          r(at.x, at.y - thick / 2 - 1, 3, thick + 2, '#ffb45f');
-          r(at.x, at.y - thick / 2, 3, thick, '#fff6d8');
-          head = at;
-        }
-      }
+        }))
+        .filter(({ share }) => share <= drawn)
+        .map(({ share, down }) => {
+          const at = place({ x: x + share * width, y: y + down * height });
+          return [at.x, at.y] as const;
+        });
+      if (!line.length) continue;
+      // Light around the line first, then the line itself
+      for (const [wide, color] of [
+        [15, '#ffb35c1c'],
+        [10, '#ffb35c2e'],
+        [6.5, '#ffb35c55'],
+        [4.2, '#ffc27a'],
+        [2.4, '#fff6d8'],
+      ] as const)
+        thread(r, line, wide, color);
+      head = line.at(-1);
+    }
   });
   if (head && drawn < 1) {
-    glow(ctx, head.x, head.y, 26, '#ffd79a', 0.8);
-    disc(r, head.x, head.y, 3, 3, '#ffffff');
+    glow(ctx, head[0], head[1], 26, '#ffd79a', 0.8);
+    disc(r, head[0], head[1] - 0.5, 3, 2.75, '#ffffff');
   }
   ctx.globalAlpha = before;
 }
