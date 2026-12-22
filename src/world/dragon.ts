@@ -17,13 +17,24 @@ export interface Dragon {
   glowing?: boolean;
   // Which joints of the spine are in view, for a body that winds around something.
   shown?: (joint: number) => boolean;
+  // Where the body goes out of view around a corner, it ends in a bend and not in a cut.
+  bends?: boolean;
 }
 
 const rollOf = (turn: number) => clamp(Math.cos(turn) * 1.7, -1, 1);
 
 export function drawDragon(
   ctx: Context,
-  { spine, size, time, colors, awake = true, glowing = false, shown = () => true }: Dragon,
+  {
+    spine,
+    size,
+    time,
+    colors,
+    awake = true,
+    glowing = false,
+    shown = () => true,
+    bends = false,
+  }: Dragon,
 ) {
   const r = brush(ctx);
   const { base, light, dark, belly, mane } = SCALES[colors];
@@ -99,6 +110,7 @@ export function drawDragon(
     const spikes = (ridge: boolean) => {
       for (const k of joints) {
         if (k % 4 || k < 4 || k > last - 2) continue;
+        if (bends && (k - from < 3 || to - k < 3)) continue;
         const roll = rollAt(k);
         // Seen from above, the crest runs down the middle of the back.
         if (Math.abs(roll) < 0.8 !== ridge) continue;
@@ -114,8 +126,11 @@ export function drawDragon(
     };
     spikes(false);
     const edge = (across: number) => joints.map((k) => side(k, across));
+    const ends = bends ? [from, to].filter((k) => k > 0 && k < last - 1) : [];
+    for (const k of ends) disc(r, spine[k][0], spine[k][1], thick(k) + 1, thick(k) + 0.75, M.ink);
     // Only the long sides are inked, so a body cut in two by the moon shows no seam.
     for (const across of [-1, 1]) thread(r, edge(across), 2, M.ink);
+    for (const k of ends) disc(r, spine[k][0], spine[k][1], thick(k), thick(k) - 0.25, base);
     shape([...edge(-1), ...edge(1).reverse()], base);
     strip((roll) => (roll > 0 ? [1 - roll * 0.7, 1] : [-1, -1 - roll * 0.7]), belly);
     strip((roll) => [clamp(-roll - 0.24, -0.98, 1), clamp(-roll + 0.24, -1, 0.98)], light + 'b0');
@@ -172,7 +187,7 @@ export function drawDragon(
 // On its own for a dragon who lies still and only looks around
 export function drawDragonHead(
   ctx: Context,
-  { spine, size, time, colors, awake = true }: Omit<Dragon, 'glowing' | 'shown'>,
+  { spine, size, time, colors, awake = true }: Omit<Dragon, 'glowing' | 'shown' | 'bends'>,
 ) {
   const last = spine.length - 1;
   const [[fromX, fromY], [x, y]] = [spine[last - 1], spine[last]];

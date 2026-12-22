@@ -66,7 +66,8 @@ function drawTowerDragon(ctx: Context, time: number, awake: boolean) {
     drawDragon(layer, {
       ...dragon,
       time: 0,
-      shown: (joint) => joint < coils.length - 1 && Math.sin(coilTurns[joint]) > -0.1,
+      shown: (joint) => joint < coils.length - 1 && Math.sin(coilTurns[joint]) > 0.12,
+      bends: true,
     }),
   );
   stamp(ctx, body, 0, 0);

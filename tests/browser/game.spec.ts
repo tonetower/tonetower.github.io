@@ -408,7 +408,8 @@ test('Skyrail and practice results lead to a review of the missed words', async 
   for (let miss = 0; miss < 4; miss++) {
     await page.clock.runFor(150);
     missed.push(await prompt());
-    await page.clock.runFor(16000);
+    // Only the deadline matters here, so the pictures on the way to it are skipped.
+    await page.clock.fastForward(16000);
     if (miss < 3) await page.locator('#continue-game').click();
   }
   await expect(review).toBeEnabled();
