@@ -193,34 +193,37 @@ test('Tower intro, crossing, mistake review and failed-run practice', async ({ p
   );
   await expect(page.getByRole('button', { name: 'Practice your mistakes' })).toBeEnabled();
   await page.evaluate(() => {
+    const show = async (image: Blob, text: string) => {
+      const { width, height } = await createImageBitmap(image);
+      document.title = `${image.type} ${width}x${height} ${text}`;
+    };
     navigator.canShare = ({ files } = {}) => files?.[0]?.type === 'image/png';
     navigator.share = async ({ files, text } = {}) => {
-      const file = files?.[0];
-      if (file) {
-        const bitmap = await createImageBitmap(file);
-        document.title = `${file.name} ${bitmap.width}x${bitmap.height} ${text}`;
-      }
-      throw new DOMException('Sharing blocked', 'NotAllowedError');
+      document.body.dataset.menu = files?.[0].name;
+      if (files) await show(files[0], text ?? '');
     };
+    navigator.clipboard.write = async ([item]) =>
+      show(await item.getType('image/png'), await (await item.getType('text/plain')).text());
   });
-  await page.evaluate(() => {
-    navigator.clipboard.writeText = async (text) => {
-      document.body.dataset.copied = text;
-    };
-  });
-  await page.locator('#share-score').click();
-  const preview = page.getByRole('dialog');
-  await expect(preview.getByRole('img')).toHaveAccessibleName(
-    /Tone Tower Cantonese.*4 misses.*1 floor climbed.*Missed \S+( [a-z]+\d)+ · Picked tone \d instead of tone \d$/,
-  );
-  await preview.getByRole('button', { name: 'Share', exact: true }).click();
+  const share = page.locator('#share-score');
+  await expect(share).toHaveText('Share');
+  await share.click();
   await expect(page).toHaveTitle(
-    'tone-tower-cantonese-tower.png 960x960 I climbed 1 floor on Normal in Tone Tower (Cantonese). Can you beat me? https://tonetower.github.io/cantonese/',
+    'image/png 960x960 I climbed 1 floor on Normal in Tone Tower (Cantonese). Can you beat me? https://tonetower.github.io/cantonese/',
   );
-  // A blocked system menu falls back to copying.
-  await expect(preview.getByRole('status')).toContainText('Score and link copied');
-  await expect(page.locator('body')).toHaveAttribute('data-copied', /^I climbed 1 floor .* https:/);
-  await page.keyboard.press('Escape');
+  // Touch devices open their share menu, computers copy.
+  if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) {
+    await expect(page.locator('body')).toHaveAttribute(
+      'data-menu',
+      'tone-tower-cantonese-tower.png',
+    );
+    await expect(share).toHaveText('Share');
+  } else {
+    await expect(page.locator('body')).not.toHaveAttribute('data-menu');
+    await expect(share).toHaveText('Copied');
+    await page.clock.runFor(2600);
+    await expect(share).toHaveText('Share');
+  }
   await page.getByRole('button', { name: 'Practice this tone combination' }).click();
   await expect(page.getByRole('heading', { name: 'Practice tones' })).toBeVisible();
   await expect(page.locator('.game-progress-label')).toHaveText('0 / 20');
@@ -373,32 +376,22 @@ test('missed-sound practice retains multi-syllable recordings from the tower', a
   await page.clock.runFor(100);
   await page.getByRole('button', { name: 'See practice results' }).click();
   await expect(page.getByRole('heading', { name: 'Practice complete' })).toBeVisible();
-  await page.getByRole('button', { name: 'Share score' }).click();
-  const card = page.getByRole('dialog').getByRole('img');
-  await expect(card).toHaveAccessibleName(/Cantonese.*Tone practice.*of 4 correct/);
-  // Browsers without a system share menu copy the score and link instead.
+  // Browsers without a share menu or picture copying still copy the score and link.
   await page.evaluate(() => {
     Object.defineProperty(navigator, 'share', { value: undefined });
+    navigator.clipboard.write = async () => {
+      throw new DOMException('No pictures', 'NotAllowedError');
+    };
     navigator.clipboard.writeText = async (text) => {
       document.title = text;
     };
-    navigator.clipboard.write = async ([item]) => {
-      document.title = `copied ${item.types[0]}`;
-    };
   });
-  const sharing = page.getByRole('dialog');
-  await sharing.getByRole('button', { name: 'Share', exact: true }).click();
-  await expect(sharing.getByRole('status')).toHaveText(
-    'Score and link copied. Paste them anywhere.',
-  );
+  await page.getByRole('button', { name: 'Share', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Copied' })).toBeFocused();
   await expect(page).toHaveTitle(
     /^I got \d of 4 right .* Can you beat me\? https:\/\/tonetower\.github\.io\/cantonese\/$/,
   );
-  await sharing.getByRole('button', { name: 'Copy image' }).click();
-  await expect(page).toHaveTitle('copied image/png');
   await expectNoOverflow(page);
-  await page.keyboard.press('Escape');
-  await expect(page.locator('#share-score')).toBeFocused();
   await expect(page.getByText('One to listen to again')).toHaveCount(0);
   await expect(page.getByText('Copy session summary')).toHaveCount(0);
   await page.getByRole('button', { name: 'Practice again' }).click();

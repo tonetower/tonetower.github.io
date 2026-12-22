@@ -5,10 +5,10 @@ import { drawFinale } from '../world/world-finale.ts';
 import { createRailJourney } from '../world/rail-journey.ts';
 import { sceneMotion } from '../world/world-motion.ts';
 import { doorSlots, progressUnit } from '../world/worlds.ts';
-import { required } from './dom.ts';
 import { BLANK_MARK_PATH, toneDefinition } from './tone-presentation.ts';
 
 const SIZE = 480;
+const IMAGE_TYPE = 'image/png';
 const PANEL_TOP = 318;
 const CHALLENGE = 'Can you beat me?';
 // The pixel scene is enlarged, with its left and top edges cropped to frame the player.
@@ -45,7 +45,6 @@ function lostRoom(run: Run) {
       spelling: profile.format(s.transcription),
     })),
     note: spoken ? `Said with ${name(target.tone)}` : '',
-    summary: picked === undefined ? '' : `Picked ${name(picked)} instead of ${name(target.tone)}`,
   };
 }
 type Room = NonNullable<ReturnType<typeof lostRoom>>;
@@ -451,78 +450,65 @@ function drawCard(canvas: HTMLCanvasElement, details: ScoreDetails) {
   return true;
 }
 
-export function showScoreCard(
-  run: Run,
-  textLanguage: string,
-  body: HTMLElement,
-  openDialog: (html: string) => void,
-) {
-  const details = scoreDetails(run);
-  openDialog(
-    /* HTML */ `<h2 id="dialog-title">Share your score</h2>
-      <canvas class="score-card" width="960" height="960" role="img"></canvas>
-      <div class="results-actions">
-        <button type="button" class="primary" id="share-card" disabled>Share</button>
-        <button type="button" class="secondary" id="copy-image" hidden>Copy image</button>
-      </div>
-      <p role="status">Preparing image…</p>`,
-  );
-  const canvas = body.querySelector('canvas')!;
-  // Browsers pick regional character shapes from the canvas language.
+function cardImage(details: ScoreDetails, textLanguage: string) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = SIZE * 2;
+  // Browsers pick regional character shapes from the language of a canvas on the page.
   canvas.lang = textLanguage;
-  const status = required(body, '[role="status"]');
-  const summary = [
-    `Tone Tower ${details.language}`,
-    ...details.facts,
-    `${details.count} ${details.unit}`,
-    details.milestone,
-    details.missed && `Missed ${details.missed.text} ${details.missed.spelling}`.trim(),
-    details.room?.summary,
-  ]
-    .filter(Boolean)
-    .join(' · ');
-  canvas.setAttribute('aria-label', summary);
-  const share = body.querySelector<HTMLButtonElement>('#share-card')!;
-  // Sharing always works: the system menu where there is one, the clipboard elsewhere.
-  function enableShare(data: ShareData) {
-    share.disabled = false;
-    share.onclick = async () => {
-      status.textContent = '';
-      try {
-        if (navigator.share) return await navigator.share(data);
-      } catch (error) {
-        if (error instanceof DOMException && error.name === 'AbortError') return;
-      }
-      try {
-        await navigator.clipboard.writeText(details.message);
-        status.textContent = 'Score and link copied. Paste them anywhere.';
-      } catch {
-        status.textContent = details.message;
-      }
-    };
-  }
-  function unavailable() {
-    status.textContent = 'Couldn’t create the image. ' + summary;
-    enableShare({ text: details.message });
-  }
-  if (!drawCard(canvas, details)) return unavailable();
-  canvas.toBlob((blob) => {
-    if (!blob) return unavailable();
-    status.textContent = '';
-    const files = [new File([blob], details.filename, { type: blob.type })];
-    // The link travels inside the text: a separate URL makes some apps drop the picture.
-    const challenge = { files, text: details.message };
-    enableShare(navigator.canShare?.(challenge) ? challenge : { text: details.message });
-    if (!('ClipboardItem' in window)) return;
-    const copy = required(body, '#copy-image');
-    copy.hidden = false;
-    copy.onclick = async () => {
-      try {
-        await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })]);
-        status.textContent = 'Image copied. Paste it anywhere.';
-      } catch {
-        status.textContent = 'Couldn’t copy the image.';
-      }
-    };
+  canvas.hidden = true;
+  document.body.append(canvas);
+  return new Promise<Blob>((resolve, reject) => {
+    const fail = () => reject(new Error('No score card image'));
+    const drawn = drawCard(canvas, details);
+    canvas.remove();
+    if (!drawn) return fail();
+    canvas.toBlob((blob) => (blob ? resolve(blob) : fail()), IMAGE_TYPE);
   });
+}
+
+// Returns false where the browser has no share menu or refuses to open it.
+async function openShareMenu({ message, filename }: ScoreDetails, image: Promise<Blob>) {
+  if (!navigator.share) return false;
+  // The link travels inside the text: a separate URL makes some apps drop the picture.
+  let data: ShareData = { text: message };
+  try {
+    const files = [new File([await image], filename, { type: IMAGE_TYPE })];
+    if (navigator.canShare?.({ ...data, files })) data = { ...data, files };
+  } catch {
+    // The score and link are still worth sharing without a picture.
+  }
+  try {
+    await navigator.share(data);
+    return true;
+  } catch (error) {
+    // The player closed the menu, or it is already open.
+    return error instanceof DOMException && /^(Abort|InvalidState)Error$/.test(error.name);
+  }
+}
+
+// One paste gives a chat the picture and a text field the score and link.
+async function copyScore({ message }: ScoreDetails, image: Promise<Blob>) {
+  try {
+    const text = new Blob([message], { type: 'text/plain' });
+    await navigator.clipboard.write([
+      new ClipboardItem({ 'text/plain': text, [IMAGE_TYPE]: image }),
+    ]);
+  } catch {
+    await navigator.clipboard.writeText(message);
+  }
+}
+
+// Touch devices have a useful share menu. Computers copy, which works in every app.
+export async function shareScoreCard(run: Run, textLanguage: string, button: HTMLElement) {
+  const details = scoreDetails(run);
+  const image = cardImage(details, textLanguage);
+  image.catch(() => {});
+  if (matchMedia('(pointer: coarse)').matches && (await openShareMenu(details, image))) return;
+  try {
+    await copyScore(details, image);
+    button.textContent = 'Copied';
+  } catch {
+    button.textContent = 'Couldn’t copy';
+  }
+  setTimeout(() => (button.textContent = 'Share'), 2500);
 }
