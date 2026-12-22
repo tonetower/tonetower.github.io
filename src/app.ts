@@ -13,7 +13,7 @@ import { site, languagePages, pageFromLocation, structuredData } from './site.ts
 import { linkedPractice, practiceSearch } from './practice-link.ts';
 import { practiceConfigsFor, bindPracticeSetup, practiceDrill } from './ui/practice-setup.ts';
 import { createCreditsDialog } from './ui/credits-dialog.ts';
-import { showScoreCard } from './ui/score-card.ts';
+import { shareScoreCard } from './ui/score-card.ts';
 import { createLibrary } from './content/library.ts';
 import { rowsFromValidatedCatalog, referenceRows, validateCatalog } from './content/catalog.ts';
 import { Player } from './audio/audio.ts';
@@ -465,8 +465,8 @@ function finish(run: Run) {
     showResults(run);
   }
 }
-function shareScore(run: Run) {
-  showScoreCard(run, textLanguage(profile, progress.settings.script), dialogBody, openDialog);
+function shareScore(run: Run, button: HTMLElement) {
+  void shareScoreCard(run, textLanguage(profile, progress.settings.script), button);
 }
 
 function showResults(run: Run) {
@@ -474,7 +474,7 @@ function showResults(run: Run) {
   app.dataset.world = run.world;
   app.innerHTML = practiceResultsMarkup(run, recoveryWarning());
   const share = query(app, '#share-score');
-  if (share) share.onclick = () => shareScore(run);
+  if (share) share.onclick = () => shareScore(run, share);
   required(app, '#retry').onclick = () => begin(run.config);
   required(app, '#result-home').onclick = () => home(run.world);
   focusTitle();

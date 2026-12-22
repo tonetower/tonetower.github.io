@@ -41,7 +41,7 @@ interface ControllerOptions {
   words: ExerciseRow[];
   script?: string;
   onFinish?: (run: Run) => void;
-  onShare?: (run: Run) => void;
+  onShare?: (run: Run, button: HTMLElement) => void;
   onCheckpoint?: (checkpoint: RunCheckpoint) => void;
   onDiscard?: (run: Run) => void;
   onAnswer?: (run: Run) => void;
@@ -436,8 +436,9 @@ export function createGameController({
       boundTyping.add(input);
     }
 
-    q('#share-score')?.addEventListener('click', () => {
-      if (towerReady) onShare(run);
+    const share = q('#share-score');
+    share?.addEventListener('click', () => {
+      if (towerReady) onShare(run, share);
     });
     q('#retry-run')?.addEventListener('click', () => {
       if (!towerReady) return;

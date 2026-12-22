@@ -239,13 +239,6 @@ input[type='number'] {
   align-items: center;
   justify-content: center;
 }
-.score-card {
-  display: block;
-  width: 100%;
-  max-height: 57dvh;
-  object-fit: contain;
-  margin-bottom: 18px;
-}
 .dialog-close {
   float: right;
   position: sticky;
