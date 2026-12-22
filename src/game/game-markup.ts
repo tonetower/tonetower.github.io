@@ -392,7 +392,9 @@ function runConclusionMarkup(run: Run, ready: boolean, reward: string, report: s
     }
     <div class="results-actions">
       ${rail && won ? home : `<button class="primary" id="retry-run" type="button" ${disabled}>${won ? 'A new adventure' : 'Try again'} →</button>`}
-      <button class="secondary" id="share-score" type="button" ${disabled}>Share score</button>
+      <button class="secondary" id="share-score" type="button" aria-live="polite" ${disabled}>
+        Share
+      </button>
       ${!rail && !won ? `<button class="secondary" id="ending-practice" type="button" ${disabled}>Practice this tone combination</button>` : ''}
       ${run.missedPrompts.length ? `<button class="secondary" id="practise-mistakes" type="button" ${disabled}>Practice your mistakes</button>` : ''}
       ${rail && won ? '' : home}

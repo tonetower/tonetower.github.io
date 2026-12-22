@@ -134,7 +134,7 @@ export function practiceResultsMarkup(run: Run, warning: string) {
     <div class="results-actions">
       <button id="retry" class="primary" type="button">Practice again</button>
       ${run.missedPrompts.length ? '<button id="practise-mistakes" class="secondary" type="button">Practice your mistakes</button>' : ''}
-      ${run.attempts ? '<button id="share-score" class="secondary" type="button">Share score</button>' : ''}
+      ${run.attempts ? '<button id="share-score" class="secondary" type="button" aria-live="polite">Share</button>' : ''}
       <button id="result-home" class="text-button" type="button">Back to Home</button>
     </div>
   </section>`;
