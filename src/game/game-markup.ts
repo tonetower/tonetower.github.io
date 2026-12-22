@@ -2,7 +2,7 @@ import { gameFeedback, type FeedbackState } from './game-feedback.ts';
 import { toneCoverMarkup } from '../ui/tone-cover.ts';
 import type { Run, LanguageProfile, ControllerPhase } from '../types.ts';
 import { escape, errorMessage } from '../ui/dom.ts';
-import { doorSlots, progressUnit, worldScene } from '../world/worlds.ts';
+import { answerObject, doorSlots, progressUnit, worldScene } from '../world/worlds.ts';
 import { textLanguage } from '../languages/text-language.ts';
 import { toneDefinition, toneLabel, toneSymbolMarkup } from '../ui/tone-presentation.ts';
 import { challenges } from './game-core.ts';
@@ -13,8 +13,8 @@ const pauseButtonMarkup =
 export const doorArrowKeys: Partial<Record<number, readonly (readonly string[])[]>> = {
   2: [['ArrowLeft'], ['ArrowRight']],
   3: [['ArrowLeft'], ['ArrowUp', 'ArrowDown'], ['ArrowRight']],
-  4: [['ArrowUp'], ['ArrowLeft'], ['ArrowRight'], ['ArrowDown']],
-  5: [['ArrowUp'], ['ArrowLeft'], ['ArrowRight'], [], ['ArrowDown']],
+  4: [['ArrowUp'], ['ArrowRight'], ['ArrowLeft'], ['ArrowDown']],
+  5: [['ArrowUp'], [], ['ArrowLeft'], ['ArrowDown'], ['ArrowRight']],
 };
 const arrowSymbols: Partial<Record<string, string>> = {
   ArrowLeft: '←',
@@ -190,11 +190,10 @@ export function createGameMarkup(state: () => Presentation) {
       ${!rail && profile.concealTone && reveal && run.word.syllables.some((s) => s.dictionaryTone !== undefined && s.dictionaryTone !== s.tone) ? '<p class="tone-explanation">Heard tones: ' + escape(run.word.syllables.map((s) => profile.toneDefinitions.find((d) => d.value === s.tone)?.label).join(' · ')) + '. Dictionary spelling: ' + escape(profile.format(run.word.transcription || run.word.syllables.map((s) => s.transcription).join(' '))) + '. Tone Tower follows this recording; Skyrail uses dictionary spelling.</p>' : ''}
     </div>`;
   }
-  function toneButtons() {
+  function toneButtons(floor: number) {
     const { run, phase, profile, choosingTone } = state();
-    const slots = doorSlots(run.choices.length).map(
-      ([x, y, w, h]: number[]) =>
-        `left:${x / 4.8}%;top:${y / 2.4}%;width:${w / 4.8}%;height:${h / 2.4}%`,
+    const slots = doorSlots(run.choices.length, floor).map(
+      ([x, y, w, h]) => `left:${x / 4.8}%;top:${y / 2.4}%;width:${w / 4.8}%;height:${h / 2.4}%`,
     );
     return run.choices
       .map((t, index) => {
@@ -319,7 +318,7 @@ export function createGameMarkup(state: () => Presentation) {
         }
       </div>
       <div class="scene-frame">
-        ${worldScene(run.config.challenge, { position, phase: paused ? 'paused' : phase, content: isTide() ? railInterlude() : toneButtons() + (actions ? `<div class="scene-review-action">${actions}</div>` : ''), count: run.choices.length })}
+        ${worldScene(run.config.challenge, { position, phase: paused ? 'paused' : phase, content: isTide() ? railInterlude() : toneButtons(position - 1) + (actions ? `<div class="scene-review-action">${actions}</div>` : ''), count: run.choices.length })}
       </div>
       ${isTide() ? /* HTML */ `<div class="typing-slot">${typedForm(actions)}</div>` : ''}
       <div class="game-panel">
@@ -332,7 +331,7 @@ export function createGameMarkup(state: () => Presentation) {
         <p id="recovery-status" class="small" role="status" ${recovery ? '' : 'hidden'}>
           ${escape(recovery)}
         </p>
-        ${!isTide() && !inTowerLanding && !terminal ? `<p class="small keyboard">${phase === 'listening' || phase === 'answering' ? 'Choose a tone with the keys shown on its door. ' : ''}Replay with <kbd>Space</kbd> or <kbd>R</kbd>.</p>` : ''}
+        ${!isTide() && !inTowerLanding && !terminal ? `<p class="small keyboard">${phase === 'listening' || phase === 'answering' ? `Choose a tone with the keys shown on its ${answerObject(position - 1)}. ` : ''}Replay with <kbd>Space</kbd> or <kbd>R</kbd>.</p>` : ''}
       </div>
       <p id="audio-status" class="game-message sr-only" role="status"></p>
       ${pauseMarkup()}

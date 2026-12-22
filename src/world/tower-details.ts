@@ -1,12 +1,15 @@
-import type { WorldFrame, Palette } from '../types.ts';
-import { pixelBrush, drawGlow, drawSky, drawRoof, drawGarden } from './pixel-art.ts';
+import type { Point, WorldFrame } from '../types.ts';
+import { eave } from './architecture.ts';
+import { ACCENTS, M, P } from './palette.ts';
+import { brush, cached, disc, glow, stamp, type Context } from './paint.ts';
 import { HEART_PREVIEW_SECONDS } from './world-motion.ts';
-const districtColors = (P: Palette) => [P.grass, P.water, P.gold, P.leaf, '#b4b2dc'];
+// Signs that belong to the game rather than to the place: floor, lives and one shy creature.
 const heart = ['11011', '11111', '01110', '00100'];
 const heartPickup = 1.1;
 const heartArrival = 1.45;
-function label(
-  ctx: CanvasRenderingContext2D,
+
+export function drawLabel(
+  ctx: Context,
   value: string | number,
   x: number,
   y: number,
@@ -19,56 +22,62 @@ function label(
   ctx.fillText(String(value), Math.round(x), Math.round(y));
 }
 
-export function drawFloorGauge(ctx: CanvasRenderingContext2D, s: WorldFrame, P: Palette) {
+const GAUGE = { x: 465, top: 34, storey: 38, width: 34, height: 220 };
+// The whole tower in small: one window for every floor, five districts of twenty.
+export function drawFloorGauge(ctx: Context, s: WorldFrame) {
   if (s.practice) return;
-  const r = pixelBrush(ctx),
+  const r = brush(ctx),
     cleared = Math.max(0, Math.min(100, s.progress || 0)),
-    floor = Math.min(100, (s.floor ?? cleared) + 1),
-    colors = districtColors(P);
-  // The complete silhouette stays visible: one window per floor, five districts of twenty.
-  r(0, 16, 31, 208, P.dark);
-  for (let tier = 0; tier < 5; tier++) {
-    const width = 18 + tier * 2,
-      x = 15 - width / 2,
-      y = 31 + tier * 35;
-    r(x, y, width, 33, P.stone);
-    r(x + 2, y + 2, width - 4, 29, P.deep);
+    floor = Math.min(100, (s.floor ?? cleared) + 1);
+  const wideOf = (tier: number) => 17 + tier * 2;
+  const tower = cached('floor-gauge', GAUGE.width, GAUGE.height, (layer) => {
+    const paint = brush(layer);
+    const cx = GAUGE.width / 2;
+    paint(cx - 1, 8, 2, 14, M.gold);
+    disc(paint, cx, 10, 2, 2, M.goldLight);
+    for (let tier = 4; tier >= 0; tier--) {
+      const wide = wideOf(tier),
+        top = GAUGE.top - 6 + tier * GAUGE.storey;
+      paint(cx - wide / 2 - 1, top, wide + 2, 33, M.ink);
+      paint(cx - wide / 2, top, wide, 32, '#4a3350');
+      for (const post of [cx - wide / 2, cx + wide / 2 - 1]) paint(post, top, 1, 32, M.red);
+      eave(paint, cx, top + 2, wide + 7, 6);
+    }
+    paint(2, GAUGE.height - 5, GAUGE.width - 4, 4, M.ink);
+    paint(3, GAUGE.height - 5, GAUGE.width - 6, 3, M.stone);
+    paint(3, GAUGE.height - 5, GAUGE.width - 6, 1, M.stoneLight);
+  });
+  stamp(ctx, tower, GAUGE.x - GAUGE.width / 2, 6);
+  for (let tier = 0; tier < 5; tier++)
     for (let row = 0; row < 4; row++)
-      for (let col = 0; col < 5; col++) {
-        const index = (4 - tier) * 20 + (3 - row) * 5 + col,
-          wx = x + 3 + (col * (width - 6)) / 5,
-          wy = y + 5 + row * 6;
-        r(wx, wy, 2, 3, index < cleared ? colors[4 - tier] : P.shade);
-        if (index < cleared) r(wx, wy, 1, 1, P.cream);
-        if (index === floor - 1 && cleared < 100) r(wx - 1, wy - 1, 4, 1, P.teal);
+      for (let column = 0; column < 5; column++) {
+        const index = (4 - tier) * 20 + (3 - row) * 5 + column,
+          x = GAUGE.x - 7 + column * 3,
+          y = GAUGE.top + 6 + tier * GAUGE.storey + row * 6;
+        if (index === floor - 1 && cleared < 100) {
+          glow(ctx, x + 1, y + 1, 9, M.flame, 0.7);
+          r(x - 1, y - 1, 4, 5, '#ffffff');
+        }
+        r(x, y, 2, 3, index < cleared ? ACCENTS[4 - tier][1] : P.shade);
       }
-    r(x - 2, y - 3, width + 4, 2, P.teal);
-    r(x - 4, y - 1, width + 8, 2, P.gold);
-  }
-  r(11, 24, 8, 5, P.stone);
-  r(14, 18, 2, 6, P.gold);
-  r(2, 207, 26, 4, P.edge);
-  r(10, 199, 10, 8, P.wood);
-  const currentY = 197 - ((floor - 1) / 99) * 166;
-  r(28, currentY - 2, 3, 5, P.cream);
-  r(25, currentY - 1, 3, 3, P.teal);
-  r(2, 0, 109, 13, P.dark);
-  label(ctx, 'FLOOR ' + String(floor).padStart(2, '0') + ' / 100', 56, 10, P.cream, 8);
+  r(3, 1, 86, 16, P.dark);
+  r(3, 1, 86, 1, P.stone);
+  r(3, 16, 86, 1, P.shade);
+  drawLabel(ctx, 'FLOOR ' + String(floor).padStart(2, '0') + ' / 100', 46, 12, P.cream, 9);
 }
 
 export function drawTowerHearts(
-  ctx: CanvasRenderingContext2D,
+  ctx: Context,
   s: WorldFrame,
-  P: Palette,
   {
-    x = 94,
-    y = 20,
-    scale = 3,
+    x = 101,
+    y = 5,
+    scale = 2,
     dropSource,
-  }: { x?: number; y?: number; scale?: number; dropSource?: import('../types.ts').Point } = {},
+  }: { x?: number; y?: number; scale?: number; dropSource?: Point } = {},
 ) {
   if (s.lives === undefined) return;
-  const r = pixelBrush(ctx),
+  const r = brush(ctx),
     max = s.maxLives || 4;
   const width = s.lives === null ? 24 : max * (scale * 5 + 3) - 3;
   // An opaque plaque separates the HUD from masonry, banners and moving scenery.
@@ -78,7 +87,7 @@ export function drawTowerHearts(
   r(x + width + 5, y - 3, 1, scale * 4 + 6, P.shade);
   r(x - 6, y + scale * 4 + 3, width + 12, 1, P.shade);
   if (s.lives === null) {
-    label(ctx, '∞', x + 12, y + 12, P.cream, 16);
+    drawLabel(ctx, '∞', x + 12, y + scale * 2 + 6, P.cream, 16);
     return;
   }
   const elapsed = s.elapsed || 0,
@@ -152,13 +161,13 @@ export function drawTowerHearts(
     const cy =
       dropSource.y + (y + scale * 2 - dropSource.y) * progress - 18 * Math.sin(Math.PI * progress);
     const size = Math.round(4 + (scale - 4) * progress);
-    drawGlow(ctx, cx, cy, 1.25);
+    glow(ctx, cx, cy, 24, M.flame, 0.6);
     drawHeart(cx - (size * 5) / 2, cy - size * 2, P.red, false, size);
   }
   if (drop && (s.reduced || !dropSource || elapsed >= heartPickup)) {
     const badge = x + width + 18;
     r(badge - 9, y - 3, 18, 13, P.dark);
-    label(ctx, '+1', badge, y + scale * 2, P.cream, 11);
+    drawLabel(ctx, '+1', badge, y + scale * 2, P.cream, 11);
   }
   // A lost heart lifts out of its empty slot, then breaks into four soft sparks.
   if (
@@ -183,114 +192,35 @@ export function drawTowerHearts(
   }
 }
 
-export function drawDoorCreature(
-  ctx: CanvasRenderingContext2D,
-  {
-    x,
-    y,
-    w,
-    h,
-    elapsed = 0,
-    reduced = false,
-  }: { x: number; y: number; w: number; h: number; elapsed?: number; reduced?: boolean },
-  P: Palette,
+// A shy dust creature: stepped fur, a lit face and ears that perk up as it peeks.
+export function drawDustCreature(
+  ctx: Context,
+  { x, y, time, reduced }: Point & { time: number; reduced: boolean },
 ) {
-  const r = pixelBrush(ctx),
-    peek = reduced ? 1 : Math.min(1, Math.max(0, (elapsed - 0.2) / 0.35));
-  const cx = x + w / 2,
-    cy = y + h * 0.66 + (1 - peek) * 8,
-    bob = reduced ? 0 : Math.round(Math.sin(elapsed * 5));
-  // A shy dust creature: stepped fur, a lit face and ears that perk up as it peeks.
-  r(cx - 11, cy + 8, 23, 2, P.dark);
-  r(cx - 10, cy - 8 + bob, 21, 13, P.dark);
-  r(cx - 7, cy - 13 + bob, 15, 21, P.dark);
-  r(cx - 9, cy - 7 + bob, 19, 11, '#706186');
-  r(cx - 6, cy - 12 + bob, 13, 18, '#9690b9');
-  r(cx - 8, cy - 17 + bob, 4, 8, P.dark);
-  r(cx + 5, cy - 16 + bob, 4, 8, P.dark);
-  r(cx - 7, cy - 16 + bob, 2, 7, '#b4b2dc');
-  r(cx + 6, cy - 15 + bob, 2, 6, '#b4b2dc');
-  r(cx - 5, cy - 11 + bob, 8, 2, '#b4b2dc');
-  r(cx - 6, cy - 7 + bob, 5, 5, P.cream);
-  r(cx + 3, cy - 7 + bob, 4, 5, P.cream);
-  r(cx - 4, cy - 5 + bob, 2, 3, P.dark);
-  r(cx + 3, cy - 5 + bob, 2, 3, P.dark);
-  r(cx - 8, cy - 1 + bob, 3, 2, P.red);
-  r(cx + 6, cy - 1 + bob, 3, 2, P.red);
-  r(cx - 1, cy + 1 + bob, 3, 2, P.dark);
-  r(cx - 7, cy + 6, 4, 3, '#706186');
-  r(cx + 4, cy + 6, 4, 3, '#706186');
-}
-
-export function drawRestLanding(
-  ctx: CanvasRenderingContext2D,
-  s: WorldFrame,
-  P: Palette,
-  sprite: (x: number, y: number, walking: boolean) => void,
-) {
-  const r = pixelBrush(ctx),
-    colors = districtColors(P),
-    level = Math.min(4, Math.floor((s.progress || 0) / 20));
-  drawSky(ctx, { time: s.time, reduced: s.reduced, height: 240 }, P);
-  r(0, 0, 480, 15, P.stone);
-  r(0, 15, 480, 3, P.edge);
-  r(18, 18, 13, 208, P.stone);
-  r(449, 18, 13, 208, P.stone);
-  r(0, 224, 480, 16, P.stone);
-  r(0, 224, 480, 3, P.edge);
-  // The balcony needs an opaque walking surface beneath its plants and furniture.
-  r(31, 200, 418, 24, P.shade);
-  for (const y of [208, 216]) r(31, y, 418, 1, P.stone);
-  r(25, 196, 430, 4, P.edge);
-  for (let i = 0; i < 16; i++) r(29 + i * 28, 199, 3, 25, P.shade);
-  // Quiet reading space beside a lantern fountain and the open sky.
-  // An open balcony, rather than a blank backing panel, keeps the landing alive on phones.
-  r(36, 38, 408, 3, colors[level]);
-  r(73, 153, 61, 41, P.shade);
-  drawRoof(ctx, 73, 140, 61, P);
-  for (let k = 0; k < 4; k++) r(82 + k * 12, 164, 4, 12, P.gold);
-  for (const x of [49, 185, 426]) {
-    r(x, 204, 14, 16, P.wood);
-    r(x + 5, 178, 3, 26, P.grass);
-    r(x - 2, 185, 10, 4, P.leaf);
-    r(x + 7, 179, 9, 5, P.grass);
+  const r = brush(ctx),
+    peek = reduced ? 1 : Math.min(1, Math.max(0, (time - 0.2) / 0.35));
+  const cy = y - 9 + (1 - peek) * 8,
+    bob = reduced ? 0 : Math.round(Math.sin(time * 5));
+  r(x - 11, cy + 8, 23, 2, M.ink);
+  r(x - 10, cy - 8 + bob, 21, 13, M.ink);
+  r(x - 7, cy - 13 + bob, 15, 21, M.ink);
+  r(x - 9, cy - 7 + bob, 19, 11, '#706186');
+  r(x - 6, cy - 12 + bob, 13, 18, '#9690b9');
+  for (const [ear, top, tall] of [
+    [-8, -17, 8],
+    [5, -16, 8],
+  ]) {
+    r(x + ear, cy + top + bob, 4, tall, M.ink);
+    r(x + ear + 1, cy + top + 1 + bob, 2, tall - 1, '#b4b2dc');
   }
-  for (let k = 0; k < 5; k++) {
-    const lx = 70 + k * 74,
-      ly = 65 + (k % 2) * 14 + (s.reduced ? 0 : Math.sin((s.time || 0) * 0.7 + k) * 2);
-    r(lx, ly - 14, 1, 14, P.wood);
-    r(lx - 3, ly, 7, 9, P.gold);
-    r(lx - 1, ly + 1, 3, 6, P.cream);
-    r(lx, ly + 9, 1, 4, P.red);
-  }
-  // A little reading bench and an open book give the rest landing a purpose.
-  r(217, 200, 61, 5, P.wood);
-  r(219, 200, 57, 1, P.brick);
-  r(220, 205, 4, 15, P.deep);
-  r(271, 205, 4, 15, P.deep);
-  r(214, 192, 3, 10, P.wood);
-  r(278, 192, 3, 10, P.wood);
-  r(232, 193, 12, 6, P.cream);
-  r(245, 193, 12, 6, P.gold);
-  r(244, 194, 1, 6, P.wood);
-  for (let line = 0; line < 2; line++) {
-    r(234, 195 + line * 2, 7, 1, P.wood);
-    r(248, 195 + line * 2, 6, 1, P.wood);
-  }
-  drawGarden(ctx, 163, 219, P, 0);
-  drawGarden(ctx, 295, 219, P, 1);
-  r(343, 205, 69, 6, P.stone);
-  r(350, 196, 55, 9, P.water);
-  r(358, 191, 39, 5, P.glass);
-  r(373, 168, 8, 25, P.wood);
-  drawGlow(ctx, 377, 164, 2);
-  r(368, 157, 18, 12, P.gold);
-  r(372, 160, 10, 6, P.cream);
-  if (!s.reduced)
-    for (let k = 0; k < 5; k++)
-      r(355 + k * 10, 196 - (((s.restTime || 0) * 16 + k * 7) % 22), 2, 3, P.glass);
-  drawTowerHearts(ctx, s, P, { x: 326, y: 139, scale: 2 });
-  sprite(345, 218, false);
-  drawFloorGauge(ctx, { ...s, floor: Math.max(0, (s.progress || 1) - 1) }, P);
-  label(ctx, 'REST', 377, 122, P.cream, 9);
+  r(x - 5, cy - 11 + bob, 8, 2, '#b4b2dc');
+  r(x - 6, cy - 7 + bob, 5, 5, P.cream);
+  r(x + 3, cy - 7 + bob, 4, 5, P.cream);
+  r(x - 4, cy - 5 + bob, 2, 3, M.ink);
+  r(x + 3, cy - 5 + bob, 2, 3, M.ink);
+  r(x - 8, cy - 1 + bob, 3, 2, P.red);
+  r(x + 6, cy - 1 + bob, 3, 2, P.red);
+  r(x - 1, cy + 1 + bob, 3, 2, M.ink);
+  r(x - 7, cy + 6, 4, 3, '#706186');
+  r(x + 4, cy + 6, 4, 3, '#706186');
 }

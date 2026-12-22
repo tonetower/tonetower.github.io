@@ -396,6 +396,8 @@ export interface GameScene {
   timed: boolean;
   remaining: number;
   approach: number;
+  // Guide paths of the tones that were asked for, to be drawn after a correct answer.
+  tones: readonly string[];
 }
 export interface WorldState extends Partial<Omit<GameScene, 'scene'>> {
   scene: 'hub' | Destination;
@@ -406,12 +408,13 @@ export interface WorldState extends Partial<Omit<GameScene, 'scene'>> {
   actor?: Point;
   onTravel?: (moving: boolean) => void;
   rewards?: HomeRewards;
+  // The furthest bridge ever built decides which tram waits on the home screen.
+  railProgress?: number;
   friendsPaused?: boolean;
   rewardInteraction?: string;
   onHomeFriends?: (positions: Record<string, Point & { direction?: number }>) => void;
 }
 
-export type Palette = typeof import('./world/pixel-world.ts').P;
 export interface WorldFrame
   extends
     Omit<WorldState, 'scene' | 'entry'>,
@@ -429,6 +432,10 @@ export interface WorldFrame
     | ReturnType<ReturnType<typeof import('./world/rail-journey.ts').createRailJourney>['tick']>
     | null
     | undefined;
-  towerCamera: number;
   restTime?: number;
+  // While the camera climbs: how far it still has to go, and the storey it is leaving.
+  climb?: number;
+  cameFrom?: import('./world/tower-journey.ts').PreviousRoom | null;
+  arrival?: number;
+  departed?: boolean;
 }

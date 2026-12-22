@@ -1,4 +1,8 @@
-import type { WorldFrame, Palette } from '../types.ts';
+import type { WorldFrame } from '../types.ts';
+import { drawDragon } from './dragon.ts';
+import { P } from './palette.ts';
+import { brush, type Context } from './paint.ts';
+import { drawCloud } from './sky.ts';
 // Coordinates share the canvas pixel grid; hit targets use these same positions.
 export function homeFriendPositions(s: Partial<WorldFrame> = {}) {
   const time = s.reduced ? 0 : s.homeTime || 0;
@@ -20,23 +24,15 @@ export function homeFriendPositions(s: Partial<WorldFrame> = {}) {
     'tide-normal': patrol(302, 360, 140, 4),
     'tide-hard': { x: 414, y: 105 },
     'tone-extreme': { x: 144, y: 13 },
-    'tide-extreme': { x: 428, y: 190 },
+    'tide-extreme': { x: 446, y: 178 },
   };
 }
 
 // Permanent home decorations only consume the earned flags supplied by the app.
-export function drawHomeRewards(
-  ctx: CanvasRenderingContext2D,
-  s: WorldFrame,
-  P: Palette,
-  layer = 'ornaments',
-) {
+export function drawHomeRewards(ctx: Context, s: WorldFrame, layer: 'gardens' | 'ornaments') {
   const rewards = s.rewards;
   if (!rewards) return;
-  const r = (x: number, y: number, w: number, h: number, color: string) => {
-    ctx.fillStyle = color;
-    ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
-  };
+  const r = brush(ctx);
   const friends = homeFriendPositions(s);
   const time = s.reduced ? 0 : s.homeTime || 0;
   const reacting = (key: string) => s.rewardInteraction === key && (s.elapsed || 0) < 1.8;
@@ -109,36 +105,6 @@ export function drawHomeRewards(
     }
     ctx.restore();
   }
-  function dragon(x: number, y: number, key: string, gold = false) {
-    const awake = reacting(key),
-      body = gold ? P.gold : P.teal;
-    const shade = gold ? P.brick : P.water;
-    // A curled body, stepped crest and whiskered face share the world's pixel grid.
-    r(x - 17, y - 2, 31, 8, shade);
-    r(x - 22, y - 9, 9, 12, body);
-    r(x - 20, y - 14, 24, 8, body);
-    r(x - 13, y - 11, 13, 5, P.deep);
-    r(x - 16, y + 2, 24, 3, body);
-    r(x - 19, y - 17, 4, 4, P.gold);
-    r(x - 12, y - 18, 4, 4, P.gold);
-    r(x - 5, y - 18, 4, 4, P.gold);
-    r(x + 2, y - 19, 15, 13, body);
-    r(x + 13, y - 13, 11, 7, body);
-    r(x + 3, y - 24, 3, 7, P.cream);
-    r(x + 11, y - 24, 3, 7, P.cream);
-    r(x + 7, y - 16, 4, awake ? 4 : 1, P.deep);
-    if (awake) r(x + 8, y - 15, 1, 2, P.cream);
-    r(x + 20, y - 12, 2, 2, P.deep);
-    r(x + 16, y - 5, 13, 1, P.cream);
-    r(x + 22, y - 8, 9, 1, P.cream);
-    r(x + 10, y - 3, 4, 6, body);
-    r(x + 8, y + 3, 8, 2, P.cream);
-    if (awake && !s.reduced) {
-      const rise = Math.floor((s.elapsed || 0) * 8);
-      r(x + 28, y - 16 - rise, 2, 2, P.gold);
-      r(x + 32, y - 21 - rise, 2, 2, P.cream);
-    }
-  }
   if (layer === 'gardens') {
     if (rewards.tone.easy) {
       flowers(101, 205);
@@ -167,13 +133,18 @@ export function drawHomeRewards(
   if (rewards.tide.hard) {
     const { x, y } = friends['tide-hard'];
     const spread = reacting('tide-hard') ? 13 : 5 + Math.round(Math.sin(time * 1.4) * 2);
+    drawCloud(ctx, {
+      x: x - 22,
+      y: y + 25 + Math.round(Math.sin(time * 0.6)),
+      width: 48,
+      seed: 4,
+      district: 0,
+    });
     // A moon heron: long legs, a luminous crescent crest and a slow feather fan.
     r(x - 1, y + 6, 2, 17, P.gold);
     r(x + 6, y + 6, 2, 17, P.gold);
     r(x - 4, y + 22, 7, 2, P.gold);
     r(x + 5, y + 22, 7, 2, P.gold);
-    r(x - 13, y + 25, 34, 3, P.gold);
-    r(x - 9, y + 28, 26, 2, P.teal);
     r(x - 9, y - 3, 23, 14, P.glass);
     r(x - 8 - spread, y, spread + 12, 4, P.teal);
     r(x - 6 - spread, y + 4, spread + 9, 3, P.water);
@@ -191,6 +162,9 @@ export function drawHomeRewards(
   }
   if (rewards.tone.normal) cat('tone-normal');
   if (rewards.tide.normal) cat('tide-normal', true);
-  if (rewards.tone.extreme) dragon(144, 13, 'tone-extreme');
-  if (rewards.tide.extreme) dragon(428, 190, 'tide-extreme', true);
+  for (const [key, earned, colors] of [
+    ['tone-extreme', rewards.tone.extreme, 'jade'],
+    ['tide-extreme', rewards.tide.extreme, 'gold'],
+  ] as const)
+    if (earned) drawDragon(ctx, { ...friends[key], time, awake: reacting(key), colors });
 }

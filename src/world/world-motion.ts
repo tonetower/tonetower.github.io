@@ -4,6 +4,11 @@ const smooth = (value: number) => {
 };
 
 export const HEART_PREVIEW_SECONDS = 0.3;
+// How long a cleared district stays on screen before the terrace comes into view.
+export const REST_AFTER_SECONDS = 1.35;
+// After the last heart the sprout is back from the door before it sits down. Then it gets company.
+export const LOST_SECONDS = 1.2;
+export const COMPANY_SECONDS = 1.5;
 
 // Presentation follows the controller outcome; it never awards points or changes deadlines.
 export function sceneMotion(
@@ -24,7 +29,7 @@ export function sceneMotion(
         ? 1
         : 0
       : success
-        ? smooth((t - 0.3) / 0.9)
+        ? smooth((t - 0.2) / 1.1)
         : wrong
           ? t < 0.55
             ? smooth(t / 0.55)

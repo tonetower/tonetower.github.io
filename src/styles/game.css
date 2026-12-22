@@ -249,7 +249,7 @@
   opacity: 0.55;
 }
 .tone-door .tone-symbol {
-  --symbol-size: clamp(18px, 60cqw, 52px);
+  --symbol-size: clamp(16px, min(60cqw, 100cqh - 14px), 52px);
   display: grid;
   place-items: center;
   flex: none;
@@ -283,22 +283,12 @@
   margin: 2px 0 0;
   white-space: nowrap;
 }
-.tone-door.is-correct {
-  color: #c9efba;
-}
-.tone-door.is-correct .tone-symbol,
-.tone-door.is-correct .door-key {
+.tone-door.is-correct > * {
   animation: door-label-out 0.35s 0.2s both;
 }
 .tone-door.is-correct.has-heart-drop > * {
   animation: none;
   opacity: var(--heart-door-label-opacity, 1);
-}
-.tone-door.is-wrong {
-  box-shadow: inset 0 0 0 3px var(--red);
-}
-.tone-door.is-answer {
-  box-shadow: inset 0 0 0 2px #a1b98a;
 }
 .game-panel {
   grid-row: 4;

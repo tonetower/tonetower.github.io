@@ -3,14 +3,13 @@ html {
   scrollbar-gutter: stable;
 }
 
-/* Learning feedback uses a filled sign and a check, so colour is never the only cue. */
+/* The scene lights the right door or lantern. A check says the same, so colour is never the only cue. */
 .world-scene[data-phase='review'] .tone-door:not(.is-answer):not(.is-wrong) {
   opacity: 0.5;
 }
 .tone-door.is-answer {
-  background: #f4d8a1ed;
   color: #172b38;
-  box-shadow: inset 0 0 0 2px #fff0cb;
+  box-shadow: none;
 }
 .tone-door.is-answer .tone-symbol {
   color: #172b38;
@@ -21,8 +20,7 @@ html {
   display: none;
 }
 .tone-door.is-wrong {
-  background: #422e3970;
-  box-shadow: inset 0 0 0 3px var(--red);
+  box-shadow: inset 0 0 0 2px var(--red);
 }
 .tower-interlude {
   grid-column: 1 / -1;
@@ -101,11 +99,43 @@ html {
   }
 }
 
-.world-scene[data-phase='review'] .is-wrong .tone-symbol {
-  position: absolute;
-  top: 9%;
+/* The creature in the open doorway keeps the lower half to itself. */
+.world-scene[data-phase='review'] .tone-door.is-wrong {
+  justify-content: flex-start;
+  padding-top: 1%;
 }
-.world-scene[data-phase='review'] .is-wrong .tone-name {
-  position: absolute;
-  bottom: 4%;
+.world-scene[data-phase='review'] .tone-door.is-wrong .tone-symbol {
+  --symbol-size: clamp(16px, min(48cqw, 36cqh), 48px);
+}
+.world-scene[data-stage='landing'][data-phase='review'] .tone-door.is-wrong {
+  padding-top: 2.4%;
+}
+.world-scene[data-stage='landing'][data-phase='review'] .tone-door.is-wrong .tone-symbol {
+  --symbol-size: clamp(18px, min(60cqw, 50cqh), 64px);
+}
+
+/* Labels sit on the wooden panel, below the paper window in the upper part of a tall door. */
+.world-scene[data-stage='room']:is([data-count='2'], [data-count='3']) .tone-door:not(.is-wrong) {
+  padding-top: 3%;
+}
+
+/* Sky lanterns are bright paper, so their tones are written in dark ink. */
+.world-scene[data-stage='landing'] .tone-door {
+  color: #4a1f2e;
+  border-radius: 24% 24% 40% 40% / 12% 12% 70% 70%;
+}
+.world-scene[data-stage='landing'] .tone-door .tone-symbol {
+  text-shadow: none;
+}
+.world-scene[data-stage='landing'] .tone-door .tone-mark {
+  filter: none;
+}
+.world-scene[data-stage='landing'] .tone-door .tone-name {
+  color: inherit;
+  font-size: clamp(7px, 14.5cqw, 13px);
+  text-shadow: none;
+}
+.world-scene[data-stage='landing'] .tone-door.is-wrong {
+  color: var(--cream);
+  box-shadow: none;
 }

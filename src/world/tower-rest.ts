@@ -1,0 +1,162 @@
+import type { WorldFrame } from '../types.ts';
+import { balusters, beam, bonsai, eave, hangingLantern, pillar, planks } from './architecture.ts';
+import { ACCENTS, M } from './palette.ts';
+import {
+  HEIGHT,
+  WIDTH,
+  between,
+  brush,
+  cached,
+  clamp,
+  disc,
+  districtOf,
+  glow,
+  mix,
+  settleDusk,
+  stamp,
+  wrap,
+  type Brush,
+  type Context,
+  type Lamp,
+} from './paint.ts';
+import { viewOf, type Heaven } from './sky.ts';
+import { drawSprout } from './sprout.ts';
+import { drawLanternArrival } from './tower-landing.ts';
+import { STAIR_SECONDS, drawStairArrival } from './tower-room.ts';
+// Every twenty floors the stairs lead out on to a terrace, with tea and a new view.
+
+const STAIRS_AT = 230;
+
+export function restSky(floor: number, time: number): Heaven {
+  return {
+    district: districtOf(floor),
+    time,
+    lanterns: 20,
+    moon: [150, 78],
+    isles: [
+      { x: 6, y: 146, width: 90, seed: 5, far: 0.35 },
+      { x: 214, y: 156, width: 64, seed: 3, far: 0.45 },
+    ],
+  };
+}
+
+// A long silk banner in the colours of the district.
+function banner(r: Brush, x: number, y: number, height: number, [base, light]: readonly string[]) {
+  r(x - 2, y - 3, 20, 2, M.gold);
+  for (let row = 0; row < height; row++) {
+    const wave = Math.sin(row * 0.09 + x) * 2;
+    r(x + wave - 1, y + row, 16, 1, M.ink);
+    r(x + wave, y + row, 14, 1, row % 22 < 9 ? mix(base, light, 0.35) : base);
+    r(x + wave + 1, y + row, 1, 1, M.goldLight);
+    r(x + wave + 12, y + row, 1, 1, M.goldLight);
+  }
+  for (const at of [14, 40]) if (at < height - 8) disc(r, x + 7, y + at, 4, 4, M.paperLight);
+  for (const at of [1, 6, 11]) r(x + at, y + height, 2, 5, M.red);
+}
+
+function teaTable(r: Brush, x: number, y: number) {
+  r(x - 27, y - 17, 54, 6, M.ink);
+  r(x - 26, y - 16, 52, 4, M.plank);
+  r(x - 26, y - 16, 52, 1, M.plankLight);
+  for (const leg of [-22, 17]) {
+    r(x + leg - 1, y - 12, 7, 13, M.ink);
+    r(x + leg, y - 12, 5, 12, M.plankDark);
+  }
+  // Pot and two bowls, one for a guest
+  disc(r, x - 2, y - 22, 8, 6, M.ink);
+  disc(r, x - 2, y - 22, 7, 5, '#4c7fae');
+  disc(r, x - 4, y - 24, 3, 2, '#94c3dd');
+  r(x - 4, y - 29, 4, 3, M.gold);
+  r(x + 5, y - 25, 6, 2, '#4c7fae');
+  for (const bowl of [-20, 15]) {
+    r(x + bowl - 1, y - 21, 9, 5, M.ink);
+    r(x + bowl, y - 20, 7, 3, '#e9eef4');
+    r(x + bowl + 1, y - 20, 5, 1, '#8fbd7c');
+  }
+}
+
+function paintTerrace(ctx: Context, district: number) {
+  const r = brush(ctx);
+  const view = viewOf(district);
+  const accent = ACCENTS[district];
+  const lamps: Lamp[] = [];
+  balusters(r, 6, 300, 201, 21);
+  planks(r, 0, 222, WIDTH);
+  r(0, 233, WIDTH, 7, M.stoneDark);
+  r(0, 233, WIDTH, 1, M.stone);
+  // An open tea pavilion on the right
+  for (const x of [310, 432]) pillar(r, x, 96, 126, 9);
+  r(319, 188, 113, 3, M.redLight);
+  r(319, 191, 113, 2, M.redDark);
+  for (let x = 324; x < 430; x += 12) r(x, 191, 3, 30, M.redDark);
+  beam(r, 302, 88, 146, accent);
+  eave(r, 375, 88, 196, 30, { bells: true });
+  for (const x of [342, 408]) {
+    r(x, 97, 1, 10, M.ink);
+    hangingLantern(r, x, 118, 1.5);
+    lamps.push({ x, y: 118, radius: 84 });
+  }
+  banner(r, 288, 104, 64, accent);
+  teaTable(r, 392, 224);
+  r(332, 218, 28, 6, M.ink);
+  r(333, 219, 26, 4, accent[0]);
+  r(333, 219, 26, 1, accent[1]);
+  // A string of lanterns runs out over the edge
+  r(28, 118, 4, 104, M.ink);
+  r(29, 118, 2, 104, M.red);
+  for (let k = 0; k <= 70; k++) {
+    const share = k / 70;
+    r(30 + share * 260, 120 + share * -30 + Math.sin(share * Math.PI) * 34, 2, 1, M.goldDark);
+  }
+  for (const share of [0.2, 0.42, 0.64, 0.86]) {
+    const x = 30 + share * 260,
+      y = 120 + share * -30 + Math.sin(share * Math.PI) * 34 + 12;
+    hangingLantern(r, x, y, 1.1);
+    lamps.push({ x, y, radius: 60, strength: 0.8 });
+  }
+  for (const [x, scale, lean] of [
+    [66, 1.1, 1],
+    [262, 0.8, -1],
+  ])
+    bonsai(r, x, 224, scale, lean);
+  lamps.push({ x: 380, y: 196, radius: 90, strength: 0.8 });
+  settleDusk(ctx, { night: view.night, amount: view.dusk * 0.9, lamps });
+  for (const { x, y } of lamps.slice(0, 6)) glow(ctx, x, y, 34, M.flame, 0.4, 'source-atop');
+}
+
+export function drawRest(ctx: Context, s: WorldFrame) {
+  const district = districtOf(s.progress);
+  stamp(
+    ctx,
+    cached(['terrace', district].join(), WIDTH, HEIGHT, (layer) => paintTerrace(layer, district)),
+    0,
+    0,
+  );
+  if (s.departed) return;
+  const age = s.reduced ? Infinity : (s.restTime ?? Infinity);
+  const pose = { time: s.time, reduced: s.reduced };
+  const byLantern = drawLanternArrival(ctx, { ...s, arrival: age }, STAIRS_AT);
+  if (byLantern) return;
+  if (age < STAIR_SECONDS) {
+    drawStairArrival(ctx, STAIRS_AT, age, pose);
+    return;
+  }
+  // It sits down at the table and looks at the moon.
+  const walk = clamp((age - STAIR_SECONDS) / 1.1);
+  const seated = walk >= 1;
+  drawSprout(ctx, between(STAIRS_AT, 346, walk), seated ? 222 : 230 - walk * 5, {
+    ...pose,
+    walking: !seated,
+    seated,
+    direction: seated ? -1 : 1,
+    mood: seated ? 'happy' : 'calm',
+  });
+  if (s.reduced) return;
+  const r = brush(ctx);
+  for (let k = 0; k < 4; k++) {
+    const rise = wrap(s.time * 0.5 + k / 4, 1);
+    ctx.globalAlpha = 0.45 * Math.sin(rise * Math.PI);
+    r(389 + Math.sin(rise * 7 + k) * 3, 192 - rise * 24, 2, 4, '#ffffff');
+  }
+  ctx.globalAlpha = 1;
+}

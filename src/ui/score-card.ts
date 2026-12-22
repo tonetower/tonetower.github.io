@@ -1,10 +1,12 @@
 import type { Point, Run, Tone, ToneDefinition } from '../types.ts';
 import { languagePages, site } from '../site.ts';
-import { drawWorld, P } from '../world/pixel-world.ts';
+import { P } from '../world/palette.ts';
+import { drawWorld } from '../world/pixel-world.ts';
+import { skyColor } from '../world/sky.ts';
 import { drawFinale } from '../world/world-finale.ts';
 import { createRailJourney } from '../world/rail-journey.ts';
 import { sceneMotion } from '../world/world-motion.ts';
-import { doorSlots, progressUnit } from '../world/worlds.ts';
+import { answerObject, doorSlots, progressUnit } from '../world/worlds.ts';
 import { BLANK_MARK_PATH, toneDefinition } from './tone-presentation.ts';
 
 const SIZE = 480;
@@ -16,6 +18,9 @@ const SCENE_SCALE = 1.5;
 const SCENE_LEFT = 60;
 // A lost tower run shows the whole room at its original size, below the title.
 const ROOM_TOP = 78;
+const SEAM = 44;
+// The same ink as the lantern labels in game-feedback.css.
+const LANTERN_INK = '#4a1f2e';
 
 function missedWord(run: Run) {
   if (run.status !== 'lost') return null;
@@ -120,7 +125,7 @@ function drawToneSymbol(
 
 function drawRoom(ctx: CanvasRenderingContext2D, room: Room, progress: number) {
   const { doors, picked, answer } = room;
-  // Late enough for the door to be open and the explorer to be back at the entrance.
+  // Late enough for the way to be open and the explorer to be back where he started.
   const elapsed = 1.9;
   ctx.fillStyle = P.night;
   ctx.fillRect(0, 0, SIZE, ROOM_TOP);
@@ -144,18 +149,20 @@ function drawRoom(ctx: CanvasRenderingContext2D, room: Room, progress: number) {
     reduced: false,
     elapsed,
     journey: null,
-    towerCamera: 0,
   });
-  doorSlots(doors.length).forEach(([x, y, w, h], i) => {
+  // Paper lanterns carry dark ink, as they do in the game.
+  const lantern = answerObject(room.floor) === 'lantern';
+  doorSlots(doors.length, room.floor).forEach(([x, y, w, h], i) => {
     const center = x + w / 2;
-    if (i === picked)
+    // The creature behind a wrong door needs the lower half, so the symbol moves up.
+    if (i === picked && !lantern)
       drawToneSymbol(ctx, doors[i], { x: center, y: y + h * 0.23, size: h * 0.26, color: P.red });
     else
       drawToneSymbol(ctx, doors[i], {
         x: center,
         y: y + h * 0.46,
         size: Math.min(52, h * 0.44),
-        color: i === answer ? P.night : P.cream,
+        color: i === picked ? P.red : lantern ? LANTERN_INK : i === answer ? P.night : P.cream,
       });
   });
   ctx.restore();
@@ -190,37 +197,37 @@ function drawFirework(
 
 // The game's own victory scene, with its sky continued behind the title.
 function drawVictory(ctx: CanvasRenderingContext2D, { rail, progress }: ScoreDetails) {
-  ctx.fillStyle = '#1b2945';
+  ctx.save();
+  ctx.translate(0, ROOM_TOP);
+  drawFinale(ctx, {
+    ...sceneMotion({}),
+    scene: rail ? 'rail' : 'tone',
+    progress,
+    count: 2,
+    actor: { x: 0, y: 0 },
+    entry: 0,
+    time: 0,
+    homeTime: 0,
+    direction: 1,
+    walking: false,
+    reduced: false,
+    elapsed: 9.6,
+    journey: null,
+  });
+  ctx.restore();
+  // The title's sky sinks into the moonlight below it without an edge.
+  ctx.fillStyle = skyColor(4, 0);
   ctx.fillRect(0, 0, SIZE, ROOM_TOP);
+  for (let y = 0; y < SEAM; y += 2) {
+    ctx.globalAlpha = (1 - y / SEAM) ** 2;
+    ctx.fillRect(0, ROOM_TOP + y, SIZE, 2);
+  }
+  ctx.globalAlpha = 1;
   for (let i = 0; i < 24; i++) {
     ctx.fillStyle = i % 3 ? P.mist : P.cream;
     ctx.fillRect((i * 97 + 31) % SIZE, (i * 29 + 5) % ROOM_TOP, 1, 1);
   }
-  ctx.save();
-  ctx.translate(0, ROOM_TOP);
-  drawFinale(
-    ctx,
-    {
-      ...sceneMotion({}),
-      scene: rail ? 'rail' : 'tone',
-      progress,
-      count: 2,
-      actor: { x: 0, y: 0 },
-      entry: 0,
-      time: 0,
-      homeTime: 0,
-      direction: 1,
-      walking: false,
-      reduced: false,
-      elapsed: 6.4,
-      journey: null,
-      towerCamera: 0,
-    },
-    P,
-  );
-  ctx.restore();
   drawFirework(ctx, 388, 62, 46, P.gold, P.cream);
-  drawFirework(ctx, 76, 136, 34, P.teal, P.glass);
   drawFirework(ctx, 304, 34, 20, P.red, P.gold);
   drawFirework(ctx, 444, 142, 22, P.teal, P.cream);
 }
@@ -228,7 +235,7 @@ function drawVictory(ctx: CanvasRenderingContext2D, { rail, progress }: ScoreDet
 function drawScene(ctx: CanvasRenderingContext2D, details: ScoreDetails): Point {
   const { rail, progress } = details;
   const top = rail ? 12 : 6;
-  const actor = rail ? { x: 160, y: 164 } : { x: 214, y: 207 };
+  const actor = rail ? { x: 178, y: 150 } : { x: 214, y: 207 };
   ctx.save();
   ctx.scale(SCENE_SCALE, SCENE_SCALE);
   ctx.translate(-SCENE_LEFT, -top);
@@ -247,7 +254,6 @@ function drawScene(ctx: CanvasRenderingContext2D, details: ScoreDetails): Point 
     reduced: true,
     elapsed: 0,
     journey: rail ? createRailJourney(progress).tick(0, { reduced: true }) : null,
-    towerCamera: 0,
   });
   ctx.restore();
   return { x: (actor.x - SCENE_LEFT) * SCENE_SCALE, y: (actor.y - top) * SCENE_SCALE };
@@ -439,8 +445,9 @@ function drawCard(canvas: HTMLCanvasElement, details: ScoreDetails) {
     ctx.font = 'bold 16px DM, sans-serif';
     const width = Math.ceil(ctx.measureText(details.milestone).width) + 32;
     ctx.fillStyle = P.night;
-    // In the tower room the explorer stands in the middle.
-    const labelLeft = details.room ? SIZE - width - 22 : (SIZE - width) / 2;
+    // On the tower's floors the explorer stands left of the middle, close to the edge.
+    const aside = details.room || (details.won && !details.rail);
+    const labelLeft = aside ? SIZE - width - 22 : (SIZE - width) / 2;
     ctx.fillRect(labelLeft - 3, PANEL_TOP - 21, width + 6, 34);
     ctx.fillStyle = P.gold;
     ctx.fillRect(labelLeft, PANEL_TOP - 18, width, 28);

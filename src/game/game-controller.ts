@@ -9,6 +9,7 @@ import {
 } from './game-markup.ts';
 import { textLanguage } from '../languages/text-language.ts';
 import { query, queryAll } from '../ui/dom.ts';
+import { toneDefinition } from '../ui/tone-presentation.ts';
 import type {
   Run,
   RunInput,
@@ -265,6 +266,7 @@ export function createGameController({
       ending: terminal() ? run.status : null,
       progress: run.opened,
       count: run.choices.length,
+      tones: run.targets.map((i) => toneDefinition(profile, run.word.syllables[i].tone).path),
       phase,
       reason: run.lastFailure,
       selected: run.choices.findIndex((t) => t === run.lastAnswer),

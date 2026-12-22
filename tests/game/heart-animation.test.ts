@@ -1,6 +1,8 @@
 import { test, assert } from 'vitest';
-import { drawWorld, P } from '../../src/world/pixel-world.ts';
+import { P } from '../../src/world/palette.ts';
+import { drawWorld } from '../../src/world/pixel-world.ts';
 import { createRailJourney } from '../../src/world/rail-journey.ts';
+import { heartOnLantern } from '../../src/world/tower-landing.ts';
 import { doorSlots } from '../../src/world/worlds.ts';
 import { required as present } from '../helpers/required.ts';
 import { worldFrame } from '../helpers/world-frame.ts';
@@ -39,18 +41,33 @@ test.each([2, 3, 4, 5, 6])('a heart waits in a %i-door room before filling the m
   const source: [number, number] = [Math.round(x + w / 2), Math.round(y + h * 0.36)];
   drawWorld(ctx, { ...state, elapsed: 0.29 });
   assert.notEqual(pixel(...source), heartColor);
-  const empty = pixel(137, 26);
+  const empty = pixel(132, 9);
   for (const elapsed of [0.3, 0.7, 1.09]) {
     drawWorld(ctx, { ...state, elapsed });
     assert.equal(pixel(...source), heartColor);
-    assert.equal(pixel(137, 26), empty);
+    assert.equal(pixel(132, 9), empty);
   }
   drawWorld(ctx, { ...state, elapsed: 1.45 });
   assert.notEqual(pixel(...source), heartColor);
-  assert.notEqual(pixel(137, 26), empty);
+  assert.notEqual(pixel(132, 9), empty);
   drawWorld(ctx, { ...state, elapsed: 0, reduced: true });
   assert.equal(pixel(...source), heartColor);
-  assert.equal(pixel(137, 26), heartColor);
+  assert.equal(pixel(132, 9), heartColor);
+});
+
+test('on a landing the heart moves with the lantern that carries it', () => {
+  const { ctx, pixel } = recoveryCanvas(240);
+  const state = { ...recovered, count: 6, floor: 74, answer: 1, selected: 1, open: 1 };
+  const heartAt = (elapsed: number) => {
+    const frame = { ...state, elapsed };
+    drawWorld(ctx, frame);
+    const { x, y } = present(heartOnLantern(frame, frame.answer));
+    return { y, color: pixel(Math.round(x), Math.round(y)) };
+  };
+  const [early, landed] = [heartAt(0.35), heartAt(0.8)];
+  assert.equal(early.color, heartColor);
+  assert.equal(landed.color, heartColor);
+  assert.isAbove(landed.y, early.y);
 });
 
 test('Skyrail’s heart follows the repaired span’s signal and fills the meter', () => {
@@ -68,8 +85,8 @@ test('Skyrail’s heart follows the repaired span’s signal and fills the meter
       journey: journey.tick(0),
     }),
   );
-  assert.equal(pixel(346, 126), heartColor);
-  const empty = pixel(167, 145);
+  assert.equal(pixel(346, 118), heartColor);
+  const empty = pixel(49, 76);
   journey.update({ phase: 'correct', progress: 1 });
   const render = (elapsed: number, dt: number, reduced = false) => {
     const frame = journey.tick(dt, { reduced });
@@ -77,18 +94,18 @@ test('Skyrail’s heart follows the repaired span’s signal and fills the meter
     return Math.round(346 - frame.camera);
   };
   const before = render(0, 0);
-  assert.equal(pixel(before, 126), heartColor);
-  assert.equal(pixel(167, 145), empty);
+  assert.equal(pixel(before, 118), heartColor);
+  assert.equal(pixel(49, 76), empty);
   const near = render(0.35, 0.35);
-  assert.equal(pixel(near, 126), heartColor);
+  assert.equal(pixel(near, 118), heartColor);
   const atSignal = render(0.9, 0.55);
   assert.notEqual(near, atSignal);
-  assert.equal(pixel(atSignal, 126), heartColor);
-  assert.equal(pixel(167, 145), empty);
+  assert.equal(pixel(atSignal, 118), heartColor);
+  assert.equal(pixel(49, 76), empty);
   render(1.45, 0.55);
-  assert.notEqual(pixel(atSignal, 126), heartColor);
-  assert.notEqual(pixel(167, 145), empty);
+  assert.notEqual(pixel(atSignal, 118), heartColor);
+  assert.notEqual(pixel(49, 76), empty);
   render(0, 0, true);
-  assert.equal(pixel(atSignal, 126), heartColor);
-  assert.equal(pixel(167, 145), heartColor);
+  assert.equal(pixel(atSignal, 118), heartColor);
+  assert.equal(pixel(49, 76), heartColor);
 });

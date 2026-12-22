@@ -1,4 +1,8 @@
-export { doorSlots } from './pixel-world.ts';
+import { stageOf } from './tower-layout.ts';
+export { doorSlots } from './tower-layout.ts';
+
+// Higher up the answers hang on sky lanterns instead of doors.
+export const answerObject = (floor: number) => (stageOf(floor) === 'landing' ? 'lantern' : 'door');
 /**
  * Tone Tower's illustrated places.
  * All artwork is drawn locally on a shared pixel grid. The game owns controls, timing and progression;
@@ -44,6 +48,7 @@ export function worldScene(
     phase +
     '" data-count="' +
     count +
+    (world === 'tone' ? '" data-stage="' + stageOf(position - 1) : '') +
     '"><span class="world-sr-only">' +
     (world === 'tone' ? 'Tower interior' : 'Skyrail viaduct') +
     ', ' +

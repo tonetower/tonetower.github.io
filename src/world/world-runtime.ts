@@ -1,13 +1,20 @@
 import type { WorldState, Point } from '../types.ts';
 import { homeFriendPositions } from './home-rewards.ts';
 import { drawFinale } from './world-finale.ts';
-import { P } from './pixel-world.ts';
 import { createRailJourney } from './rail-journey.ts';
-import { createTowerJourney } from './tower-journey.ts';
-import { HEART_PREVIEW_SECONDS, sceneMotion } from './world-motion.ts';
+import {
+  CLIMB_SECONDS,
+  createTowerJourney,
+  leaveRoom,
+  TOWER_FLOOR_HEIGHT,
+} from './tower-journey.ts';
+import { HEART_PREVIEW_SECONDS, REST_AFTER_SECONDS, sceneMotion } from './world-motion.ts';
+import { ease } from './paint.ts';
 import { drawWorld, destinations } from './pixel-world.ts';
 // Preserve scene dimensions when a run restarts on the same mounted canvas.
 const canvasSizes = new WeakMap<HTMLCanvasElement, { width: number; height: number }>();
+
+const ENTRY_SECONDS = 1.8;
 
 export function animateWorld(canvas: HTMLCanvasElement, initial: Partial<WorldState> = {}) {
   if (
@@ -134,12 +141,8 @@ export function animateWorld(canvas: HTMLCanvasElement, initial: Partial<WorldSt
             reduced: reduced.matches,
           })
         : null;
-    const entering = state.entry && entry < 1.8 && !reduced.matches;
+    const entering = state.entry && entry < ENTRY_SECONDS && !reduced.matches;
     if (canvas.parentElement) canvas.parentElement.dataset.entering = String(entering);
-    if (entering) {
-      ctx.save();
-      ctx.translate(0, -38);
-    }
     const climb =
       state.scene === 'tone'
         ? tower?.tick(dt, { paused: state.paused, reduced: reduced.matches })
@@ -168,54 +171,46 @@ export function animateWorld(canvas: HTMLCanvasElement, initial: Partial<WorldSt
       elapsed: effect,
       journey: rail,
       approach: state.approach || 0,
-      towerCamera: climb?.camera || 0,
+      climb: climb?.offset,
+      cameFrom: climb?.cameFrom,
+      arrival: climb && Number.isFinite(climb.arrival) ? climb.arrival : undefined,
     };
     if (state.scene === 'hub') state.onHomeFriends?.(homeFriendPositions(snapshot));
     const resting =
-      state.scene === 'tone' && state.phase === 'landing' && (reduced.matches || effect >= 1.25);
+      state.scene === 'tone' &&
+      state.phase === 'landing' &&
+      (reduced.matches || effect >= REST_AFTER_SECONDS);
+    // The controls ride the same storey as the artwork, including across new door counts.
+    canvas.parentElement?.style.setProperty(
+      '--tower-offset',
+      (climb && !resting && !entering ? climb.offset / 2.4 : 0) + '%',
+    );
     if (state.ending === 'won' && (effect > 1.2 || reduced.matches)) {
-      canvas.parentElement?.style.setProperty('--tower-offset', '0%');
-      drawFinale(ctx, { ...snapshot, scene: state.scene, elapsed: Math.max(0, effect - 1.2) }, P);
+      drawFinale(ctx, { ...snapshot, scene: state.scene, elapsed: Math.max(0, effect - 1.2) });
       if (!reduced.matches && effect < 1.9) {
         ctx.fillStyle = 'rgba(25,41,61,' + (1 - (effect - 1.2) / 0.7) + ')';
         ctx.fillRect(0, 0, 480, 240);
       }
     } else if (resting) {
-      canvas.parentElement?.style.setProperty('--tower-offset', '0%');
+      const restTime = reduced.matches ? 99 : effect - REST_AFTER_SECONDS;
       drawWorld(ctx, {
         ...snapshot,
         scene: 'tower-rest',
-        restTime: reduced.matches ? 99 : Math.max(0, effect - 1.25),
+        restTime,
+        climb: (ease(restTime / CLIMB_SECONDS) - 1) * TOWER_FLOOR_HEIGHT,
+        cameFrom: { ...leaveRoom(state), scene: 'tone' },
       });
-    } else if (climb && !entering) {
-      // The controls ride the same room as the artwork, including across new door counts.
-      canvas.parentElement?.style.setProperty('--tower-offset', climb.offset / 2.4 + '%');
-      ctx.clearRect(0, 0, 480, 240);
-      if (climb.previous) {
-        ctx.save();
-        ctx.translate(0, climb.offset + 240);
-        ctx.beginPath();
-        ctx.rect(0, 0, 480, 240);
-        ctx.clip();
-        drawWorld(ctx, {
-          ...snapshot,
-          ...climb.previous,
-          entry: snapshot.entry,
-          actor,
-          time,
-          reduced: reduced.matches,
-        });
-        ctx.restore();
-      }
-      ctx.save();
-      ctx.translate(0, climb.offset);
-      ctx.beginPath();
-      ctx.rect(0, 0, 480, 240);
-      ctx.clip();
-      drawWorld(ctx, snapshot);
-      ctx.restore();
     } else drawWorld(ctx, snapshot);
-    if (entering) ctx.restore();
+    if (state.entry && !reduced.matches) {
+      // The light behind the door fills the view, and the first room appears out of it.
+      const light = entering ? (entry - 1.45) / 0.35 : 1 - (entry - ENTRY_SECONDS) / 0.4;
+      if (light > 0) {
+        ctx.globalAlpha = Math.min(1, light);
+        ctx.fillStyle = '#ffdf9f';
+        ctx.fillRect(0, 0, logicalWidth, logicalHeight);
+        ctx.globalAlpha = 1;
+      }
+    }
     id = requestAnimationFrame(frame);
   };
   function dispose() {

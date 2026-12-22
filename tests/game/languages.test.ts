@@ -6,7 +6,7 @@ import { parsePinyin, formatPinyin, pinyinSpelling } from '../../src/languages/p
 import { createRun, defaultPractice, validatePractice } from '../../src/game/game-core.ts';
 import { catalogRows, referenceRows } from '../../src/content/catalog.ts';
 import { emptyProgress, loadProgress, saveProgress } from '../../src/persistence/progress.ts';
-import { doorSlots } from '../../src/world/pixel-world.ts';
+import { doorSlots } from '../../src/world/worlds.ts';
 import { arrowChoiceIndex } from '../../src/game/game-controller.ts';
 
 test('Pinyin compares syllables, tone marks, neutral tone, umlauts, and explicit boundaries', () => {
@@ -250,7 +250,9 @@ test('five doors have distinct hit regions and spatial keyboard choices', () => 
       assert.ok(x + w <= a || a + c <= x || y + h <= b || b + d <= y);
   }
   assert.equal(arrowChoiceIndex(5, 'ArrowUp'), 0);
-  assert.equal(arrowChoiceIndex(5, 'ArrowDown'), 4);
+  assert.equal(arrowChoiceIndex(5, 'ArrowLeft'), 2);
+  assert.equal(arrowChoiceIndex(5, 'ArrowDown'), 3);
+  assert.equal(arrowChoiceIndex(5, 'ArrowRight'), 4);
 });
 
 test('an additional language uses non-Han text and named tones without core branches', () => {

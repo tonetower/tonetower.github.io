@@ -193,6 +193,7 @@ function home(world?: Challenge, initialPractice = false) {
     scene: 'hub',
     height: 400,
     progress: best('tone'),
+    railProgress: best('tide'),
     rewards,
     count: 2,
     actor: mapActor,

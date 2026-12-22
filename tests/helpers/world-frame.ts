@@ -14,7 +14,6 @@ export function worldFrame(state: Partial<WorldFrame>): WorldFrame {
     reduced: false,
     elapsed: 0,
     journey: null,
-    towerCamera: 0,
     ...sceneMotion({}),
     ...state,
   };

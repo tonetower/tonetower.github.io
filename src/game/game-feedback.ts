@@ -1,9 +1,9 @@
 import type { Run, LanguageProfile, ControllerPhase } from '../types.ts';
 import { toneLabel } from '../ui/tone-presentation.ts';
 import { recordingIssueUrl } from '../ui/recording-report.ts';
-import { RAIL_CARS } from '../world/skyrail-world.ts';
+import { RAIL_CARS } from '../world/skyrail-tram.ts';
 import { escape } from '../ui/dom.ts';
-import { districts, progressUnit } from '../world/worlds.ts';
+import { answerObject, districts, progressUnit } from '../world/worlds.ts';
 
 export interface FeedbackState {
   audioFailed: boolean;
@@ -97,7 +97,8 @@ export function gameFeedback(
         run.config.practice && run.config.format === 'drill'
           ? run.config.choices
           : Math.min(run.config.tones.length, profile.stageChoices[run.stage]),
-      nextChoices = profile.choiceCounts.filter((n) => n <= available).at(-1);
+      nextChoices = profile.choiceCounts.filter((n) => n <= available).at(-1),
+      answers = `${nextChoices} ${answerObject(run.opened)}s`;
     return /* HTML */ `<section class="tower-interlude" aria-labelledby="landing-title">
       <div>
         <span class="eyebrow">LANDING ${run.opened}</span>
@@ -106,7 +107,7 @@ export function gameFeedback(
         </h2>
         <p>
           ${run.lives === null ? 'Unlimited lives.' : run.lives + ' of ' + run.maxLives + ' lives.'}
-          Next: ${escape(districts.tone[run.stage].name)} · ${nextChoices} doors.
+          Next: ${escape(districts.tone[run.stage].name)} · ${answers}.
         </p>
       </div>
       ${towerContinue('Continue when ready')}
