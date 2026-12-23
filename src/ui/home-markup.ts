@@ -39,9 +39,7 @@ export function homeMarkup(profile: LanguageProfile, rewards: HomeRewards, guide
                 aria-describedby="tone-mode-description"
               >
                 <strong>Tone Tower</strong
-                ><span id="tone-mode-description"
-                  >Identify the correct tones to climb the tower.</span
-                >
+                ><span id="tone-mode-description">Hear a word and pick its tone.</span>
               </button>
               <button
                 type="button"
@@ -52,8 +50,8 @@ export function homeMarkup(profile: LanguageProfile, rewards: HomeRewards, guide
               >
                 <strong>Skyrail</strong
                 ><span id="rail-mode-description"
-                  >Type the correct ${profile.spellingName ?? profile.romanization} spelling before
-                  the time runs out.</span
+                  >Hear a word and type it in ${profile.spellingName ?? profile.romanization} before
+                  time runs out.</span
                 >
               </button>
             </div>
@@ -92,10 +90,7 @@ export function homeMarkup(profile: LanguageProfile, rewards: HomeRewards, guide
             </section>
             <p id="saved-run-status" class="small" role="status" hidden></p>
             <h2 id="destination-title"></h2>
-            <div class="setup-tabs" role="group" aria-label="Game or practice">
-              <button type="button" id="setup-game" aria-pressed="true">Play game</button>
-              <button type="button" id="setup-practice" aria-pressed="false">Practice</button>
-            </div>
+            <div id="map-variants" class="title-variants"></div>
             <div class="map-entry">
               <div id="setup-error" class="error" role="alert" tabindex="-1"></div>
               <button id="start-adventure" class="primary" type="button">
@@ -103,8 +98,13 @@ export function homeMarkup(profile: LanguageProfile, rewards: HomeRewards, guide
                 <span aria-hidden="true">→</span>
               </button>
               <div id="setup-status" class="small" role="status"></div>
+              <button id="setup-practice" class="text-button" type="button">
+                Practice at your own pace
+              </button>
+              <button id="setup-game" class="text-button" type="button" hidden>
+                Back to the game
+              </button>
             </div>
-            <div id="map-variants" class="title-variants"></div>
           </div>
         </div>
       </div>

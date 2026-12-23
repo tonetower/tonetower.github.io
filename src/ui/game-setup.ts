@@ -1,6 +1,5 @@
 import { challenges, RAIL_DIFFICULTIES, TONE_VARIANTS } from '../game/game-core.ts';
 import { LEVELS, prizesOf, winsOf } from '../game/homecoming.ts';
-import { textLanguage } from '../languages/text-language.ts';
 import type { LanguageProfile, Progress, Challenge } from '../types.ts';
 import { queryAll, required, escape } from './dom.ts';
 import { guestPortrait } from './guest-portrait.ts';
@@ -34,6 +33,11 @@ export function bindGameSetup(
   const key = rail ? 'tideVariant' : 'toneVariant';
   const variant = settings[key];
   const selectedDifficulty = rail ? settings.tideDifficulty : variant;
+  // Each answer style shows what has to be typed.
+  const typed = (style: string) =>
+    style === 'full'
+      ? profile.format(profile.example.parts.join(' '))
+      : profile.example.parts.map((part) => profile.withoutTones(part)).join(' ');
   variants.innerHTML = /* HTML */ `<div
       class="difficulty-options"
       role="group"
@@ -49,26 +53,13 @@ export function bindGameSetup(
     ${
       rail
         ? /* HTML */ `<div class="answer-variants" role="group" aria-label="Answer style">
-              ${challenges.tide.variants
-                .map(
-                  (v) =>
-                    `<button type="button" data-variant="${v}" aria-pressed="${v === variant}">${v === 'full' ? 'With tones' : 'Without tones'}</button>`,
-                )
-                .join('')}
-            </div>
-            <div class="skyrail-example">
-              ${profile.concealWord ? 'Hear' : ''}
-              <span lang="${escape(textLanguage(profile, settings.script))}"
-                >${escape(profile.example.text)}</span
-              ><span>
-                → ${profile.concealWord ? 'type' : ''}
-                ${
-                  variant === 'full'
-                    ? profile.format(profile.example.parts.join(' '))
-                    : profile.example.parts.map((part) => profile.withoutTones(part)).join(' ')
-                }
-              </span>
-            </div>`
+            ${challenges.tide.variants
+              .map(
+                (v) =>
+                  `<button type="button" data-variant="${v}" aria-pressed="${v === variant}">${v === 'full' ? 'With tones' : 'Without tones'} <small>${escape(typed(v))}</small></button>`,
+              )
+              .join('')}
+          </div>`
         : ''
     }`;
   // Every level shows who would come home after a win.

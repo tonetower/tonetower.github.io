@@ -1,29 +1,23 @@
-/* Practice changes the existing settings panel, with focus before session length. */
-.setup-tabs {
-  display: flex;
-  gap: 6px;
-  margin: 14px 0 0;
-  border-bottom: 1px solid #526e76;
-  padding-bottom: 9px;
+/* The settings of a game or a practice, the button that starts it and the way to the other one */
+.home-world .home-map-layout > .dock > div {
+  width: 100%;
 }
-.setup-tabs button {
-  flex: 1;
-  font-size: 11px;
-  background: transparent;
-  border: 1px solid #526e76;
-  min-height: 36px;
-  padding: 6px;
+.home-world .home-map-layout #destination-title {
+  margin: 0 0 14px;
 }
-.setup-tabs button[aria-pressed='true'] {
-  background: #315e46;
-  border-color: var(--teal);
+.answer-variants small {
+  display: block;
+  margin-top: 1px;
+  color: #c7dbd3;
+  font-weight: 400;
 }
-.home-world .home-map-layout .title-variants {
-  min-height: 275px;
-  margin-top: 12px;
-}
-.home-world .home-map-layout > .dock {
-  min-height: 620px;
+#setup-practice,
+#setup-game {
+  align-self: center;
+  min-height: 44px;
+  padding-inline: 14px;
+  color: var(--teal);
+  font-size: 14px;
 }
 .home-world .home-map-layout .map-entry {
   gap: 6px;
@@ -122,8 +116,8 @@
 /* The portrait stands above the name of the level, but the name is read first. */
 .guest-portrait {
   order: -1;
-  width: 35px;
-  height: 35px;
+  width: 46px;
+  height: 46px;
   margin-bottom: 3px;
 }
 .difficulty-hearts {
@@ -168,20 +162,11 @@
   }
 }
 @media (max-width: 700px) {
-  .setup-tabs button {
-    min-height: 40px;
-  }
   .practice-tone-options button {
     min-height: 40px !important;
   }
 }
 
-.home-world .home-map-layout > .dock {
-  min-height: 550px;
-}
-.home-world .home-map-layout .title-variants {
-  min-height: 218px;
-}
 .practice-setup {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
@@ -207,10 +192,6 @@
   min-width: 0;
 }
 
-.home-world .home-map-layout > .dock {
-  min-height: 580px;
-}
-
 /* The two destinations share the map symmetrically and fill its taller frame. */
 .home-world .home-map-layout > .stage {
   align-self: stretch;
@@ -227,16 +208,8 @@
   }
 }
 
-/* Keep mode information in one place and examples beside the actual choices. */
 .home-world .home-map-layout > .dock {
   min-height: 530px;
-}
-.home-world .home-map-layout #destination-title {
-  margin-top: 0;
-  margin-bottom: 0;
-}
-.setup-tabs {
-  margin-top: 16px;
 }
 .practice-spelling-options {
   display: flex;
@@ -295,23 +268,6 @@
     sans-serif;
   text-wrap: balance;
 }
-.skyrail-example {
-  display: flex;
-  align-items: center;
-  gap: 15px;
-  padding: 11px 13px;
-  background: #203743;
-  width: 100%;
-  font-size: 18px;
-  color: var(--cream);
-}
-.skyrail-example span[lang] {
-  font-size: 22px;
-}
-.skyrail-example span:last-child {
-  font-family: monospace;
-  color: var(--teal);
-}
 @media (max-width: 700px) {
   .practice-spelling-options {
     gap: 5px;
@@ -323,22 +279,6 @@
 
 .site-footer {
   justify-content: flex-end;
-}
-
-.skyrail-example {
-  display: block;
-  margin: 0;
-  padding: 8px 10px;
-  font-size: 11px;
-  line-height: 1.5;
-  color: var(--edge);
-}
-.skyrail-example span[lang] {
-  font-size: inherit;
-}
-.skyrail-example span:last-child {
-  font: inherit;
-  color: inherit;
 }
 
 .practice-setup .practice-spelling-options {

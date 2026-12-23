@@ -22,6 +22,7 @@ test('the story waits behind its button', async ({ page }) => {
   await page.locator('#open-story').click();
   await expect(page.locator('#next-story')).toBeFocused();
   await expect(caption).toContainText('twelve animals race to the gate of heaven');
+  await expect(caption).toBeInViewport({ ratio: 0.99 });
   await page.locator('#next-story').click();
   await expect(caption).toContainText('the New Year is late');
   await page.locator('#next-story').click();

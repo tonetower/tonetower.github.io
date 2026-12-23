@@ -325,7 +325,15 @@ test('phone keyboard leaves its room to the word, the rail journey and the answe
   await expect(page.getByRole('textbox')).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole('button', { name: 'Pause game' })).toBeInViewport({ ratio: 1 });
   await expect(page.locator('.game-readout')).toHaveCSS('clip-path', 'inset(50%)');
-  await expect(page.locator('.site-header')).toBeHidden();
+  // The site header waits just above the game, and typing on does not pull the page back down.
+  const header = page.locator('.site-header');
+  await expect(header).not.toBeInViewport();
+  await page.waitForTimeout(800);
+  await page.evaluate(() => scrollTo(0, 0));
+  await expect(header).toBeInViewport({ ratio: 1 });
+  await page.locator('.script-option').nth(1).click();
+  await expect(page.getByRole('textbox')).toBeFocused();
+  await expect(header).not.toBeInViewport();
   const rail = required(await scene.boundingBox());
   const field = required(await page.getByRole('textbox').boundingBox());
   const before = await layoutBoxes(page, skyrailLayout);

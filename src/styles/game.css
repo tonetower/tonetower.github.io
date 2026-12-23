@@ -357,8 +357,10 @@
   color: var(--ink);
   border-radius: 0;
 }
-.answer-input-row button {
-  min-width: 110px;
+/* As wide as the column of Replay and Pause above it, so that their edges line up */
+#check-answer {
+  flex: 0 0 var(--controls-column, 8.5rem);
+  min-width: 0;
   min-height: 46px;
 }
 .form-controls .small {

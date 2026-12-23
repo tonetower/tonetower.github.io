@@ -62,14 +62,38 @@
   }
 }
 
-/* While the keyboard is open the game has what is left of the screen to itself. The picture takes
-   as much of it as it can use, and the word grows into the rest. */
+/* Skyrail keeps everything to press in one column on the right. The word stays in the middle, and
+   a long word takes room from its meaning. */
 @media (max-width: 700px) {
-  body.keyboard-open .site-header {
+  #app[data-world='tide'] .game-layout {
+    --controls-column: clamp(5rem, 25vw, 6.4rem);
+  }
+  #app[data-world='tide'] .round-prompt {
+    grid-template-columns: var(--controls-column) minmax(0, 1fr) var(--controls-column);
+    column-gap: 8px;
+  }
+  #app[data-world='tide'] .round-prompt:has(> .word-prompt[data-long]) {
+    grid-template-columns: 3.5rem minmax(0, 1fr) var(--controls-column);
+  }
+  #app[data-world='tide'] :is(.scene-question, .typing-slot) {
+    padding-inline: 12px;
+  }
+  #app[data-world='tide'] .answer-input-row {
+    gap: 8px;
+  }
+  #transcription-answer:focus-visible {
+    outline-offset: 0;
+  }
+  #check-answer > span {
     display: none;
   }
+}
+
+/* While the keyboard is open the game has what is left of the screen to itself. The picture takes
+   as much of it as it can use, and the word grows into the rest. The site header waits above. */
+@media (max-width: 700px) {
   body.keyboard-open #app {
-    min-height: 0;
+    min-height: var(--window-height, 100vh);
   }
   body.keyboard-open .game-layout:not([data-terminal='true'], [data-landing='true']) {
     height: var(--visual-height, 450px);
@@ -77,7 +101,7 @@
     grid-template-rows: 0 minmax(min-content, 1fr) minmax(88px, 50vw) auto auto;
   }
   body.keyboard-open #app[data-world='tide'] .scene-question {
-    padding: 5px 10px;
+    padding-block: 5px;
     align-content: center;
   }
   body.keyboard-open #app[data-world='tide'] .word-prompt {
@@ -107,7 +131,7 @@
   }
   body.keyboard-open #app[data-world='tide'] .typing-slot {
     grid-row: 4;
-    padding: 6px 10px;
+    padding-block: 6px;
   }
   body.keyboard-open .form-controls .small {
     display: none;

@@ -307,7 +307,8 @@ test('navigation separates language switching, learning, and project information
   await page.locator('.brand').click();
   await page.locator('#setup-practice').click();
   await page.locator('[data-mode-card][data-destination="rail"]').click();
-  await expect(page.locator('#setup-practice')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#setup-practice')).toBeHidden();
+  await expect(page.locator('#setup-game')).toBeVisible();
   await expect(page.locator('#start-adventure')).toHaveText('Start spelling practice →');
   await expect(page.locator('.brand')).toHaveAttribute(
     'href',

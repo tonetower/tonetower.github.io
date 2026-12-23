@@ -37,6 +37,8 @@ export function bindStory(container: HTMLElement, show: (picture: number | undef
   }
   open.onclick = () => {
     tell(0);
+    // On a phone the picture closes the page, and its text could start below the screen.
+    caption.scrollIntoView({ block: 'nearest' });
     next.focus({ preventScroll: true });
   };
   next.onclick = () => {

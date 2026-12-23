@@ -270,7 +270,6 @@ for (const base of [
         await page.goto(base + language + '/practice/');
         await expect(page.locator('#start-adventure')).toBeVisible();
         await page.locator('[data-mode-card][data-destination="rail"]').click();
-        await page.locator('#setup-practice').click();
         await page.locator('#start-adventure').click();
         await expect(page.locator('#check-answer')).toBeEnabled();
         const audio = await page.evaluate(() => window.__audioPlays.at(-1) ?? '');

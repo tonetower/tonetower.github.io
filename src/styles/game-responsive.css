@@ -99,10 +99,9 @@
     padding: 8px;
     min-height: 44px;
   }
-  .answer-input-row button {
-    min-width: 92px;
-    font-size: 10px;
-    padding: 7px;
+  #check-answer {
+    font-size: 12px;
+    padding: 7px 4px;
     min-height: 44px;
   }
   .rail-review-actions .primary {

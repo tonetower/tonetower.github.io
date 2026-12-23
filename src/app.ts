@@ -231,6 +231,7 @@ function home(world?: Challenge, initialPractice = false) {
       const lines = first ? [first, ...FRIEND_LINES[friend]] : FRIEND_LINES[friend];
       const visit = visits.get(friend) ?? 0;
       rewardStatus.textContent = lines[visit % lines.length];
+      rewardStatus.scrollIntoView({ block: 'nearest' });
       visits.set(friend, visit + 1);
     };
   });
@@ -244,22 +245,20 @@ function home(world?: Challenge, initialPractice = false) {
     queryAll(app, '[data-destination]').forEach((b) =>
       b.setAttribute('aria-pressed', String(b.dataset.destination === value)),
     );
-    required(app, '#destination-title').textContent = challenges[challenge].title;
+    required(app, '#destination-title').textContent =
+      challenges[challenge].title + (practiceMode ? ' practice' : '');
     const variants = required(app, '#map-variants');
     const config = practiceConfigs[challenge];
     if (practiceMode) setPageLocation('practice', false, config);
     else setPageLocation('home');
-    required(app, '#setup-game').setAttribute('aria-pressed', String(!practiceMode));
-    const practiceTab = required(app, '#setup-practice');
-    practiceTab.textContent = 'Practice';
-    practiceTab.setAttribute('aria-pressed', String(practiceMode));
-    required(app, '#setup-game').onclick = () => {
-      practiceMode = false;
+    required(app, '.dock').dataset.setup = practiceMode ? 'practice' : 'game';
+    const [toPractice, toGame] = ['#setup-practice', '#setup-game'].map((id) => required(app, id));
+    toPractice.hidden = practiceMode;
+    toGame.hidden = !practiceMode;
+    toPractice.onclick = toGame.onclick = () => {
+      practiceMode = !practiceMode;
       select(value);
-    };
-    practiceTab.onclick = () => {
-      practiceMode = true;
-      select(value);
+      (practiceMode ? toGame : toPractice).focus({ preventScroll: true });
     };
     if (practiceMode) {
       bindPracticeSetup(variants, config, profile, progress.settings.script, () => {
@@ -355,7 +354,7 @@ function prepare(world: Challenge) {
 
 function showWorkshop() {
   home(undefined, true);
-  query(app, '#setup-practice')?.focus();
+  query(app, '#setup-game')?.focus();
 }
 
 const { showRunRecovery, restoreReload } = createRunRecovery({
@@ -664,9 +663,7 @@ for (const option of scriptOptions) {
     applyScript(script);
     if (screen === 'home') {
       const language = textLanguage(profile, script);
-      queryAll(app, '.skyrail-example span[lang], .practice-example span[lang]').forEach(
-        (example) => (example.lang = language),
-      );
+      queryAll(app, '.practice-example span[lang]').forEach((example) => (example.lang = language));
     } else if (screen === 'sounds') {
       navigate(pageFromLocation(new URL(location.href), appBase, profile), {
         replace: true,
