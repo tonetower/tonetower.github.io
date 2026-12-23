@@ -106,6 +106,18 @@ test('both endings can be painted at any moment, and stand still without motion'
   }
 });
 
+test('guests wait for the train, but the guest of honour is not seen before the last gate', () => {
+  const rail = (progress: number, last: number, name: 'cat' | 'pig') =>
+    scenePicture({
+      scene: 'rail',
+      progress,
+      guests: guests.map((guest, k) => (k === last ? name : guest)),
+    });
+  expect(rail(109, 10, 'cat')).not.toBe(rail(109, 10, 'pig'));
+  for (const progress of [109, 119, 120])
+    expect(rail(progress, 11, 'cat')).toBe(rail(progress, 11, 'pig'));
+});
+
 test('the sprout has its own pose for walking, facing, sitting and every mood', () => {
   const draw = (pose: Partial<SproutPose>) =>
     picture((ctx) => drawSprout(ctx, 100, 200, { time: 0, ...pose }));

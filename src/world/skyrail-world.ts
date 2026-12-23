@@ -453,7 +453,8 @@ export function drawSkyrail(ctx: Context, s: WorldFrame) {
   );
 }
 
-// Every tenth bridge leads to somebody who wants to come along.
+// Every tenth bridge leads to somebody who wants to come along. Only the last platform is empty,
+// because the guest of honour waits at the gate of heaven.
 const WAIT_AT = 74;
 const HOP = 0.5;
 interface Boarding {
@@ -471,9 +472,15 @@ function boardingOf(
 ): Boarding {
   const { guests, progress, practice, phase, elapsed, reduced } = s;
   if (!guests || practice) return { seated: [], fresh: Infinity };
+  const boarders = guests.slice(0, -1);
   const count = guestsAfter(progress);
-  const seated = guests.slice(0, count);
-  const arrived = progress > 0 && progress % GUEST_EVERY === 0 && newest !== null && !reduced;
+  const seated = boarders.slice(0, count);
+  const arrived =
+    count > 0 &&
+    count <= boarders.length &&
+    progress % GUEST_EVERY === 0 &&
+    newest !== null &&
+    !reduced;
   if (arrived) {
     // In a station the new part of the tram is fitted first.
     const age = phase === 'landing' ? elapsed : CELEBRATION - celebration;
@@ -481,14 +488,14 @@ function boardingOf(
     if ((phase === 'landing' || celebration > 0) && share < 1)
       return {
         seated: seated.slice(0, -1),
-        hopping: { guest: guests[count - 1], share },
+        hopping: { guest: boarders[count - 1], share },
         fresh: Infinity,
       };
     if (phase === 'landing' || celebration > 0)
       return { seated, fresh: age - HOP - (phase === 'landing' ? 1.3 : 0.5) };
   }
   const next = (progress + 1) % GUEST_EVERY === 0 && s.result !== 'success';
-  return { seated, waiting: next ? guests[count] : undefined, fresh: Infinity };
+  return { seated, waiting: next ? boarders[count] : undefined, fresh: Infinity };
 }
 // Whoever has been missed runs ahead to the next stop.
 function drawWaiting(
