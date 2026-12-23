@@ -1,4 +1,5 @@
 import type { Challenge, GuestName, LanguageProfile, ZodiacAnimal } from '../types.ts';
+import { STORIES } from './story.ts';
 import { talksOf, type Talk } from './talks.ts';
 // The New Year begins when all twelve animals have arrived. The last one brings it.
 
@@ -40,7 +41,8 @@ function lastTwelve(now: Date) {
 export const newYearGuests = (profile: Zodiac, now = new Date()) => named(lastTwelve(now), profile);
 export const guestsAfter = (steps: number) => Math.floor(steps / GUEST_EVERY);
 
-// The two who have just arrived at a stop, and what they talk about. Every run brings other talks.
+// The two who have just arrived at a stop, and what they talk about: the story and something of
+// their own by turns. The next run has it the other way round, so two runs tell a whole story.
 export interface StopTalk {
   speakers: readonly GuestName[];
   lines: Talk;
@@ -53,6 +55,8 @@ export function talkAt(
 ): StopTalk {
   const last = guestsAfter(steps);
   const pair = lastTwelve(now).slice(last - 2, last);
-  const talks = talksOf(pair[0], world);
-  return { speakers: named(pair, profile), lines: talks[(runs + last / 2 - 1) % talks.length] };
+  const stop = last / 2 - 1;
+  const story = (runs + stop) % 2 === 0;
+  const talks = story ? STORIES[world].map((talks) => talks[stop]) : talksOf(pair[0], world);
+  return { speakers: named(pair, profile), lines: talks[Math.floor(runs / 2) % talks.length] };
 }

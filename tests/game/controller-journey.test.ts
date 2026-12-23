@@ -86,7 +86,7 @@ test('Skyrail landings and progress describe spans', async () => {
   fire(input, 'input');
   assert.strictEqual(h.controller.phase, 'landing');
   assert.match(h.app.innerHTML, /20 bridges built/);
-  assert.match(h.app.innerHTML, /Nobody eats the train/);
+  assert.match(h.app.innerHTML, /There’s room for everyone/);
   assert.notMatch(h.app.innerHTML, /Continue the ascent/);
   h.controller.dispose();
 });
@@ -119,9 +119,9 @@ test('Skyrail gives each crossing 900ms, keeps typing enabled, and leaves checkp
   fire(required(h.app, '#typed-form'), 'submit');
   assert.strictEqual(h.controller.phase, 'landing');
   assert.deepEqual(spokenAt(h.app), [
-    ['The goat', 'I ate my ticket.'],
-    ['The monkey', 'That was my ticket.'],
-    ['The sprout', 'Nobody eats the train.'],
+    ['The goat', 'Is this the last train home?'],
+    ['The monkey', 'The last before New Year.'],
+    ['The sprout', 'There’s room for everyone.'],
   ]);
   assert.match(required(h.app, '#typed-form #continue-game').textContent, /Continue/);
   h.time.advance(10000);
@@ -151,9 +151,9 @@ test('Tower checkpoints let the guests talk, restore lives and wait for Continue
   assert.strictEqual(h.controller.state.lives, h.controller.state.maxLives);
   const talk = required(h.app, '.scene-question .stop-talk');
   assert.deepEqual(spokenAt(h.app), [
-    ['The goat', 'Are we there yet?'],
-    ['The monkey', 'You ask that on every floor.'],
-    ['The sprout', 'Almost. Sort of.'],
+    ['The goat', 'We saw your light from below.'],
+    ['The monkey', 'It’s the only one left.'],
+    ['The sprout', 'Then let’s light more.'],
   ]);
   assert.match(required(h.app, '.scene-review-action #continue-game').textContent, /Continue/);
   assert.strictEqual(required(h.app, '#continue-game').disabled, true);

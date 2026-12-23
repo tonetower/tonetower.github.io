@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest';
 import { newYearGuests, guestsAfter, talkAt } from '../../src/game/new-year.ts';
-import { listed } from '../../src/game/story.ts';
+import { listed, STORIES } from '../../src/game/story.ts';
 import { TALKS, talksOf } from '../../src/game/talks.ts';
+import type { Challenge } from '../../src/types.ts';
 import { cantonese, mandarin, vietnamese } from '../../src/languages/profiles.ts';
 
 const on = (day: string, profile = cantonese) => newYearGuests(profile, new Date(day + 'T12:00'));
@@ -41,26 +42,44 @@ test('one guest arrives for every ten steps', () => {
   expect([0, 9, 10, 39, 100, 119, 120].map(guestsAfter)).toEqual([0, 0, 1, 3, 10, 11, 12]);
 });
 
+const now = new Date('2026-12-23T12:00');
+const heard = (world: Challenge, steps: number, runs: number) =>
+  talkAt(world, steps, cantonese, { runs, now }).lines;
+
 test('the two newest guests talk about something of their own', () => {
-  const now = new Date('2026-12-23T12:00');
-  const { speakers, lines } = talkAt('tide', 100, vietnamese, { now });
+  const { speakers, lines } = talkAt('tide', 100, vietnamese, { runs: 1, now });
   expect(speakers).toEqual(['cat', 'dragon']);
-  expect(talksOf('rabbit', 'tide')).toContain(lines);
+  expect(lines).toBe(TALKS.rabbit.tide);
   // A year later the same stop has other guests.
-  const later = talkAt('tone', 20, cantonese, { now: new Date('2027-12-23T12:00') });
-  expect(talksOf('monkey', 'tone')).toContain(later.lines);
+  const later = { runs: 1, now: new Date('2027-12-23T12:00') };
+  expect(talkAt('tone', 20, cantonese, later).lines).toBe(TALKS.monkey.tone);
 });
 
-test('a talk only comes back when all others were heard', () => {
-  const now = new Date('2026-12-23T12:00');
-  const heard = [0, 1, 2, 3, 4].map((runs) => talkAt('tone', 40, cantonese, { runs, now }).lines);
-  expect(new Set(heard)).toEqual(new Set(talksOf('rooster', 'tone')));
-  expect(talkAt('tone', 40, cantonese, { runs: 5, now }).lines).toBe(heard[0]);
+test('story and jokes take turns, and two runs tell a whole story', () => {
+  for (const [world, stops] of [
+    ['tone', [20, 40, 60, 80]],
+    ['tide', [20, 40, 60, 80, 100]],
+  ] as const) {
+    expect(STORIES[world].map((story) => story.length)).toEqual([0, 0, 0].map(() => stops.length));
+    for (const [i, story] of STORIES[world].entries())
+      expect(stops.map((stop, k) => heard(world, stop, 2 * i + (k % 2)))).toEqual(story);
+    for (const runs of [0, 1]) {
+      const told = stops.filter((stop) => STORIES[world][0].includes(heard(world, stop, runs)));
+      expect(told).toEqual(stops.filter((_, k) => k % 2 === runs));
+    }
+  }
+});
+
+test('a joke only comes back when all others of the two were heard', () => {
+  const jokes = [0, 2, 4, 6, 8].map((runs) => heard('tone', 40, runs));
+  expect(new Set(jokes)).toEqual(new Set(talksOf('rooster', 'tone')));
+  expect(heard('tone', 40, 10)).toBe(jokes[0]);
 });
 
 test('every line of a talk fits on one line of a small phone', () => {
-  for (const { tone, tide, both } of Object.values(TALKS))
-    for (const line of [tone, tide, ...both].flat()) expect(line.length).toBeLessThanOrEqual(29);
+  const jokes = Object.values(TALKS).flatMap(({ tone, tide, both }) => [tone, tide, ...both]);
+  for (const line of [...jokes, ...Object.values(STORIES).flat(2)].flat())
+    expect(line?.length ?? 0).toBeLessThanOrEqual(29);
 });
 
 test('a list stays short', () => {

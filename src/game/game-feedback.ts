@@ -71,14 +71,14 @@ export function gameFeedback(
         ${label} <kbd>Enter</kbd> →
       </button>`;
   }
-  // At a stop the two newest guests and the sprout talk in the box of the word.
+  // At a stop the two newest guests, and sometimes the sprout, talk in the box of the word.
   function stopTalk() {
     if (!talk) return '';
     const [first, second, sprout] = talk.lines;
     return /* HTML */ `<section class="stop-talk" aria-labelledby="landing-title">
       <div class="stop-line"><h2 id="landing-title" tabindex="-1">${first}</h2></div>
       <div class="stop-line"><p>${second}</p></div>
-      <div class="stop-line"><p>${sprout}</p></div>
+      ${sprout ? `<div class="stop-line"><p>${sprout}</p></div>` : ''}
     </section>`;
   }
   function towerContinue(label: string) {

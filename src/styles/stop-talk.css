@@ -1,5 +1,5 @@
-/* At a stop the two newest guests and the sprout talk in the box of the word. The window stays as it
-   is, and the button that leads on is where it always is. */
+/* At a stop the two newest guests, and sometimes the sprout, talk in the box of the word. The window
+   stays as it is, and the button that leads on is where it always is. */
 .scene-question:has(.stop-talk) > :is(.round-prompt, .stop-talk) {
   grid-area: 1/1;
 }
@@ -41,7 +41,7 @@
   text-wrap: balance;
 }
 /* The sprout is the one who plays. */
-.stop-line:last-child > p {
+.stop-line:nth-child(3) > p {
   background: #cdebd9;
 }
 /* The tail of a bubble points at the head beside it. */

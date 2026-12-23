@@ -306,12 +306,12 @@ test('first completion reveals a permanent friend at home @desktop', async ({ pa
     await page.clock.runFor(150);
     if (stops) {
       await expect(page.locator('.stop-talk #landing-title')).toBeFocused();
-      // The word and the picture stay where they were, and three talk in the box of the word.
+      // The word and the picture stay where they were, and the guests talk in the box of the word.
       expect(await window()).toEqual(before);
       const box = required(before[0]);
       await expect(page.locator('.round-prompt')).toBeHidden();
       const lines = page.locator('.stop-line :is(h2, p)');
-      await expect(lines).toHaveCount(3);
+      expect(await lines.count()).toBeGreaterThan(1);
       for (const line of await lines.all()) {
         const { y, height } = required(await line.boundingBox());
         expect(y).toBeGreaterThan(box.y);
