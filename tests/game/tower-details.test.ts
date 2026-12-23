@@ -1,7 +1,7 @@
 import { worldFrame } from '../helpers/world-frame.ts';
 import { test } from 'vitest';
 import { assert } from 'vitest';
-import { drawFloorGauge } from '../../src/world/tower-details.ts';
+import { drawFloorGauge, drawFloorSign } from '../../src/world/tower-details.ts';
 import { P } from '../../src/world/palette.ts';
 test('the full tower stays visible and lights exactly one window per completed floor', () => {
   for (const progress of [0, 1, 19, 20, 59, 80, 100]) {
@@ -17,7 +17,9 @@ test('the full tower stays visible and lights exactly one window per completed f
         labels.push(value);
       },
     });
-    drawFloorGauge(ctx, worldFrame({ progress, floor: Math.min(99, progress) }));
+    const frame = worldFrame({ progress, floor: Math.min(99, progress) });
+    drawFloorGauge(ctx, frame);
+    drawFloorSign(ctx, frame);
     assert.equal(windows.length, 100);
     assert.equal(windows.filter((color) => color !== P.shade).length, progress);
     assert.ok(labels.length > 0 && labels.every((label) => !label.includes('/')));

@@ -39,3 +39,6 @@ export function newYearGuests(
   });
 }
 export const guestsAfter = (steps: number) => Math.floor(steps / GUEST_EVERY);
+// The two who have just arrived talk at a stop.
+export const speakersAt = (guests: readonly GuestName[], steps: number) =>
+  guests.slice(0, guestsAfter(steps)).slice(-2);

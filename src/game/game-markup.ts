@@ -1,6 +1,6 @@
 import { gameFeedback, type FeedbackState } from './game-feedback.ts';
 import { toneCoverMarkup } from '../ui/tone-cover.ts';
-import type { Run, LanguageProfile, ControllerPhase, GuestName } from '../types.ts';
+import type { Run, LanguageProfile, ControllerPhase } from '../types.ts';
 import { escape, errorMessage } from '../ui/dom.ts';
 import { answerObject, doorSlots, progressUnit, worldScene } from '../world/worlds.ts';
 import { textLanguage } from '../languages/text-language.ts';
@@ -39,7 +39,6 @@ interface Presentation {
   script: string;
   typingButtons: boolean;
   unveiling: boolean;
-  guests: readonly GuestName[];
 }
 export function createGameMarkup(state: () => Presentation) {
   const isTide = () => state().run.config.challenge === 'tide';
@@ -56,7 +55,7 @@ export function createGameMarkup(state: () => Presentation) {
     const { lives, maxLives } = state().run;
     return lives === null ? 'Unlimited attempts' : `${lives} of ${maxLives} lives remaining`;
   }
-  function controlsMarkup(showPause: boolean) {
+  function controlsMarkup() {
     const { run } = state();
     const title = run.config.practice
       ? isTide()
@@ -74,7 +73,6 @@ export function createGameMarkup(state: () => Presentation) {
         </div>
         ${isTide() && !run.config.practice ? '<div class="rail-clock">Time remaining <strong id="countdown"></strong></div>' : ''}
       </div>
-      ${showPause ? pauseButtonMarkup : ''}
     </div>`;
   }
   function concealedMarkup(text: string, index: number, reveal: boolean) {
@@ -195,7 +193,7 @@ export function createGameMarkup(state: () => Presentation) {
   function toneButtons(floor: number) {
     const { run, phase, profile, choosingTone } = state();
     const slots = doorSlots(run.choices.length, floor).map(
-      ([x, y, w, h]) => `left:${x / 4.8}%;top:${y / 2.4}%;width:${w / 4.8}%;height:${h / 2.4}%`,
+      ([x, y, w, h]) => `--x:${x};--width:${w};top:${y / 2.4}%;height:${h / 2.4}%`,
     );
     return run.choices
       .map((t, index) => {
@@ -291,11 +289,10 @@ export function createGameMarkup(state: () => Presentation) {
     const { run, phase, paused } = snapshot;
     const { manualPause, position, presentation, recovery, terminal, towerReady, victoryMessage } =
       options;
-    const { reviewActions, recordingReport, stopTalk, towerEnding, pauseMarkup, feedback } =
+    const { continueActions, recordingReport, stopTalk, towerEnding, pauseMarkup, feedback } =
       gameFeedback(snapshot, options);
-    const showScenePause = manualPause && phase === 'landing';
     const inTowerLanding = !isTide() && phase === 'landing';
-    const actions = reviewActions();
+    const actions = continueActions();
     return /* HTML */ `<div
       class="game-layout"
       tabindex="-1"
@@ -303,13 +300,13 @@ export function createGameMarkup(state: () => Presentation) {
       data-terminal="${terminal}"
       data-landing="${phase === 'landing'}"
     >
-      ${controlsMarkup(showScenePause)}
+      ${controlsMarkup()}
       <div class="scene-question" tabindex="-1">
-        ${promptMarkup(['review', 'correct', 'landing'].includes(phase), manualPause && !showScenePause)}
+        ${promptMarkup(['review', 'correct', 'landing'].includes(phase), manualPause)} ${stopTalk()}
         ${feedback()} ${towerEnding()}
       </div>
       <div class="scene-frame">
-        ${worldScene(run.config.challenge, { position, phase: paused ? 'paused' : phase, content: isTide() ? stopTalk() : toneButtons(position - 1) + stopTalk() + (actions ? `<div class="scene-review-action">${actions}</div>` : ''), count: run.choices.length })}
+        ${worldScene(run.config.challenge, { position, phase: paused ? 'paused' : phase, content: isTide() ? '' : toneButtons(position - 1) + (actions ? `<div class="scene-review-action">${actions}</div>` : ''), count: run.choices.length })}
       </div>
       ${isTide() ? /* HTML */ `<div class="typing-slot">${typedForm(actions)}</div>` : ''}
       <div class="game-panel">

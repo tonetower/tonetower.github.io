@@ -218,8 +218,6 @@ const SEATS: readonly (readonly [x: number, y: number])[] = [
   [BANQUET_AT + 22.5, -17],
 ];
 const SEATED = 0.6;
-// The seat of the sprout, from the middle of the car
-export const DRIVER = { x: 70 - BODY / 2, y: -18 };
 const PARTS = {
   cabin: (r: Brush, level: number) => paintCabin(r, ROOM.x, ROOM.y, level),
   front: (r: Brush, level: number) => paintFront(r, ROOM.x, ROOM.y, level),
@@ -239,7 +237,6 @@ export function seatAt(index: number, x: number, y: number, level: number) {
     x: snap(x) - BODY / 2 + across,
     y: snap(y) + up - (onRoof && level >= 4 ? 3 : 0),
     size: SEATED,
-    inside: index < WINDOW_SEATS,
   };
 }
 type Riders = Pick<Tram, 'x' | 'y' | 'level' | 'time' | 'happy'>;
@@ -268,6 +265,8 @@ interface Tram {
   x: number;
   y: number;
   level: number;
+  // How far the wheels have turned. Whatever streams behind the tram follows this way as well:
+  // a time multiplied by a speed that changes would make it jump.
   turn: number;
   speed: number;
   time: number;
@@ -278,12 +277,12 @@ interface Tram {
   happy?: boolean;
 }
 export function drawTram(ctx: Context, tram: Tram) {
-  const { x, y, level, turn, speed, time, district, passenger, guests = [] } = tram;
+  const { x, y, level, turn, passenger, guests = [] } = tram;
   const r = brush(ctx);
   const left = snap(x) - BODY / 2,
     ground = snap(y);
   if (level >= 4)
-    drawStarTrail(ctx, left + (level >= 5 ? BANQUET_AT : GARDEN_AT) - 4, ground - 26, time, speed);
+    drawStarTrail(ctx, left + (level >= 5 ? BANQUET_AT : GARDEN_AT) - 4, ground - 26, tram);
   const seat = (...places: number[]) =>
     places.forEach((at) => {
       const guest = guests[at];
@@ -316,24 +315,24 @@ export function drawTram(ctx: Context, tram: Tram) {
   seat(5, 6, 7, 8);
   layer('cabin');
   seat(0, 1, 2);
-  if (passenger)
-    drawSprout(ctx, left + BODY / 2 + DRIVER.x, ground + DRIVER.y, { ...passenger, seated: true });
+  if (passenger) drawSprout(ctx, left + 70, ground - 18, { ...passenger, seated: true });
   layer('front');
-  if (level >= 1) drawPennant(r, left + 3, ground - (level >= 4 ? 58 : 53), time, speed);
+  if (level >= 1) drawPennant(r, left + 3, ground - (level >= 4 ? 58 : 53), tram);
   for (const at of [12, 30, 48]) glow(ctx, left + at, ground - 33, 20, M.flame, 0.3);
   glow(ctx, left + BODY + 6, ground - 24, level >= 1 ? 46 : 38, '#ffc873', 0.55);
-  if (level >= 3) drawWake(ctx, left, ground, time, speed, district);
+  if (level >= 3) drawWake(ctx, left, ground, tram);
 }
 
 // A silk pennant from the first checkpoint on. It streams out while the tram is moving.
-function drawPennant(r: Brush, x: number, y: number, time: number, speed: number) {
+type Motion = Pick<Tram, 'time' | 'turn' | 'speed'>;
+function drawPennant(r: Brush, x: number, y: number, { time, turn, speed }: Motion) {
   r(x - 1, y - 11, 3, 13, M.ink);
   r(x, y - 11, 1, 13, M.gold);
   r(x - 1, y - 13, 3, 3, M.goldLight);
   const flow = (at: number) =>
     y -
     10 +
-    Math.sin(time * (2.4 + speed * 7) + at * 0.45) * (at / 20) * 2 +
+    Math.sin(time * 2.4 + turn * 0.16 + at * 0.45) * (at / 20) * 2 +
     at * at * 0.02 * (1 - speed);
   const upper = (px: number) => flow(x - 1 - px);
   slab(
@@ -351,12 +350,10 @@ function drawWake(
   ctx: Context,
   left: number,
   ground: number,
-  time: number,
-  speed: number,
-  district: number,
+  { time, turn, speed, district }: Motion & Pick<Tram, 'district'>,
 ) {
   for (let k = 0; k < 5; k++) {
-    const age = wrap(time * (0.1 + speed * 0.3) + k / 5, 1);
+    const age = wrap(time * 0.1 + turn * 0.008 + k / 5, 1);
     drawCloud(ctx, {
       x: left + BODY - 24 - age * (170 + speed * 60),
       y: ground + 5 + Math.sin(k * 2.4) * 1.5,
@@ -367,10 +364,10 @@ function drawWake(
     });
   }
 }
-function drawStarTrail(ctx: Context, x: number, y: number, time: number, speed: number) {
+function drawStarTrail(ctx: Context, x: number, y: number, { time, turn, speed }: Motion) {
   const r = brush(ctx);
   for (let k = 0; k < 14; k++) {
-    const age = wrap(time * (0.16 + speed * 0.5) + scatter(k), 1);
+    const age = wrap(time * 0.16 + turn * 0.012 + scatter(k), 1);
     const px = x - age * (50 + speed * 70),
       py = y + (scatter(k + 7) - 0.5) * 30 + Math.sin(time + k) * 2;
     ctx.globalAlpha = 1 - age;

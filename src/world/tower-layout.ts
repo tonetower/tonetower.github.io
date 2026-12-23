@@ -1,4 +1,5 @@
 import type { Point } from '../types.ts';
+import { WIDTH } from './paint.ts';
 // Where the answers hang, where the sprout waits and how it gets to each of them.
 export type Slot = readonly [x: number, y: number, width: number, height: number];
 type Stage = 'room' | 'landing';
@@ -11,6 +12,12 @@ export const GROUND = 230;
 export const GALLERY = 119;
 export const JETTY = 230;
 export const LANDING_START = 142;
+
+// A narrow screen shows a part of the tower's width, so that the doors are larger. Everything that
+// matters lies around these places, never further than 170 to either side.
+const MIDDLE = { room: 240, landing: 278, terrace: 206 };
+export const towerView = (place: keyof typeof MIDDLE, width: number) =>
+  Math.max(0, Math.min(WIDTH - width, MIDDLE[place] - width / 2));
 
 const row = (xs: readonly number[], y: number, width: number, height: number): Slot[] =>
   xs.map((x) => [x, y, width, height]);

@@ -59,8 +59,8 @@ import { HEARTS_BESIDE_SIGN, drawLabel, drawStepSign, drawTowerHearts } from './
 
 const GAP = 58;
 const GAP_AT = 270;
-export const RAIL = 204;
-export const TRAM_X = 150;
+const RAIL = 204;
+const TRAM_X = 150;
 const SIGN_AT = 75;
 const CELEBRATION = 1.65;
 const RESCUE = 1.5;
@@ -297,6 +297,7 @@ export function drawSkyrail(ctx: Context, s: WorldFrame) {
     failed: new Set<number>(),
     celebration: 0,
     rescue: 0,
+    koi: 1,
     halls: new Set<number>(),
     region: regionOf(s.progress),
     moving: false,
@@ -321,7 +322,7 @@ export function drawSkyrail(ctx: Context, s: WorldFrame) {
     x: snap((first + k) * RAIL_SPAN + GAP_AT - camera),
   }));
 
-  const rescuing = journey.rescue > 0 || (s.phase === 'review' && s.reason === 'timeout');
+  const koi = Math.round(journey.koi * 8) / 8;
   const lit = (district: number) =>
     clamp(s.progress - district * 20 - (celebrating && age < 1.6 ? 1 : 0), 0, 20);
   const paintFar = (on: Context, district: number, at: number) => {
@@ -333,7 +334,7 @@ export function drawSkyrail(ctx: Context, s: WorldFrame) {
       lanterns: lit(district),
       place: lanternPlace,
       // There is only one koi, and sometimes it is needed further down.
-      koi: district >= 2 && !rescuing,
+      koi: district >= 2 ? koi : 0,
       moving,
     });
     const farthest = Math.floor((camera * 0.3) / 236) - 1;
@@ -366,7 +367,7 @@ export function drawSkyrail(ctx: Context, s: WorldFrame) {
   fade((district) => {
     const side = district % 2;
     const now = drifting(time, { rate: moving ? 30 : undefined, turn: side / 2 });
-    const state = [district, now, camera, moving, stands, lit(district), rescuing];
+    const state = [district, now, camera, moving, stands, lit(district), koi];
     hold(ctx, 'rail' + side, state, (sheet) => {
       paintFar(sheet, district, now);
       if (!moving) paintLand(sheet, district);
@@ -563,10 +564,10 @@ function drawCar(
   const tram = (x: number, y: number, mood?: Mood) =>
     drawTram(ctx, {
       x,
-      y: y + (moving > 0.2 ? Math.sin(elapsed * 34) * 0.4 : 0),
+      y,
       level,
       turn: (camera + creep) / 7,
-      speed: Math.max(moving, creep > 0.5 && s.phase === 'answering' ? 0.16 : 0),
+      speed: Math.max(moving, clamp(creep / 20) * 0.16),
       time,
       district,
       guests,
@@ -585,7 +586,8 @@ function drawCar(
     drawKoi(ctx, {
       x: TRAM_X + 62 + leave * leave * 260,
       y: ground + 20 + Math.sin(leave * Math.PI) * -6 + leave * leave * 130,
-      time: time * (1 + leave),
+      // A few strong strokes on the way down
+      time: time + leave * 1.5,
       size: 2.35,
       turn: leave * 0.6,
     });
@@ -611,12 +613,12 @@ const KOI_AT = 1.35;
 const KOI_RISE = 1.3;
 const HOVER = 32;
 function koiRide({ phase, reason, elapsed, reduced, time }: WorldFrame, rescue: number) {
-  const high = RAIL - 1 - HOVER;
+  const high = RAIL - 1 - HOVER + (reduced ? 0 : Math.sin(time * 1.6) * 2.5);
   if (phase === 'review') {
     if (reason !== 'timeout' || (elapsed < KOI_AT && !reduced)) return null;
     if (reduced) return { ground: high, leave: 0 };
     const rise = 1 - (1 - clamp((elapsed - KOI_AT) / KOI_RISE)) ** 3;
-    return { ground: between(RAIL + 130, high + Math.sin(time * 1.6) * 2.5, rise), leave: 0 };
+    return { ground: between(RAIL + 130, high, rise), leave: 0 };
   }
   if (rescue <= 0 || reduced) return null;
   const age = RESCUE - rescue;

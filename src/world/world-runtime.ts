@@ -10,18 +10,15 @@ import {
 } from './tower-journey.ts';
 import { HEART_PREVIEW_SECONDS, REST_AFTER_SECONDS, sceneMotion } from './world-motion.ts';
 import { drawCloudCurtain } from './finale-parts.ts';
-import { FINE, districtOf, ease, fineFor, paintAt, regionOf, rehearse } from './paint.ts';
+import { FINE, districtOf, ease, fineFor, paintAt, regionOf, rehearse, snap } from './paint.ts';
 import { drawWorld, destinations } from './pixel-world.ts';
-import { drawHeadroom, drawHeadroomSeam } from './sky.ts';
+import { stageOf, towerView } from './tower-layout.ts';
 // Preserve scene dimensions when a run restarts on the same mounted canvas.
 const canvasSizes = new WeakMap<HTMLCanvasElement, { width: number; height: number }>();
 
 const ENTRY_SECONDS = 1.8;
 // When the clouds close at the end of a run, and how long they take to come and to go
 const CURTAIN = { closed: 1.5, travel: 0.9 };
-
-const districtAt = ({ scene, progress }: WorldFrame) =>
-  scene === 'rail' ? regionOf(progress) : districtOf(progress);
 
 // The picture that follows a right answer: the next stretch of rail or the next storey
 function nextStep(s: WorldFrame): WorldFrame {
@@ -59,18 +56,33 @@ export function animateWorld(canvas: HTMLCanvasElement, initial: Partial<WorldSt
     height: canvas.height,
   };
   canvasSizes.set(canvas, { width: logicalWidth, height: logicalHeight });
-  // A stop on a phone shows more sky above the picture.
-  let headroom = 0,
+  // Skyrail keeps the lower part of its picture when the page is short, so signs follow the crop.
+  // A narrow tower shows a part of its width, and the view glides along with the sprout.
+  let top = 0,
+    shown = logicalWidth,
+    left = 0,
     resized = false;
+  const measure = () => {
+    if (!scene || !canvas.clientWidth || !canvas.clientHeight) return;
+    if (scene.dataset.world === 'tone')
+      shown = Math.min(
+        logicalWidth,
+        Math.round((canvas.clientWidth / canvas.clientHeight) * logicalHeight),
+      );
+    top = Math.max(0, logicalHeight - (scene.clientHeight / canvas.clientWidth) * shown);
+  };
   const fit = () => {
     paintAt(fineFor(canvas.clientWidth));
-    if (canvas.width === logicalWidth * FINE && canvas.height === (logicalHeight + headroom) * FINE)
-      return;
-    canvas.width = logicalWidth * FINE;
-    canvas.height = (logicalHeight + headroom) * FINE;
-    ctx.setTransform(FINE, 0, 0, FINE, 0, headroom * FINE);
+    // A canvas is empty after a change of its size, until the picture is drawn right behind it.
+    if (canvas.width !== shown * FINE) {
+      canvas.width = shown * FINE;
+      canvas.height = logicalHeight * FINE;
+    }
+    ctx.setTransform(FINE, 0, 0, FINE, (0 - snap(left)) * FINE, 0);
+    // The answers are placed in shares of what can be seen.
+    scene?.style.setProperty('--view-left', String(snap(left)));
+    scene?.style.setProperty('--view-width', String(shown));
   };
-  fit();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let state: WorldState = {
       scene: 'hub',
@@ -94,18 +106,20 @@ export function animateWorld(canvas: HTMLCanvasElement, initial: Partial<WorldSt
     prepared = false,
     journey: ReturnType<typeof createRailJourney> | null = null;
   let tower: ReturnType<typeof createTowerJourney> | null = null;
-  // Skyrail keeps the lower part of its picture when the page is short, so signs follow the crop.
-  let top = 0;
+  const viewOf = (resting: boolean) => {
+    if (state.scene !== 'tone' || shown === logicalWidth) return 0;
+    const place = stageOf(state.floor ?? state.progress);
+    return towerView(resting ? 'terrace' : state.ending === 'won' ? 'room' : place, shown);
+  };
+  measure();
+  left = viewOf(false);
+  fit();
   const crop = new ResizeObserver(() => {
-    if (!scene || !canvas.clientWidth) return;
-    const shown = (height: number) => (height / canvas.clientWidth) * logicalWidth;
-    top = Math.max(0, logicalHeight - shown(scene.clientHeight));
-    const above = Math.round(shown(canvas.clientHeight) - logicalHeight);
-    headroom = above > 8 ? above : 0;
-    // A canvas that changes its size is empty until the next picture, so that one does it.
+    measure();
     resized = true;
   });
   if (scene) crop.observe(scene);
+  crop.observe(canvas);
   function update(next: Partial<WorldState>) {
     if (next.rewardInteraction !== undefined || 'story' in next) effect = 0;
     if (next.scene === 'rail' && !journey) journey = createRailJourney(next.progress || 0);
@@ -217,6 +231,18 @@ export function animateWorld(canvas: HTMLCanvasElement, initial: Partial<WorldSt
         sceneContent?.toggleAttribute('inert', moving);
       }
     }
+    const arrived = state.phase === 'landing' && (reduced.matches || effect >= REST_AFTER_SECONDS);
+    if (scene && arrived !== (scene.dataset.arrived !== undefined)) {
+      if (arrived) scene.dataset.arrived = '';
+      else delete scene.dataset.arrived;
+    }
+    const resting = state.scene === 'tone' && arrived;
+    const goal = viewOf(resting);
+    if (goal !== left) {
+      const glides = entry > 0 && !reduced.matches && Math.abs(goal - left) > 0.3;
+      left = glides ? left + (goal - left) * (1 - Math.exp(-7 * dt)) : goal;
+      resized = true;
+    }
     if (resized) fit();
     resized = false;
     const snapshot: WorldFrame = {
@@ -234,19 +260,13 @@ export function animateWorld(canvas: HTMLCanvasElement, initial: Partial<WorldSt
       elapsed: effect,
       journey: rail,
       approach: state.approach || 0,
-      top: headroom ? -headroom : top,
+      top,
+      left: snap(left),
       climb: climb?.offset,
       cameFrom: climb?.cameFrom,
       arrival: climb && Number.isFinite(climb.arrival) ? climb.arrival : undefined,
     };
     if (state.scene === 'hub') state.onHomeFriends?.(homePlaces(snapshot));
-    const arrived = state.phase === 'landing' && (reduced.matches || effect >= REST_AFTER_SECONDS);
-    if (scene && arrived !== (scene.dataset.arrived !== undefined)) {
-      if (arrived) scene.dataset.arrived = '';
-      else delete scene.dataset.arrived;
-    }
-    const resting = state.scene === 'tone' && arrived;
-    if (headroom) drawHeadroom(ctx, districtAt(snapshot), headroom, time);
     // The controls ride the same storey as the artwork, including across new door counts.
     const offset = (climb && !resting && !entering ? climb.offset / 2.4 : 0) + '%';
     if (scene?.style.getPropertyValue('--tower-offset') !== offset)
@@ -265,11 +285,10 @@ export function animateWorld(canvas: HTMLCanvasElement, initial: Partial<WorldSt
         cameFrom: { ...leaveRoom(state), scene: 'tone' },
       });
     } else drawWorld(ctx, snapshot);
-    if (headroom) drawHeadroomSeam(ctx, districtAt(snapshot));
     // The last step leads through a bank of cloud, and behind it lies the ending.
     if (ended && !reduced.matches && Math.abs(effect - CURTAIN.closed) < CURTAIN.travel)
       drawCloudCurtain(ctx, (effect - CURTAIN.closed) / CURTAIN.travel, {
-        district: districtAt(snapshot),
+        district: state.scene === 'rail' ? regionOf(state.progress) : districtOf(state.progress),
         rising: state.scene === 'tone',
       });
     // While the player listens and types, the way ahead is painted piece by piece.

@@ -60,12 +60,13 @@ export function drawStepSign(ctx: Context, text: string, top = 0) {
 }
 
 const GAUGE = { x: 465, top: 34, storey: 38, width: 34, height: 220 };
+const floorNumber = (s: WorldFrame) => Math.min(100, (s.floor ?? s.progress) + 1);
 // The whole tower in small: one window for every floor, five districts of twenty.
 export function drawFloorGauge(ctx: Context, s: WorldFrame) {
   if (s.practice) return;
   const r = brush(ctx),
     cleared = Math.max(0, Math.min(100, s.progress || 0)),
-    floor = Math.min(100, (s.floor ?? cleared) + 1);
+    floor = floorNumber(s);
   const wideOf = (tier: number) => 17 + tier * 2;
   const tower = cached('floor-gauge', GAUGE.width, GAUGE.height, (layer) => {
     const paint = brush(layer);
@@ -97,7 +98,9 @@ export function drawFloorGauge(ctx: Context, s: WorldFrame) {
         }
         r(x, y, 2, 3, index < cleared ? ACCENTS[4 - tier][1] : P.shade);
       }
-  drawStepSign(ctx, 'FLOOR ' + String(floor).padStart(2, '0'), s.top);
+}
+export function drawFloorSign(ctx: Context, s: WorldFrame) {
+  if (!s.practice) drawStepSign(ctx, 'FLOOR ' + String(floorNumber(s)).padStart(2, '0'));
 }
 
 export function drawTowerHearts(

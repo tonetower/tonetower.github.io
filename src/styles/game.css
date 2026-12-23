@@ -17,11 +17,6 @@
   box-shadow: 0 0 0 5px #293f4b;
   background: var(--ink);
 }
-.game-controls {
-  position: absolute;
-  inset: 8px 8px auto auto;
-  z-index: 6;
-}
 #pause-run {
   display: grid;
   place-items: center;
@@ -204,9 +199,10 @@
   min-width: 0;
 }
 .world-scene {
+  --picture: 2/1;
   position: relative;
   width: 100%;
-  aspect-ratio: 2/1;
+  aspect-ratio: var(--picture);
   background: var(--deep);
   overflow: hidden;
 }
@@ -219,8 +215,11 @@
   position: absolute;
   inset: 0;
 }
+/* The runtime says which part of the picture's 480 columns can be seen. */
 .tone-door {
   position: absolute;
+  left: calc((var(--x) - var(--view-left, 0)) / var(--view-width, 480) * 100%);
+  width: calc(var(--width) / var(--view-width, 480) * 100%);
   container-type: size;
   display: flex;
   align-items: center;

@@ -51,7 +51,7 @@ export function createRunRecovery({
     const { run } = saved.checkpoint;
     const activity = challenges[run.config.challenge].title;
     required(card, '#saved-run-details').textContent = run.config.practice
-      ? `${activity} practice · ${run.cleared} correct · ${run.mistakes} missed`
+      ? `${activity} Practice · ${run.cleared} correct · ${run.mistakes} missed`
       : `${activity} · ${run.opened} ${progressUnit(run.config.challenge, run.opened)} · ${run.lives} ${run.lives === 1 ? 'life' : 'lives'} left`;
     const resume = required(card, '#resume-run');
     const discard = required(card, '#discard-run');

@@ -1,45 +1,22 @@
-/* A district break gives the landscape the whole stage. The same canvas keeps running. */
-#app[data-world='tide'] .game-layout[data-landing='true'] .scene-question,
-.game-layout[data-landing='true'] .typing-slot,
 .game-layout[data-landing='true'] .tone-door {
   display: none !important;
-}
-#app[data-world='tide'] .game-layout[data-landing='true'] .scene-frame {
-  grid-row: 2;
-  max-height: none;
-}
-#app[data-world='tide'] .game-layout[data-landing='true'] .game-panel {
-  grid-row: 3;
-  padding: 0;
-  border: 0;
-}
-#app[data-world='tide'] .game-layout[data-landing='true'] .world-scene {
-  min-height: 300px;
-  max-height: none;
-}
-#app[data-world='tide'] .game-layout[data-landing='true'] .world-canvas {
-  position: absolute;
-  bottom: 0;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 2/1;
 }
 .home-world .answer-variants {
   margin-top: 3px;
 }
 
-/* Keep Continue beside the room without covering the revealed correct door. */
-.world-scene--tone[data-phase='review']:has(.scene-review-action) {
+/* Keep Continue below the room without covering the revealed correct door. */
+.world-scene--tone:has(.scene-review-action) {
   aspect-ratio: auto;
   padding-bottom: 58px;
 }
-.world-scene--tone[data-phase='review']:has(.scene-review-action) .world-canvas {
+.world-scene--tone:has(.scene-review-action) .world-canvas {
   position: relative;
   width: 100%;
   height: auto;
-  aspect-ratio: 2/1;
+  aspect-ratio: var(--picture);
 }
-.world-scene--tone[data-phase='review']:has(.scene-review-action) .scene-content {
+.world-scene--tone:has(.scene-review-action) .scene-content {
   bottom: 58px;
 }
 .world-scene--tone .scene-review-action {

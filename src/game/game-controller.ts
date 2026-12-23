@@ -26,7 +26,7 @@ import type {
 import { createCountdown, type CountdownOptions, type Timer } from './countdown.ts';
 import { requireProfile } from '../languages/profile.ts';
 import { challenges, createRun } from './game-core.ts';
-import { newYearGuests } from './new-year.ts';
+import { newYearGuests, speakersAt } from './new-year.ts';
 import { animateWorld } from '../world/world-runtime.ts';
 
 interface ExitConfirmation {
@@ -238,7 +238,6 @@ export function createGameController({
     script,
     typingButtons,
     unveiling,
-    guests,
   }));
   const towerStop = () => !isTide() && (phase === 'landing' || run.status !== 'playing');
   function unlockTowerStop() {
@@ -261,11 +260,6 @@ export function createGameController({
   function syncScene() {
     const scene = q('.world-scene')!;
     if (!scene) return;
-    const canvas = q('.world-canvas')!;
-    if (!sceneAnimator || sceneAnimator.canvas !== canvas) {
-      sceneAnimator?.dispose();
-      sceneAnimator = animateScene(canvas);
-    }
     const sceneState: GameScene = {
       scene: isTide() ? 'rail' : 'tone',
       ending: terminal() ? run.status : null,
@@ -294,7 +288,12 @@ export function createGameController({
           ? Math.min(1, Math.max(0, 1 - clock.remaining / clock.total))
           : 0,
     };
-    sceneAnimator.update(sceneState);
+    const canvas = q('.world-canvas')!;
+    if (sceneAnimator?.canvas === canvas) sceneAnimator.update(sceneState);
+    else {
+      sceneAnimator?.dispose();
+      sceneAnimator = animateScene(canvas, sceneState);
+    }
   }
   function focusGameplay() {
     if (!active) return;
@@ -341,7 +340,12 @@ export function createGameController({
       recovery: recoveryWarning(),
       victoryMessage,
     });
-    renderGameView(app, markup, run.config.challenge, run.config.practice, statusText);
+    renderGameView(app, markup, {
+      world: run.config.challenge,
+      practice: run.config.practice,
+      statusText,
+      speakers: speakersAt(guests, run.opened),
+    });
     bind();
     updateClock(clock.remaining, clock.total);
     syncScene();

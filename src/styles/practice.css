@@ -52,12 +52,6 @@
   padding: 0;
   min-width: 0;
 }
-.practice-tones legend {
-  font-size: 12px;
-  padding: 0;
-  margin-bottom: 8px;
-  color: var(--cream);
-}
 .practice-tone-options {
   display: flex;
   gap: 5px;

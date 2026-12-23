@@ -37,8 +37,7 @@ function practiceSetupMarkup(config: ExerciseConfig, profile: LanguageProfile) {
   return /* HTML */ `<div class="practice-setup">
     ${
       tone
-        ? /* HTML */ `<fieldset class="practice-tones">
-              <legend>Tones to practise</legend>
+        ? /* HTML */ `<fieldset class="practice-tones" aria-label="Tones">
               <div
                 class="practice-tone-options${numbered ? ' practice-tone-options--numbered' : ''}"
               >
@@ -75,7 +74,7 @@ function practiceSetupMarkup(config: ExerciseConfig, profile: LanguageProfile) {
         : /* HTML */ `${
             profile.spellingFocuses.length > 1
               ? /* HTML */ `<label
-                  >What to practise<select data-practice-setting="spellingFocus">
+                  >Spelling<select data-practice-setting="spellingFocus">
                     ${options(
                       [
                         ...profile.spellingFocuses.map(

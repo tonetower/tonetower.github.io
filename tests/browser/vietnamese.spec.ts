@@ -232,7 +232,6 @@ test('a wrong door names both tones, and number keys follow the door order', asy
 
 for (const text of ['trung học chuyên nghiệp', 'nghiêng nghiêng', 'phòng thí nghiệm', 'tỉ mẩn'])
   test('a long word stays on one line and keeps clear of Replay: ' + text, async ({ page }) => {
-    const stacked = required(page.viewportSize()).width <= 700;
     if (required(page.viewportSize()).width <= 360)
       await page.setViewportSize({ width: 320, height: 640 });
     await page.route('**/catalogs/vi.json', (route) =>
@@ -258,12 +257,9 @@ for (const text of ['trung học chuyên nghiệp', 'nghiêng nghiêng', 'phòng
     );
     expect(syllables[0].left).toBeGreaterThanOrEqual(word.x);
     expect(required(syllables.at(-1)).right).toBeLessThanOrEqual(word.x + word.width);
-    if (stacked) expect(word.y + word.height).toBeLessThan(replay.y);
-    else {
-      expect(word.x + word.width).toBeLessThan(replay.x);
-      expect(replay.y + replay.height / 2).toBeGreaterThan(word.y);
-      expect(replay.y + replay.height / 2).toBeLessThan(word.y + word.height);
-    }
+    expect(word.x + word.width).toBeLessThan(replay.x);
+    expect(replay.y + replay.height / 2).toBeGreaterThan(word.y);
+    expect(replay.y + replay.height / 2).toBeLessThan(word.y + word.height);
     // No syllable is broken across lines around its covered letter.
     for (const character of await page.locator('.prompt-character').all()) {
       const box = required(await character.boundingBox()),
@@ -469,7 +465,7 @@ test('the typing buttons stay within a phone with little room above its keyboard
     for (const height of [420, 340]) {
       await page.setViewportSize({ width, height });
       await expect(page.locator('body')).toHaveClass(
-        height < 400 ? /keyboard-tight/ : /keyboard-open/,
+        height < 400 ? /keyboard-tight/ : /keyboard-room/,
       );
       await expectNoOverflow(page);
       const check = required(await page.locator('#check-answer').boundingBox());

@@ -1,10 +1,9 @@
-import type { Run, LanguageProfile, ControllerPhase, GuestName } from '../types.ts';
+import type { Run, LanguageProfile, ControllerPhase } from '../types.ts';
 import { toneLabel } from '../ui/tone-presentation.ts';
 import { recordingIssueUrl } from '../ui/recording-report.ts';
 import { GO_ON, STOPS } from './story.ts';
 import { escape } from '../ui/dom.ts';
 import { progressUnit } from '../world/worlds.ts';
-import { speakersAt } from '../world/speakers.ts';
 
 export interface FeedbackState {
   audioFailed: boolean;
@@ -19,18 +18,17 @@ export function gameFeedback(
     profile,
     phase,
     paused,
-    guests,
   }: {
     run: Run;
     profile: LanguageProfile;
     phase: ControllerPhase;
     paused: boolean;
-    guests: readonly GuestName[];
   },
   { audioFailed, timedPrompt, terminal, towerReady, exitConfirmation }: FeedbackState,
 ) {
   const isTide = run.config.challenge === 'tide';
   const towerTerminal = !isTide && run.status !== 'playing';
+  const atStop = phase === 'landing' && !terminal;
   const said = (value: unknown) => {
     const tone = profile.tones.find((tone) => tone === value);
     return tone === undefined ? String(value) : toneLabel(profile, tone);
@@ -57,7 +55,8 @@ export function gameFeedback(
       >Report recording <span aria-hidden="true">↗</span></a
     >`;
   }
-  function reviewActions() {
+  function continueActions() {
+    if (atStop) return towerContinue(GO_ON[run.world]);
     const practiceComplete = isTide && run.config.practice && run.status !== 'playing';
     if (!practiceComplete && (phase !== 'review' || run.status !== 'playing')) return '';
     const label = practiceComplete
@@ -71,29 +70,14 @@ export function gameFeedback(
         ${label} <kbd>Enter</kbd> →
       </button>`;
   }
-  // At a stop the guests talk in the picture, and the button is what the sprout calls out.
+  // At a stop the two newest guests talk in the box of the word, and the button that leads on is
+  // where it always is after an answer.
   function stopTalk() {
-    if (phase !== 'landing' || terminal) return '';
-    const speakers = speakersAt(run.world, run.opened);
-    const lines = STOPS[run.world][run.opened];
-    const places = speakers.map(
-      ({ left, up }, i) => `--x${i}:${left.toFixed(3)};--y${i}:${up.toFixed(3)}`,
-    );
-    const spoken = lines.map(
-      (line, i) =>
-        `<span class="world-sr-only">The ${guests[speakers[i].guest ?? 0]}: </span>${line}`,
-    );
-    return /* HTML */ `<section
-      class="stop-talk"
-      aria-labelledby="landing-title"
-      style="${places.join(';')}"
-    >
-      <div class="bubbles">
-        <h2 id="landing-title" class="bubble" tabindex="-1">${spoken[0]}</h2>
-        <p class="bubble">${spoken[1]}</p>
-        ${towerContinue(GO_ON[run.world])}
-        ${'<i class="bubble-tail" aria-hidden="true"></i>'.repeat(speakers.length)}
-      </div>
+    if (!atStop) return '';
+    const [first, second] = STOPS[run.world][run.opened];
+    return /* HTML */ `<section class="stop-talk" aria-labelledby="landing-title">
+      <div class="stop-line"><h2 id="landing-title" tabindex="-1">${first}</h2></div>
+      <div class="stop-line"><p>${second}</p></div>
     </section>`;
   }
   function towerContinue(label: string) {
@@ -199,7 +183,7 @@ export function gameFeedback(
     </section>`;
   }
   return {
-    reviewActions,
+    continueActions,
     recordingReport,
     stopTalk,
     towerEnding,

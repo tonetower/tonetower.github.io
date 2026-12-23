@@ -17,6 +17,8 @@ export function createRailJourney(start = 0) {
     progress = start,
     celebration = 0,
     rescue = 0,
+    // The share of the koi that swims in the sky. It dives when the tram falls.
+    koi = 1,
     elapsed = 0,
     from = camera,
     approach = 0,
@@ -86,6 +88,7 @@ export function createRailJourney(start = 0) {
         region = nearly ? ahead : region + (ahead - region) * (1 - Math.exp(-2 * dt));
         celebration = Math.max(0, celebration - dt);
         rescue = Math.max(0, rescue - dt);
+        koi = missed || rescue > 0 ? Math.max(0, koi - dt / 0.5) : Math.min(1, koi + dt / 1.5);
       }
       return {
         camera,
@@ -96,6 +99,7 @@ export function createRailJourney(start = 0) {
         failed,
         celebration,
         rescue,
+        koi,
         halls,
         region,
         moving: Math.abs(camera - before) > 0.01,

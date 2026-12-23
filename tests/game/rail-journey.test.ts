@@ -63,6 +63,21 @@ test('a missed span stays behind, and rescue continues forward with no second pr
   assert.ok(j.tick(0).repaired.has(20));
 });
 
+test('the koi leaves the sky to catch the tram and comes back when it is done', () => {
+  const j = createRailJourney(45);
+  j.update({ phase: 'answering', progress: 45 });
+  assert.equal(j.tick(0.1).koi, 1);
+  j.update({ phase: 'review', reason: 'timeout', progress: 45 });
+  const leaving = j.tick(0.1).koi;
+  assert.ok(leaving > 0 && leaving < 1, 'it does not vanish at once');
+  assert.equal(j.tick(1).koi, 0);
+  j.update({ phase: 'listening', progress: 45 });
+  assert.equal(j.tick(0.5).koi, 0, 'it still carries the tram');
+  j.tick(1);
+  assert.ok(j.tick(0.1).koi < 1);
+  assert.equal(j.tick(2).koi, 1);
+});
+
 test('pause freezes travel and effects; reduced motion settles without an animated crossing', () => {
   const j = createRailJourney();
   j.update({ phase: 'answering', progress: 0 });

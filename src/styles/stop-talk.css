@@ -1,0 +1,96 @@
+/* At a stop the two newest guests talk in the box of the word. The window stays as it is. */
+.scene-question:has(.stop-talk) > :is(.round-prompt, .stop-talk) {
+  grid-area: 1/1;
+}
+.stop-talk {
+  display: grid;
+  align-content: center;
+  gap: 6px;
+  width: min(100%, 31rem);
+  margin: auto;
+  font:
+    600 clamp(15px, 1.5vw, 19px)/1.3 DM,
+    system-ui;
+}
+.stop-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.stop-line:last-child {
+  flex-direction: row-reverse;
+}
+.stop-line .guest-portrait {
+  flex: none;
+  order: 0;
+  width: 50px;
+  height: 50px;
+  margin: 0;
+}
+.stop-line > :is(h2, p) {
+  --tail: polygon(100% 0, 100% 100%, 0 60%);
+  position: relative;
+  margin: 0;
+  padding: 0.5em 0.9em;
+  border-radius: 0.9em;
+  background: #fdf0cf;
+  color: #2b2340;
+  font: inherit;
+  text-wrap: balance;
+}
+/* The tail of a bubble points at the head beside it. */
+.stop-line > :is(h2, p)::before {
+  content: '';
+  position: absolute;
+  right: calc(100% - 1px);
+  bottom: 0.7em;
+  width: 9px;
+  height: 12px;
+  background: inherit;
+  clip-path: var(--tail);
+}
+.stop-line:last-child > p::before {
+  right: auto;
+  left: calc(100% - 1px);
+  scale: -1 1;
+}
+/* The room above a phone keyboard has its own height, whatever is in it. */
+body.keyboard-room .stop-talk {
+  gap: 3px;
+}
+body.keyboard-room .stop-line .guest-portrait {
+  width: 42px;
+  height: 42px;
+}
+/* First the word and its tone, then the two who have just arrived */
+.game-layout:not(:has([data-arrived])) .stop-line {
+  opacity: 0;
+}
+.game-layout:has([data-arrived]) .scene-question:has(.stop-talk) .round-prompt {
+  visibility: hidden;
+}
+.game-layout:has([data-arrived]) .stop-line {
+  animation: stop-line-in 0.35s both cubic-bezier(0.3, 1.4, 0.6, 1);
+}
+.game-layout:has([data-arrived]) .stop-line:last-child {
+  animation-delay: 0.9s;
+}
+@keyframes stop-line-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+.scene-review-action:not(:has(.recording-report)) {
+  justify-content: center;
+}
+.game-layout[data-landing='true'] #continue-game {
+  min-width: 11.5rem;
+  min-height: 46px;
+  font-size: 15px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-layout:has([data-arrived]) .stop-line {
+    animation: none;
+  }
+}

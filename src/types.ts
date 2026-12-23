@@ -463,8 +463,9 @@ export interface WorldFrame
     | null
     | undefined;
   restTime?: number;
-  // The highest row of the picture that a cropped scene still shows.
+  // The highest row and the first column of the picture that a cropped scene still shows
   top?: number;
+  left?: number;
   // While the camera climbs: how far it still has to go, and the storey it is leaving.
   climb?: number;
   cameFrom?: import('./world/tower-journey.ts').PreviousRoom | null;

@@ -970,7 +970,8 @@ export interface Heaven {
   lanterns?: number;
   place?: LanternPlace;
   seaTop?: number;
-  koi?: boolean;
+  // How much of the koi can be seen
+  koi?: number;
   river?: boolean;
   // While the camera travels, nothing far away stays as it is.
   moving?: boolean;
@@ -1020,7 +1021,7 @@ export function paintHeaven(
     lanterns = 0,
     place = openSky,
     seaTop = SEA_TOP,
-    koi = false,
+    koi = 0,
     river = district === RIVER,
     view = '',
     moving = false,
@@ -1035,8 +1036,13 @@ export function paintHeaven(
   drawTwinkles(ctx, district, time);
   for (const isle of isles) drawIsle(ctx, isle, district, time);
   const swim = wrap(time / 90, 1) / 0.3;
-  if (koi && swim > 0 && swim < 1)
-    drawKoi(ctx, { x: -40 + swim * 620, y: 82 + Math.sin(swim * 7) * 12, time });
+  if (koi && swim > 0 && swim < 1) {
+    const before = ctx.globalAlpha;
+    ctx.globalAlpha = before * koi;
+    const y = 82 + Math.sin(swim * 7) * 12 + (1 - koi) * 16;
+    drawKoi(ctx, { x: -40 + swim * 620, y, time });
+    ctx.globalAlpha = before;
+  }
   // A few cranes cross the picture, then leave it empty for a while.
   for (let k = 0; k < 3; k++) {
     const flight = wrap(time * 0.01 + scatter(k + 2) * 0.06 + k * 0.022, 1);
@@ -1056,46 +1062,6 @@ export function paintHeaven(
   });
   drawCloudSea(ctx, { district, time, camera, top: seaTop, height });
   if (district === RIVER) drawStarWater(ctx, time, camera, seaTop);
-}
-
-// More of the same sky, for a scene that is taller than its picture. Lanterns rise through it.
-const RISING = 9;
-export function drawHeadroom(ctx: Context, district: number, height: number, time: number) {
-  const [zenith] = viewOf(district).sky;
-  const layer = cached(['headroom', district, height].join(), WIDTH, height, (still) => {
-    const r = brush(still);
-    still.fillStyle = shade(r, [0, 0, 0, height], [mix(zenith, '#070b18', 0.45), zenith]);
-    still.fillRect(0, 0, WIDTH, height);
-    still.globalAlpha = district === RAIN ? 0.25 : 0.8;
-    for (let k = 0; k < (height / 240) * (70 + district * 22); k++) {
-      const size = 0.35 + scatter(k + 430) * 0.35;
-      disc(r, scatter(k + 310) * WIDTH, scatter(k + 570) * height, size, size - 0.25, '#f3ead2');
-    }
-  });
-  stamp(ctx, layer, 0, -height);
-  drawLanterns(ctx, {
-    count: RISING,
-    place: (k, now) => ({
-      x: 24 + ((k * 0.618034 + 0.12) % 1) * 432 + Math.sin(now * 0.2 + k * 1.7) * 6,
-      y: -height - 20 + wrap(scatter(k + 640) * (height + 40) - now * (3 + (k % 3)), height + 40),
-      size: 3 - (k % 3),
-    }),
-    time,
-    moon: [-200, 0, 0],
-  });
-  if (district !== RAIN) return;
-  ctx.save();
-  ctx.translate(0, -height);
-  drawRain(ctx, time, 0, height);
-  ctx.restore();
-}
-
-// Moonlight and glowing clouds reach the upper edge of a picture. Here they fade out below it.
-const SEAM = 46;
-export function drawHeadroomSeam(ctx: Context, district: number) {
-  const [zenith] = viewOf(district).sky;
-  ctx.fillStyle = shade(brush(ctx), [0, 0, 0, SEAM], [zenith, zenith + '00']);
-  ctx.fillRect(0, 0, WIDTH, SEAM);
 }
 
 export function drawRain(ctx: Context, time: number, camera: number, height = HEIGHT) {

@@ -163,7 +163,7 @@
   padding: 0;
   border: 0;
 }
-body.keyboard-open #app[data-world] .game-layout[data-terminal='true'] .world-canvas {
+body.keyboard-room #app[data-world] .game-layout[data-terminal='true'] .world-canvas {
   height: 100%;
   bottom: 0;
 }

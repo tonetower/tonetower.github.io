@@ -138,7 +138,7 @@ function resetView(view: string, page = view) {
   delete app.dataset.world;
   delete app.dataset.practice;
   delete app.dataset.outcome;
-  document.body.classList.remove('keyboard-open');
+  document.body.classList.remove('keyboard-room');
   document.body.dataset.screen = view;
   queryAll(document, '[data-nav-page]').forEach((link) => {
     if (link.dataset.navPage === view) link.setAttribute('aria-current', 'page');
@@ -246,7 +246,7 @@ function home(world?: Challenge, initialPractice = false) {
       b.setAttribute('aria-pressed', String(b.dataset.destination === value)),
     );
     required(app, '#destination-title').textContent =
-      challenges[challenge].title + (practiceMode ? ' practice' : '');
+      challenges[challenge].title + (practiceMode ? ' Practice' : '');
     const variants = required(app, '#map-variants');
     const config = practiceConfigs[challenge];
     if (practiceMode) setPageLocation('practice', false, config);
@@ -274,9 +274,7 @@ function home(world?: Challenge, initialPractice = false) {
     }
     const enter = required(app, '#start-adventure');
     required(enter, '#start-adventure-label').textContent = practiceMode
-      ? rail
-        ? 'Start spelling practice'
-        : 'Start tone practice'
+      ? 'Start Practice'
       : rail
         ? 'Board Skyrail'
         : 'Enter Tone Tower';

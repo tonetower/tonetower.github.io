@@ -1,4 +1,4 @@
-import type { WorldFrame } from '../types.ts';
+import type { Point, WorldFrame } from '../types.ts';
 import { hangingLantern, litDoor, pagoda, pine, planks } from './architecture.ts';
 import { M } from './palette.ts';
 import {
@@ -21,7 +21,7 @@ import { drawNian } from './nian.ts';
 import { drawHeaven, paintRock, viewOf, type Heaven } from './sky.ts';
 import { drawSprout } from './sprout.ts';
 import { drawToneLantern } from './tone-light.ts';
-import { drawFloorGauge, drawTowerHearts } from './tower-details.ts';
+import { drawFloorGauge, drawFloorSign, drawTowerHearts } from './tower-details.ts';
 import { drawLanding, heartOnLantern, landingSky } from './tower-landing.ts';
 import { LANDING_START, doorSlots, roomStart, stageOf } from './tower-layout.ts';
 import { drawRest, restSky } from './tower-rest.ts';
@@ -65,15 +65,26 @@ export function drawTower(ctx: Context, s: WorldFrame) {
   drawStorey(ctx, frame);
   ctx.restore();
   if (s.scene === 'tower-rest') {
-    drawFloorGauge(ctx, { ...s, floor: Math.max(0, s.progress - 1) });
-    drawTowerHearts(ctx, s, { y: (s.top ?? 0) + 5 });
+    drawSigns(ctx, { ...s, floor: Math.max(0, s.progress - 1) });
     return;
   }
   if (frame.result === 'success') drawAnswer(ctx, frame, sky);
   if (frame.ending === 'lost') drawLostEnding(ctx, frame);
-  // Signs stay above roofs, vines and ending effects in every district.
+  drawSigns(ctx, s, heartSource(s));
+}
+
+// Signs stay above roofs, vines and ending effects in every district, and in the corner of the
+// view, wherever it is.
+function drawSigns(ctx: Context, s: WorldFrame, dropSource?: Point) {
+  const left = s.left ?? 0;
   drawFloorGauge(ctx, s);
-  drawTowerHearts(ctx, s, { dropSource: heartSource(s) });
+  ctx.save();
+  ctx.translate(left, 0);
+  drawFloorSign(ctx, s);
+  drawTowerHearts(ctx, s, {
+    dropSource: dropSource && { x: dropSource.x - left, y: dropSource.y },
+  });
+  ctx.restore();
 }
 
 function heartSource(s: WorldFrame) {

@@ -63,8 +63,11 @@ html {
     font-size: 11px;
   }
   .tone-door.is-wrong .tone-name {
-    font-size: 6px !important;
+    font-size: clamp(6px, 11cqw, 13px) !important;
     letter-spacing: 0;
+  }
+  .world-scene .tone-door.is-answer .tone-name {
+    font-size: clamp(7px, 14cqw, 13px);
   }
 }
 

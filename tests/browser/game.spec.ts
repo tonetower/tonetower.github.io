@@ -237,7 +237,7 @@ test('Tower intro, crossing, mistake review and failed-run practice', async ({ p
 
 test('Cantonese practice labels all six tones and uses the selected pair', async ({ page }) => {
   await page.locator('#setup-practice').click();
-  const tones = page.getByRole('group', { name: 'Tones to practise' });
+  const tones = page.getByRole('group', { name: 'Tones' });
   await expect(tones.locator('.practice-tone-description')).toHaveText([
     'High and level',
     'Rises high',
@@ -295,27 +295,30 @@ test('first completion reveals a permanent friend at home @desktop', async ({ pa
   await start(page, 'tone');
   await page.clock.runFor(2200);
   for (let floor = 1; floor <= 100; floor++) {
+    const stops = floor < 100 && floor % 20 === 0;
+    // The later stops are seen on a phone.
+    if (floor === 60) await page.setViewportSize({ width: 390, height: 664 });
+    const window = () =>
+      Promise.all(['.scene-question', '.world-canvas'].map((q) => page.locator(q).boundingBox()));
+    const before = await window();
     await page.locator('[data-tone="' + (await currentTone(page)) + '"]').click();
     await page.clock.fastForward(1800);
     await page.clock.runFor(150);
-    if (floor < 100 && floor % 20 === 0) {
-      // The later stops are seen on a phone.
-      if (floor === 60) await page.setViewportSize({ width: 390, height: 664 });
+    if (stops) {
       await expect(page.locator('.stop-talk #landing-title')).toBeFocused();
-      // Two guests and the sprout, one below the other and each on a single line
-      const bubbles = page.locator('.stop-talk :is(.bubble, #continue-game)');
-      await expect(bubbles).toHaveCount(3);
-      const line = await page
-        .locator('.bubbles')
-        .evaluate((node) => parseFloat(getComputedStyle(node).lineHeight));
-      let above = 0;
-      for (const bubble of await bubbles.all()) {
-        await expect(bubble).toBeInViewport({ ratio: 1 });
-        const { y, height } = required(await bubble.boundingBox());
-        expect(y).toBeGreaterThan(above);
-        expect(height).toBeLessThan(line * 2.3);
-        above = y + height;
+      // The word and the picture stay where they were, and two guests talk in the box of the word.
+      expect(await window()).toEqual(before);
+      const box = required(before[0]);
+      await expect(page.locator('.round-prompt')).toBeHidden();
+      const lines = page.locator('.stop-line :is(h2, p)');
+      await expect(lines).toHaveCount(2);
+      for (const line of await lines.all()) {
+        const { y, height } = required(await line.boundingBox());
+        expect(y).toBeGreaterThan(box.y);
+        expect(y + height).toBeLessThan(box.y + box.height);
+        expect(height).toBeLessThan(44);
       }
+      await expect(page.locator('#continue-game')).toBeInViewport({ ratio: 1 });
       await page.locator('#continue-game').click();
       await page.clock.runFor(150);
     }

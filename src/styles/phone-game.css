@@ -11,42 +11,11 @@
   }
 }
 
-/* A tall phone holds the tower within reach of the thumb. The word grows into the room above it. */
-@media (max-width: 700px) and (min-height: 570px) {
-  #app[data-world='tone'] .game-layout:not([data-terminal='true']) {
-    min-height: calc(100svh - 63px);
-    grid-template-rows: auto 1fr;
-  }
-  #app[data-world='tone'] .round-prompt {
-    align-content: center;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'word' 'meaning' 'controls';
-    gap: 10px;
-  }
-  #app[data-world='tone'] .word-prompt {
-    --max-character-size: clamp(56px, calc(100svh - 50vw - 370px), 88px);
-    --max-romanization-size: 22px;
-    --syllable-gap: 8px;
-    --syllable-padding: 10px;
-    min-height: calc(var(--max-character-size) * 1.2 + 64px);
-  }
-  #app[data-world='tone'] .prompt-gloss {
-    --gloss-lines: 2;
-    font-size: 15px;
-  }
-  #app[data-world='tone'] .prompt-actions {
-    align-items: center;
-  }
-  #app[data-world='tone'] .prompt-actions .secondary {
-    min-width: 170px;
-    height: 52px;
-    font-size: 15px;
-  }
-  /* This strip belongs to the buttons that follow a wrong door, so that nothing has to move. */
-  #app[data-world='tone']
-    .game-layout:not([data-terminal='true'], :has(.scene-review-action))
-    .game-panel {
-    min-height: 75px;
+/* The doors are the choice to make. A phone shows only the part of the tower where they are, so
+   that they are larger. */
+@media (max-width: 560px) {
+  .game-layout:not([data-terminal='true']) .world-scene--tone {
+    --picture: 340/240;
   }
 }
 
@@ -77,51 +46,58 @@
   }
 }
 
-/* While the keyboard is open the game has what is left of the screen to itself. The picture takes
-   as much of it as it can use, and the word grows into the rest. The site header waits above. */
+/* The answer is typed below the picture, right above the keys. */
 @media (max-width: 700px) {
-  body.keyboard-open #app {
-    min-height: var(--window-height, 100vh);
+  #app[data-world='tide'] .scene-frame {
+    grid-row: 3;
   }
-  body.keyboard-open .game-layout:not([data-terminal='true'], [data-landing='true']) {
-    height: var(--visual-height, 450px);
+  #app[data-world='tide'] .typing-slot {
+    grid-row: 4;
+    border-top: 0;
+  }
+}
+
+/* The game has the room that the keyboard leaves to itself, and stays in it while the keyboard is
+   closed for a moment. The picture takes as much of it as it can use, and the word grows into the
+   rest. The site header waits above. */
+@media (max-width: 700px) {
+  body.keyboard-room #app {
+    min-height: 100vh;
+  }
+  body.keyboard-room .game-layout:not([data-terminal='true']) {
+    height: var(--room-height, 450px);
     border: 0;
     grid-template-rows: 0 minmax(min-content, 1fr) minmax(88px, 50vw) auto auto;
   }
-  body.keyboard-open #app[data-world='tide'] .scene-question {
+  body.keyboard-room #app[data-world='tide'] .scene-question {
     padding-block: 5px;
     align-content: center;
   }
-  body.keyboard-open #app[data-world='tide'] .word-prompt {
-    --max-character-size: clamp(28px, calc(var(--visual-height, 450px) * 0.3 - 92px), 48px);
+  body.keyboard-room #app[data-world='tide'] .word-prompt {
+    --max-character-size: clamp(28px, calc(var(--room-height, 450px) * 0.3 - 92px), 48px);
     --max-romanization-size: 15px;
     --syllable-gap: 3px;
     --syllable-padding: 5px;
     min-height: 0;
   }
-  body.keyboard-open #app[data-world='tide'] .word-prompt[data-long] {
+  body.keyboard-room #app[data-world='tide'] .word-prompt[data-long] {
     --syllable-padding: 2px;
   }
-  body.keyboard-open #app[data-world='tide'] .prompt-syllable {
+  body.keyboard-room #app[data-world='tide'] .prompt-syllable {
     padding-block: var(--target-label-space, 13px) 2px;
   }
-  body.keyboard-open #app[data-world='tide'] .game-layout[data-terminal='false'] .scene-frame {
-    grid-row: 3;
+  body.keyboard-room #app[data-world='tide'] .game-layout[data-terminal='false'] .scene-frame {
     max-height: none;
   }
-  body.keyboard-open
-    #app[data-world='tide']
-    .game-layout[data-landing='false'][data-terminal='false']
-    .world-scene {
+  body.keyboard-room #app[data-world='tide'] .game-layout[data-terminal='false'] .world-scene {
     height: 100%;
     max-height: none;
     aspect-ratio: auto;
   }
-  body.keyboard-open #app[data-world='tide'] .typing-slot {
-    grid-row: 4;
+  body.keyboard-room #app[data-world='tide'] .typing-slot {
     padding-block: 6px;
   }
-  body.keyboard-open .form-controls .small {
+  body.keyboard-room .form-controls .small {
     display: none;
   }
 }

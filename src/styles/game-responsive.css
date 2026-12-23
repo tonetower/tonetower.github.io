@@ -125,15 +125,6 @@
     padding: 3px 5px;
     min-height: 28px;
   }
-  #app[data-world='tide'] .typing-slot {
-    grid-row: 3;
-  }
-  #app[data-world='tide'] .game-panel {
-    grid-row: 5;
-  }
-  #app[data-world='tide'] .scene-frame {
-    grid-row: 4;
-  }
 }
 @media (max-width: 700px) and (max-height: 540px) {
   .game-layout {
@@ -173,15 +164,9 @@
   .typing-slot {
     padding: 10px 12px 7px;
   }
-  #app[data-world='tide'] .scene-frame {
-    grid-row: 4;
-  }
-  #app[data-world='tide'] .game-panel {
-    grid-row: 5;
-  }
 }
 
-/* Skyrail puts spelling before scenery at every size; crop sky, never the train. */
+/* Skyrail puts spelling before scenery on computers; crop sky, never the train. */
 #app[data-world='tide'] .typing-slot {
   grid-row: 3;
 }
