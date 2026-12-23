@@ -1,6 +1,6 @@
 import type { Point, WorldFrame } from '../types.ts';
 import { eave } from './architecture.ts';
-import { ACCENTS, M, P } from './palette.ts';
+import { ACCENTS, M, P, materialsOf } from './palette.ts';
 import { brush, cached, disc, glow, snap, stamp, type Context } from './paint.ts';
 import { HEART_PREVIEW_SECONDS } from './world-motion.ts';
 // Signs that belong to the game rather than to the place: floor and lives.
@@ -49,7 +49,7 @@ export function drawLabel(
 }
 
 // Where the run stands, in the top corner of both games. The hearts follow beside it.
-export const HEARTS_BESIDE_SIGN = { floor: 101, bridge: 107 };
+export const HEARTS_BESIDE_SIGN = { floor: 101, bridge: 73 };
 export function drawStepSign(ctx: Context, text: string, top = 0) {
   const r = brush(ctx);
   const width = text.length * 5.45 + 4.5;
@@ -78,7 +78,7 @@ export function drawFloorGauge(ctx: Context, s: WorldFrame) {
       paint(cx - wide / 2 - 1, top, wide + 2, 33, M.ink);
       paint(cx - wide / 2, top, wide, 32, '#4a3350');
       for (const post of [cx - wide / 2, cx + wide / 2 - 1]) paint(post, top, 1, 32, M.red);
-      eave(paint, cx, top + 2, wide + 7, 6);
+      eave(paint, cx, top + 2, wide + 7, 6, { materials: materialsOf(4 - tier) });
     }
     paint(2, GAUGE.height - 5, GAUGE.width - 4, 4, M.ink);
     paint(3, GAUGE.height - 5, GAUGE.width - 6, 3, M.stone);

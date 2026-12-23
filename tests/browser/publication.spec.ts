@@ -231,6 +231,7 @@ for (const base of [
         await expect(page.locator('.home-world')).not.toContainText('Tower windows remember');
         await expect(page.locator('.home-world')).not.toContainText('Saved for');
         await page.evaluate((language) => {
+          localStorage.setItem('tone-tower-story', '1');
           localStorage.setItem(
             'soundbound-' + language + '-v1',
             JSON.stringify({
@@ -240,7 +241,7 @@ for (const base of [
           );
         }, language);
         await page.reload();
-        await expect(page.getByRole('button', { name: 'Pet the rooftop cat' })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Visit the Nian' })).toBeVisible();
         await page.goBack();
         await expect(page).toHaveURL(base + language + '/guide/');
         await page.goForward();

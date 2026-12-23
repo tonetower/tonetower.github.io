@@ -3,7 +3,12 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { cantonese, mandarin, vietnamese } from '../../src/languages/profiles.ts';
 import { parsePinyin, formatPinyin, pinyinSpelling } from '../../src/languages/pinyin.ts';
-import { createRun, defaultPractice, validatePractice } from '../../src/game/game-core.ts';
+import {
+  challenges,
+  createRun,
+  defaultPractice,
+  validatePractice,
+} from '../../src/game/game-core.ts';
 import { catalogRows, referenceRows } from '../../src/content/catalog.ts';
 import { emptyProgress, loadProgress, saveProgress } from '../../src/persistence/progress.ts';
 import { doorSlots } from '../../src/world/worlds.ts';
@@ -104,7 +109,7 @@ function mandarinWords() {
           ],
   }));
 }
-test('both Mandarin challenges complete 100 questions with the correct profile progression', () => {
+test('both Mandarin challenges can be completed with the correct profile progression', () => {
   for (const challenge of ['tone', 'tide'] as const) {
     const run = createRun(
       { challenge, variant: challenge === 'tide' ? 'full' : 'normal' },
@@ -112,17 +117,18 @@ test('both Mandarin challenges complete 100 questions with the correct profile p
       { profile: mandarin, random: () => 0.31 },
     );
     const used = new Set();
-    for (let i = 0; i < 100; i++) {
+    const { length } = challenges[challenge];
+    for (let i = 0; i < length; i++) {
       assert.ok(!used.has(run.word.id));
       used.add(run.word.id);
       if (challenge === 'tone')
         assert.equal(run.choices.length, [2, 3, 4, 5, 5][Math.floor(i / 20)]);
       else {
         assert.equal(run.word.syllables.length, i < 20 ? 1 : 2);
-        assert.equal(run.timeLimit(), [15, 13, 11, 9, 7][Math.floor(i / 20)] * 1000);
+        assert.equal(run.timeLimit(), [12, 11, 10, 8, 7, 6][Math.floor(i / 20)] * 1000);
       }
       assert.equal(run.answer(challenge === 'tone' ? run.word.tone : run.expected()).correct, true);
-      if (i < 99) run.next();
+      if (i < length - 1) run.next();
     }
     assert.equal(run.status, 'won');
   }
@@ -531,7 +537,7 @@ test('a meaning leaves a gap where it quotes the Skyrail word', () => {
   assert.equal(vietnamese.concealWord!('extremely (= cực kỳ)', 'cực kì'), 'extremely (= …)');
 });
 
-test('Vietnamese Skyrail crosses 100 spans with two-syllable words, one syllable at first', () => {
+test('Vietnamese Skyrail crosses all bridges with two-syllable words, one syllable at first', () => {
   const words = vietnameseWords().map((word, i) => ({
     ...word,
     practiceTier: i < 130 ? ('easy' as const) : ('hard' as const),
@@ -548,7 +554,7 @@ test('Vietnamese Skyrail crosses 100 spans with two-syllable words, one syllable
       profile: vietnamese,
     },
   );
-  for (let i = 0; i < 100; i++) {
+  for (let i = 0; i < 120; i++) {
     assert.equal(run.word.syllables.length, 2);
     assert.equal(run.word.practiceTier, 'easy');
     assert.equal(run.targets.length, i < 40 ? 1 : 2);
@@ -560,7 +566,7 @@ test('Vietnamese Skyrail crosses 100 spans with two-syllable words, one syllable
       assert.equal(restored.expected(), run.expected());
     }
     assert.equal(run.answer(run.expected()).correct, true);
-    if (i < 99) run.next();
+    if (i < 119) run.next();
   }
   assert.equal(run.status, 'won');
   // The tower keeps the whole collection on every difficulty.

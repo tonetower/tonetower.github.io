@@ -8,14 +8,14 @@ test('Tide starts after audio, replay never resets time, and timeout costs one l
   h.controller.start({ challenge: 'tide', variant: 'spelling' });
   assert.strictEqual(h.controller.phase, 'listening');
   assert.match(required(h.app, '.rail-clock').textContent, /Time remaining/);
-  assert.strictEqual(required(h.app, '#countdown').textContent, '15s');
+  assert.strictEqual(required(h.app, '#countdown').textContent, '12s');
   const mountedInput = required(h.app, '#transcription-answer');
   h.time.advance(30000);
   assert.strictEqual(h.controller.state.mistakes, 0);
   h.audio();
   await flush();
   assert.strictEqual(h.controller.phase, 'answering');
-  assert.strictEqual(required(h.app, '#countdown').textContent, '15s');
+  assert.strictEqual(required(h.app, '#countdown').textContent, '12s');
   assert.strictEqual(required(h.app, '#transcription-answer'), mountedInput);
   assert.strictEqual(required(h.app, '#rail-message').textContent, '');
   assert.strictEqual(required(h.app, '.world-scene').dataset.phase, 'answering');
@@ -24,8 +24,8 @@ test('Tide starts after audio, replay never resets time, and timeout costs one l
   h.time.advance(5000);
   h.audio();
   await flush();
-  assert.strictEqual(required(h.app, '#countdown').textContent, '5s');
-  h.time.advance(5000);
+  assert.strictEqual(required(h.app, '#countdown').textContent, '2s');
+  h.time.advance(2000);
   assert.strictEqual(h.controller.phase, 'review');
   assert.strictEqual(h.controller.state.lives, 3);
   assert.strictEqual(h.controller.state.opened, 0);
@@ -35,7 +35,7 @@ test('Tide starts after audio, replay never resets time, and timeout costs one l
   h.audio();
   await flush();
   assert.strictEqual(h.controller.phase, 'answering');
-  assert.strictEqual(required(h.app, '#countdown').textContent, '15s');
+  assert.strictEqual(required(h.app, '#countdown').textContent, '12s');
   assert.strictEqual(required(h.app, '#transcription-answer').value, '');
   h.controller.dispose();
 });
@@ -52,7 +52,7 @@ test('manual and hidden pauses keep typed text while the original deadline runs'
   assert.strictEqual(h.controller.state.mistakes, 0);
   assert.strictEqual(required(h.app, '#transcription-answer').value, 'my answer');
   h.controller.resume();
-  assert.strictEqual(required(h.app, '#countdown').textContent, '6s');
+  assert.strictEqual(required(h.app, '#countdown').textContent, '3s');
   Reflect.set(h.document, 'hidden', true);
   fire(h.document, 'visibilitychange');
   h.time.advance(30000);
@@ -95,7 +95,7 @@ test('a question whose recording changed is replaced with a fresh clock', async 
   assert.strictEqual(h.controller.phase, 'listening');
   h.audio();
   await flush();
-  assert.strictEqual(required(h.app, '#countdown').textContent, '15s');
+  assert.strictEqual(required(h.app, '#countdown').textContent, '12s');
 });
 
 test('completed Skyrail practice goes to results after reload without pausing', () => {
@@ -121,7 +121,7 @@ test('an initial recording failure can be replaced before the clock starts', asy
   await flush();
   h.time.advance(60000);
   assert.strictEqual(h.controller.state.mistakes, 0);
-  assert.strictEqual(required(h.app, '#countdown').textContent, '15s');
+  assert.strictEqual(required(h.app, '#countdown').textContent, '12s');
   assert.ok(required(h.app, '#replace-recording'));
   assert.match(required(h.app, '#audio-status').textContent, /Replay to retry/);
   h.click('#replace-recording');
@@ -129,7 +129,7 @@ test('an initial recording failure can be replaced before the clock starts', asy
   assert.strictEqual(h.controller.state.opened, 0);
   h.audio();
   await flush();
-  assert.strictEqual(required(h.app, '#countdown').textContent, '15s');
+  assert.strictEqual(required(h.app, '#countdown').textContent, '12s');
   h.controller.dispose();
 });
 
@@ -204,7 +204,7 @@ test('audio recovery clears unavailable and retry styling without resetting the 
   await flush();
   assert.strictEqual(h.app.dataset.outcome, 'answering');
   assert.strictEqual(h.app.querySelector('#replace-recording'), null);
-  assert.strictEqual(required(h.app, '#countdown').textContent, '8s');
+  assert.strictEqual(required(h.app, '#countdown').textContent, '5s');
   assert.strictEqual(required(h.app, '#transcription-answer').value, 'zz');
   assert.strictEqual(h.controller.state.lives, 4);
   h.controller.dispose();
@@ -215,7 +215,7 @@ test('an ongoing deadline expires even when replay audio is unavailable', async 
   h.controller.start({ challenge: 'tide' });
   h.audio();
   await flush();
-  h.time.advance(14000);
+  h.time.advance(11000);
   h.click('#replay-word');
   present(h.requests.at(-1)).reject(Error('offline'));
   await flush();

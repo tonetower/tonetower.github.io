@@ -114,15 +114,15 @@ test('timeout coasts to the unsupported edge before gravity begins', () => {
   assert.equal(falling.camera, edge.camera);
 });
 
-test('the district station persists in world space when departure starts', () => {
+test('the station of a new stretch stays behind when the train departs', () => {
   const j = createRailJourney(19);
   j.update({ phase: 'answering', progress: 19 });
   j.update({ phase: 'landing', progress: 20 });
   const arrival = j.tick(2);
-  assert.equal(arrival.station, 20 * RAIL_SPAN + 65);
+  assert.deepEqual([...arrival.halls], [19]);
   j.update({ phase: 'listening', progress: 20 });
   const departure = j.tick(0.2);
-  assert.equal(departure.station, arrival.station);
+  assert.deepEqual([...departure.halls], [19]);
   assert.ok(departure.camera >= arrival.camera);
 });
 

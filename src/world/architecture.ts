@@ -1,4 +1,4 @@
-import { M, type Materials } from './palette.ts';
+import { M, materialsOf, type Materials } from './palette.ts';
 import {
   along,
   between,
@@ -299,24 +299,31 @@ export function blossom(r: Brush, x: number, y: number, size: number, petal: str
   disc(r, x, y - 0.5, size * 0.5, size * 0.5 - 0.25, eye);
 }
 // A stone balustrade between two posts.
-export function balusters(r: Brush, from: number, to: number, y: number, height: number) {
+export function balusters(
+  r: Brush,
+  from: number,
+  to: number,
+  y: number,
+  height: number,
+  { stone, stoneLight, stoneDark }: Materials = M,
+) {
   if (to - from < 8) return;
   r(from - 1, y - 1, to - from + 2, 5, M.ink);
-  r(from, y, to - from, 3, M.stone);
-  r(from, y, to - from, 1, M.stoneLight);
+  r(from, y, to - from, 3, stone);
+  r(from, y, to - from, 1, stoneLight);
   for (let x = from + 2; x < to - 5; x += 9) {
-    r(x + 1, y + 4, 4, height - 5, M.stoneDark);
-    r(x, y + 5, 6, 2, M.stone);
-    r(x + 1, y + 4, 1, height - 5, M.stone);
-    disc(r, x + 3, y + height * 0.55, 3, 2.4, M.stone);
-    r(x + 1, y + height * 0.55 - 1, 2, 1, M.stoneLight);
+    r(x + 1, y + 4, 4, height - 5, stoneDark);
+    r(x, y + 5, 6, 2, stone);
+    r(x + 1, y + 4, 1, height - 5, stone);
+    disc(r, x + 3, y + height * 0.55, 3, 2.4, stone);
+    r(x + 1, y + height * 0.55 - 1, 2, 1, stoneLight);
   }
   for (const x of [from - 2, to - 4]) {
     r(x - 1, y - 6, 8, height + 7, M.ink);
-    r(x, y - 3, 6, height + 3, M.stone);
-    r(x, y - 3, 2, height + 3, M.stoneLight);
-    disc(r, x + 3, y - 5, 3, 2.6, M.stone);
-    r(x + 1, y - 7, 2, 1, M.stoneLight);
+    r(x, y - 3, 6, height + 3, stone);
+    r(x, y - 3, 2, height + 3, stoneLight);
+    disc(r, x + 3, y - 5, 3, 2.6, stone);
+    r(x + 1, y - 7, 2, 1, stoneLight);
   }
 }
 
@@ -336,10 +343,13 @@ interface Pagoda {
   width: number;
   height: number;
   lit: number;
-  accent?: readonly string[];
   door?: boolean;
+  golden?: boolean;
+  // Storeys: five from close by, ten where the whole tower is in the picture
+  tiers?: 5 | 10;
 }
-// The Tone Tower from outside: five storeys, twenty windows each, one lit for every floor climbed.
+// The Tone Tower from outside: a hundred windows, one lit for every floor climbed.
+// Its top fifth reaches into heaven, so there the roofs are golden.
 // Close up, the four small windows of a column become one with a wooden lattice.
 function grandWindows(
   r: Brush,
@@ -364,27 +374,32 @@ function grandWindows(
   }
 }
 
-export function pagoda(r: Brush, { x, ground, width, height, lit, door = true }: Pagoda) {
-  const storey = height / 5;
-  for (let tier = 4; tier >= 0; tier--) {
-    const wide = width * (1 - tier * 0.11);
+export function pagoda(
+  r: Brush,
+  { x, ground, width, height, lit, door = true, golden = false, tiers = 5 }: Pagoda,
+) {
+  const storey = height / tiers;
+  const rows = 20 / tiers;
+  const taper = tiers === 5 ? 0.11 : 0.062;
+  for (let tier = tiers - 1; tier >= 0; tier--) {
+    const materials = materialsOf(golden ? 4 : (tier / tiers) * 5);
+    const wide = width * (1 - tier * taper);
     const left = Math.round(x - wide / 2);
     const bottom = ground - tier * storey;
     const top = bottom - storey;
     const roof = Math.max(7, storey * 0.3);
     r(left - 1, top, wide + 2, storey + 1, M.ink);
-    r(left, top, wide, storey, '#5d3a50');
-    r(left, bottom - 3, wide, 3, M.stoneDark);
-    r(left, bottom - 3, wide, 1, M.stone);
+    r(left, top, wide, storey, golden ? '#8a3440' : '#5d3a50');
+    r(left, bottom - 3, wide, 3, materials.stoneDark);
+    r(left, bottom - 3, wide, 1, materials.stone);
     const inner = wide - 14;
-    const rows = 4;
     const space = (storey - roof - 5) / rows;
     if (width > 130)
       grandWindows(r, { left: left + 7, bottom, inner, tall: space * rows }, tier, lit);
     else
       for (let row = 0; row < rows; row++)
         for (let column = 0; column < 5; column++) {
-          const index = tier * 20 + row * 5 + column;
+          const index = (tier * rows + row) * 5 + column;
           const wx = left + 7 + ((column + 0.5) * inner) / 5 - 1;
           const wy = bottom - 4 - (row + 1) * space;
           const size = Math.max(2, space - 2);
@@ -396,7 +411,7 @@ export function pagoda(r: Brush, { x, ground, width, height, lit, door = true }:
       r(post, top, 4, storey, M.red);
       r(post, top, 1, storey, M.redLight);
     }
-    eave(r, x, top + roof, wide + 18 + (5 - tier), roof + 1);
+    eave(r, x, top + roof, wide + 18 + (5 - (tier / tiers) * 5), roof + 1, { materials });
   }
   const peak = ground - height - 1;
   r(x - 1, peak - 12, 3, 12, M.ink);

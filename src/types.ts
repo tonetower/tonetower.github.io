@@ -160,6 +160,21 @@ export interface Transcription {
     alternatives?: string[][],
   ) => boolean | null;
 }
+export type GuestName =
+  | 'rat'
+  | 'ox'
+  | 'buffalo'
+  | 'tiger'
+  | 'rabbit'
+  | 'cat'
+  | 'dragon'
+  | 'snake'
+  | 'horse'
+  | 'goat'
+  | 'monkey'
+  | 'rooster'
+  | 'dog'
+  | 'pig';
 export interface LanguageProfile extends Transcription {
   id: string;
   slug: string;
@@ -188,6 +203,8 @@ export interface LanguageProfile extends Transcription {
   concealMeaning?: (text: string) => string;
   // Set when the written word is itself the Skyrail answer: the prompt leaves a gap for it.
   concealWord?: (text: string, word: string) => string;
+  // Animals that stand in for others where the language is spoken
+  zodiac?: Readonly<Partial<Record<GuestName, GuestName>>>;
   // Skyrail asks only words of this many syllables, starting with one syllable of a word.
   railSyllables?: number;
   // Games whose Easy and Normal runs keep to more common words.
@@ -320,6 +337,8 @@ export interface Run {
   newBest?: boolean;
   readonly goal: number | 'endless';
   readonly stage: number;
+  // Whether Skyrail asks for every syllable of the word, or only for one of them
+  readonly wholeWords: boolean;
   evaluateSpelling(value: unknown): boolean | null;
   expectedParts(): string[];
   expected(): string;
@@ -347,7 +366,13 @@ export interface ChallengeRecord {
   best: number;
   fewest: number | null;
 }
-export type HomeRewards = Record<Challenge, Record<Difficulty, boolean>>;
+// Who has moved in at home, the animal of the year last, and how festive it looks there
+export interface HomeRewards {
+  guests: readonly GuestName[];
+  host: GuestName;
+  nian: boolean;
+  festival: number;
+}
 export interface Progress {
   version: number;
   settings: {
@@ -398,6 +423,8 @@ export interface GameScene {
   timed: boolean;
   remaining: number;
   approach: number;
+  // The animals of the zodiac in the order in which they join. This year's comes last.
+  guests: readonly GuestName[];
   // Guide paths of the tones that were asked for, to be drawn after a correct answer.
   tones: readonly string[];
 }
@@ -406,7 +433,6 @@ export interface WorldState extends Partial<Omit<GameScene, 'scene'>> {
   progress: number;
   count: number;
   destination?: Destination;
-  height?: number;
   actor?: Point;
   onTravel?: (moving: boolean) => void;
   rewards?: HomeRewards;
@@ -414,6 +440,8 @@ export interface WorldState extends Partial<Omit<GameScene, 'scene'>> {
   railProgress?: number;
   friendsPaused?: boolean;
   rewardInteraction?: string;
+  // Which picture of the opening story is shown instead of the home screen
+  story?: number | undefined;
   onHomeFriends?: (positions: Record<string, Point>) => void;
 }
 

@@ -1,5 +1,19 @@
-import { CENTER, FEET, INK, drawFigure, type Figure } from './figure.ts';
-import { brush, disc, type Context } from './paint.ts';
+import { INK } from './palette.ts';
+import { BLUSH, HORN } from './guest-heads.ts';
+import {
+  ball,
+  flame,
+  flat,
+  mirrored,
+  pebble,
+  polygon,
+  solid,
+  spot,
+  stroke,
+  tube,
+  type Tones,
+} from './guest-shapes.ts';
+import { brush, cached, disc, stamp, type Context } from './paint.ts';
 // A young Nian, the beast of the New Year tales. It hides from light and noise behind wrong doors,
 // and by the time the whole tower shines it has learnt to dance.
 export type NianMood = 'sneaky' | 'roar' | 'smug' | 'happy' | 'sad';
@@ -12,9 +26,13 @@ export interface NianPose {
   lift?: number;
 }
 
-const FUR = { light: '#b3a5ea', base: '#8d7fd0', shade: '#6a5cad' };
-const MANE = ['#ff9a6c', '#ffc46c', '#ef6f5e'];
-const HORN = ['#fff0b8', '#e9b25e'];
+const FUR: Tones = ['#c4b7f4', '#9486d8', '#6657ac'];
+const BELLY = '#cfc4f8';
+const FLAMES: readonly Tones[] = [
+  ['#ffc09a', '#ff8f62', '#d55f4c'],
+  ['#fff0b0', '#ffc058', '#dd8a3e'],
+  ['#ff9c8a', '#ec6055', '#ac3a4c'],
+];
 const MOUTH = '#7a2440';
 
 interface Look {
@@ -25,100 +43,188 @@ interface Look {
   blink: boolean;
 }
 
-function drawTail(figure: Figure, { flick }: Look) {
-  figure.part((part) => {
-    part.oval(CENTER + 14, FEET - 8, 3, 3, FUR.shade);
-    part.oval(CENTER + 17, FEET - 13 + flick, 3, 4, MANE[2]);
-    part.oval(CENTER + 18, FEET - 18 + flick, 2, 3, MANE[1]);
-  });
+function drawTail(ctx: Context, { flick }: Look) {
+  tube(
+    ctx,
+    [
+      [10, -7],
+      [16, -6],
+      [18, -12 + flick * 0.5],
+    ],
+    3.4,
+    FUR,
+  );
+  for (const [x, y, tones] of [
+    [21, -15 + flick, FLAMES[2]],
+    [15.6, -16.4 + flick, FLAMES[0]],
+    [18.6, -19 + flick, FLAMES[1]],
+  ] as const)
+    flame(ctx, [x, y + 3], x > 20 ? 0.6 : x < 16 ? -0.5 : 0, 7, tones);
 }
-function drawBody(figure: Figure, { step }: Look) {
-  figure.part((part) => {
-    part.oval(CENTER, FEET - 8, 12, 6, FUR.base);
-    part.oval(CENTER, FEET - 6, 7, 5, FUR.light);
-  });
-  for (const [side, raised] of [
-    [-1, step > 0 ? 2 : 0],
-    [1, step < 0 ? 2 : 0],
-  ])
-    figure.part((part) => {
-      const x = CENTER + side * 8;
-      part.oval(x, FEET - 3 - raised, 4, 2.6, FUR.base);
-      part.rect(x - 3, FEET - 5 - raised, 6, 1, FUR.light);
-      for (const claw of [-2, 0, 2]) part.dot(x + claw, FEET - 1 - raised, HORN[0]);
-    });
+function drawBody(ctx: Context, { step }: Look) {
+  ball(ctx, [0, -8], [12, 7], FUR, { shine: 0 });
+  spot(ctx, [0, -6.4], [7, 5], BELLY);
+  for (const side of [-1, 1]) {
+    const y = -3.2 - (step * side < 0 ? 2 : 0);
+    ball(ctx, [side * 8.4, y], [4.8, 3.2], FUR, { shine: 0.45 });
+    for (const claw of [-2.4, 0, 2.4])
+      solid(ctx, (c) => c.ellipse(side * 8.4 + claw, y + 2.4, 0.8, 1, 0, 0, Math.PI * 2), HORN, 0);
+  }
 }
 // Curls of flame all the way around the head
-function drawMane(figure: Figure, y: number, { flick }: Look) {
-  const curls = 13;
-  figure.part((part) => {
+function drawMane(ctx: Context, { flick, mood }: Look) {
+  const wild = mood === 'roar' ? 2 : 0;
+  for (const [curls, reach, long, first] of [
+    [13, 1, 9, 0],
+    [12, 0.84, 7.6, 1],
+  ])
     for (let k = 0; k < curls; k++) {
-      const turn = Math.PI * (0.86 + (k / (curls - 1)) * 1.28);
-      const wave = k % 2 ? flick * 0.5 : 0;
-      const [x, top] = [
-        CENTER + Math.cos(turn) * (15 + wave),
-        y + 1 + Math.sin(turn) * (11 + wave),
-      ];
-      part.oval(x, top, 4, 3.6, MANE[k % 3]);
-      part.oval(x - 1, top - 1, 1.6, 1.4, MANE[(k + 1) % 3]);
+      const share = k / (curls - 1);
+      const turn = (share - 0.5) * Math.PI * 1.42;
+      const wave = (k % 2 ? flick : -flick) * 0.07;
+      flame(
+        ctx,
+        [Math.sin(turn) * 12.4 * reach, 1 - Math.cos(turn) * 8.6 * reach],
+        turn * 0.92 + wave,
+        long + wild,
+        FLAMES[(k + first) % 3],
+      );
     }
-  });
-}
-function drawFace(figure: Figure, y: number, { mood, blink }: Look) {
-  for (const side of [-1, 1])
-    figure.part((part) => {
-      const x = CENTER + side * 6;
-      part.rect(x - 1, y - 14, 3, 6, HORN[1]);
-      part.rect(x - 1, y - 14, 1, 6, HORN[0]);
-      part.rect(x - 1 + side, y - 17, 2, 4, HORN[1]);
-      part.dot(x - 1 + side, y - 17, HORN[0]);
-    });
-  const open = mood === 'roar';
-  figure.part((part) => {
-    part.oval(CENTER, y, 12, 9, FUR.base);
-    part.oval(CENTER, y - 3, 9, 5, FUR.light);
-    part.oval(CENTER, y - 1, 9, 5, FUR.base);
-    part.oval(CENTER, y + 5, 8, open ? 6 : 4, FUR.light);
-  });
-  const angry = mood === 'roar' || mood === 'sneaky';
-  for (const side of [-1, 1]) {
-    const x = CENTER + side * 6 - (side < 0 ? 2 : 0);
-    if (blink || mood === 'happy') {
-      figure.rect(x, y - (mood === 'happy' ? 2 : 1), 3, 1, INK);
-      if (mood === 'happy') for (const end of [-1, 3]) figure.dot(x + end, y - 1, INK);
-    } else {
-      figure.rect(x - 1, y - 4, 5, 5, '#fff6dc');
-      figure.rect(x + (side < 0 ? 1 : 0), y - 3, 2, 4, INK);
-      figure.dot(x + (side < 0 ? 1 : 0), y - 3, '#ffffff');
-    }
-    // Thick brows say what it is up to.
-    for (let k = 0; k < 6; k++) {
-      const slant = angry ? Math.floor(k / 2) : mood === 'sad' ? -Math.floor(k / 2) : 0;
-      const at = side < 0 ? x - 2 + k : x + 4 - k;
-      figure.rect(at, y - 7 + slant + (angry ? 0 : -1), 1, 2, MANE[1]);
-    }
-    figure.rect(CENTER + side * 9 - 1, y + 2, 3, 2, '#ff9f9a');
-  }
-  figure.rect(CENTER - 3, y + 1, 6, 2, MANE[2]);
-  figure.rect(CENTER - 2, y + 1, 2, 1, '#ffc2bd');
-  if (open) {
-    figure.rect(CENTER - 6, y + 4, 12, 6, INK);
-    figure.rect(CENTER - 5, y + 4, 10, 5, MOUTH);
-    figure.rect(CENTER - 3, y + 7, 6, 2, '#ff8f8a');
-    for (const x of [CENTER - 5, CENTER + 3]) {
-      figure.rect(x, y + 4, 2, 2, '#fff6dc');
-      figure.dot(x + (x < CENTER ? 0 : 1), y + 6, '#fff6dc');
-    }
-    return;
-  }
-  const smile = mood === 'sad' ? -1 : 1;
-  figure.rect(CENTER - 4, y + 5, 8, 1, INK);
-  for (const x of [CENTER - 5, CENTER + 4]) figure.dot(x, y + 5 - smile, INK);
-  if (mood === 'happy') figure.rect(CENTER - 2, y + 6, 4, 2, MOUTH);
-  if (mood === 'smug') figure.rect(CENTER, y + 6, 3, 3, '#ff8f8a');
-  for (const x of [CENTER - 4, CENTER + 3]) figure.dot(x, y + 6, '#fff6dc');
 }
 
+function drawEye(ctx: Context, side: number, { mood, blink }: Look) {
+  const x = side * 5.4,
+    y = -1.4;
+  if (blink || mood === 'happy') {
+    const up = mood === 'happy' ? -1.6 : 0.4;
+    stroke(
+      ctx,
+      [
+        [x - 2.4, y + 0.8],
+        [x, y + up],
+        [x + 2.4, y + 0.8],
+      ],
+      1.2,
+      INK,
+    );
+  } else {
+    spot(ctx, [x, y], [2.9, 3.1], INK);
+    spot(ctx, [x, y + 0.1], [2.3, 2.5], '#fffaf0');
+    const near = side * -0.5;
+    spot(ctx, [x + near, y + 0.4], [1.4, 1.9], INK);
+    spot(ctx, [x + near - 0.4, y - 0.4], [0.5, 0.6], '#ffffff');
+  }
+  // Thick brows say what it is up to.
+  const angry = mood === 'roar' || mood === 'sneaky';
+  const slant = angry ? 1.7 : mood === 'sad' ? -1.6 : -0.4;
+  tube(
+    ctx,
+    mirrored(side, [
+      [2.6, -5.6 + slant],
+      [5.6, -6.6],
+      [8.6, -5.6 - slant * 0.6],
+    ]),
+    1.6,
+    FLAMES[1],
+  );
+}
+function drawFace(ctx: Context, look: Look) {
+  const { mood } = look;
+  const open = mood === 'roar';
+  for (const side of [-1, 1])
+    tube(
+      ctx,
+      mirrored(side, [
+        [4.4, -8],
+        [6, -13],
+        [9, -17],
+      ]),
+      2.6,
+      HORN,
+    );
+  ball(ctx, [0, 0], [11.6, 9.4], FUR, { shine: 0 });
+  spot(ctx, [-3.4, -5], [4.6, 2.4], FUR[0]);
+  // A muzzle like that of a lion at the gate
+  ball(ctx, [0, open ? 6 : 5], [7.4, open ? 5.6 : 4], [BELLY, BELLY, '#a396e2'], { shine: 0 });
+  for (const side of [-1, 1]) {
+    drawEye(ctx, side, look);
+    spot(ctx, [side * 8.8, 2.8], [1.8, 1.1], BLUSH);
+  }
+  solid(
+    ctx,
+    pebble([
+      [-3, 0.8],
+      [0, 0],
+      [3, 0.8],
+      [2, 3],
+      [0, 3.6],
+      [-2, 3],
+    ]),
+    FLAMES[2],
+    0.6,
+  );
+  const tooth = (x: number, y: number) =>
+    solid(
+      ctx,
+      polygon([
+        [x - 1, y],
+        [x + 1, y],
+        [x, y + 2.4],
+      ]),
+      ['#ffffff', '#fffaf0', '#fffaf0'],
+      0,
+    );
+  if (open) {
+    solid(
+      ctx,
+      pebble([
+        [-5.4, 4.6],
+        [0, 4],
+        [5.4, 4.6],
+        [4.8, 9.6],
+        [0, 11.4],
+        [-4.8, 9.6],
+      ]),
+      [MOUTH, MOUTH, MOUTH],
+      0,
+    );
+    spot(ctx, [0, 9], [3, 1.7], '#ff8f8a');
+    for (const x of [-3.4, 3.4]) tooth(x, 4.8);
+    return;
+  }
+  const smile = mood === 'sad' ? -1.5 : 1.5;
+  if (mood === 'happy') {
+    flat(ctx, (c) => c.arc(0, 5.2, 3.4, 0, Math.PI), MOUTH);
+    spot(ctx, [0, 7.4], [1.7, 1], '#ff8f8a');
+  }
+  stroke(
+    ctx,
+    [
+      [-4.6, 5.6 - smile * 0.4],
+      [-2, 5.4 + smile * 0.5],
+      [2, 5.4 + smile * 0.5],
+      [4.6, 5.6 - smile * 0.4],
+    ],
+    1,
+    INK,
+  );
+  if (mood === 'smug') {
+    solid(
+      ctx,
+      pebble([
+        [0.6, 6],
+        [3.4, 5.8],
+        [3.4, 9.4],
+        [1, 9.4],
+      ]),
+      ['#ffb6b0', '#ff8f8a', '#d9626c'],
+      0.5,
+    );
+  }
+  if (mood !== 'sad') for (const x of [-3.4, 3.4]) tooth(x, 5.8);
+}
+
+const SHEET = { width: 72, height: 60, x: 36, y: 54 };
 export function drawNian(
   ctx: Context,
   x: number,
@@ -142,12 +248,21 @@ export function drawNian(
     blink: t % 3.7 > 3.55,
   };
   disc(brush(ctx), x, y, 16, 1.8, 'rgba(10,17,34,.35)');
-  const key = ['nian', ...Object.values(look)].join();
-  drawFigure(ctx, { key, x, y: y - lift, mirrored: direction > 0 }, (figure) => {
-    const head = FEET - 19 + look.bob;
-    drawTail(figure, look);
-    drawBody(figure, look);
-    drawMane(figure, head, look);
-    drawFace(figure, head, look);
-  });
+  // Painted looking to the left
+  const side = direction > 0 ? -1 : 1;
+  const sprite = cached(
+    ['nian', side, ...Object.values(look)].join(),
+    SHEET.width,
+    SHEET.height,
+    (layer) => {
+      layer.translate(SHEET.x, SHEET.y);
+      layer.scale(side, 1);
+      drawTail(layer, look);
+      drawBody(layer, look);
+      layer.translate(0, look.bob - 19);
+      drawMane(layer, look);
+      drawFace(layer, look);
+    },
+  );
+  stamp(ctx, sprite, x - SHEET.x, y - SHEET.y - lift);
 }

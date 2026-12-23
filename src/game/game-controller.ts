@@ -25,7 +25,8 @@ import type {
 } from '../types.ts';
 import { createCountdown, type CountdownOptions, type Timer } from './countdown.ts';
 import { requireProfile } from '../languages/profile.ts';
-import { createRun } from './game-core.ts';
+import { challenges, createRun } from './game-core.ts';
+import { newYearGuests } from './new-year.ts';
 import { animateWorld } from '../world/world-runtime.ts';
 
 interface ExitConfirmation {
@@ -109,6 +110,7 @@ export function createGameController({
     spaceTarget: HTMLElement | null = null,
     sceneAnimator: ReturnType<typeof animateWorld> | null = null,
     entryVisual = false;
+  const guests = newYearGuests(profile);
   let script = initialScript,
     typingButtons = initialTypingButtons;
   const boundTyping = new WeakSet();
@@ -202,7 +204,9 @@ export function createGameController({
   }
   function position() {
     const floor = phase === 'correct' || phase === 'landing' ? answeredPosition : run.opened + 1;
-    return run.config.practice && run.config.format === 'drill' ? floor : Math.min(100, floor);
+    return run.config.practice && run.config.format === 'drill'
+      ? floor
+      : Math.min(challenges[run.world].length, floor);
   }
   function presentation() {
     return paused
@@ -234,6 +238,7 @@ export function createGameController({
     script,
     typingButtons,
     unveiling,
+    guests,
   }));
   const towerStop = () => !isTide() && (phase === 'landing' || run.status !== 'playing');
   function unlockTowerStop() {
@@ -266,6 +271,7 @@ export function createGameController({
       ending: terminal() ? run.status : null,
       progress: run.opened,
       count: run.choices.length,
+      guests,
       tones: run.targets.map((i) => toneDefinition(profile, run.word.syllables[i].tone).path),
       phase,
       reason: run.lastFailure,

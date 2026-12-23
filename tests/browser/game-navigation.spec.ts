@@ -1,7 +1,8 @@
+import { cantoneseCatalog } from '../../tools/catalog/runtime.ts';
 import { required } from '../helpers/required.ts';
 import { test, expect } from '@playwright/test';
 import { openHeaderMenu } from '../helpers/header-menu.ts';
-import { setupGamePage, start, currentTone, errors } from './game-page.ts';
+import { catalog, setupGamePage, singles, start, currentTone, errors } from './game-page.ts';
 
 setupGamePage();
 
@@ -124,15 +125,15 @@ test('Skyrail reload restores the game and charges an expired prompt only once @
   const resume = page.getByRole('button', { name: 'Resume', exact: true });
   await expect(resume).toBeFocused();
   await expect(page.locator('.is-target .prompt-character')).toHaveText(prompt);
-  await expect(page.locator('#countdown')).toHaveText('10s');
+  await expect(page.locator('#countdown')).toHaveText('7s');
   expect(await page.evaluate(() => window.__audioPlays.length)).toBe(0);
   await resume.click();
   expect(await page.evaluate(() => window.__audioPlays.length)).toBe(1);
-  await expect(page.locator('#countdown')).toHaveText('10s');
+  await expect(page.locator('#countdown')).toHaveText('7s');
 
   await page.reload();
   await expect(resume).toBeVisible();
-  await page.clock.runFor(11000);
+  await page.clock.runFor(8000);
   await expect(resume).toBeHidden();
   await expect(page.locator('#app')).toHaveAttribute('data-outcome', 'timeout');
   await expect(page.locator('#countdown')).toHaveText('0s');
@@ -173,6 +174,20 @@ test('reloading a Tower prompt restores the game and waits for Resume before pla
 test('a finished Skyrail run keeps its end screen when hidden and returns Home on reload @desktop', async ({
   page,
 }) => {
+  // Extreme asks for whole words from the first bridge, so it needs more than one of them.
+  await page.route('**/catalogs/yue.json', (route) =>
+    route.fulfill({
+      json: cantoneseCatalog({
+        ...catalog,
+        words: singles.map((word) => ({
+          ...word,
+          syllables: [...word.syllables, ...word.syllables],
+        })),
+        recordings: catalog.recordings.filter((recording) => recording.wordId !== 'morning'),
+      }),
+    }),
+  );
+  await page.reload();
   await page.locator('.mode-card[data-destination="rail"]').click();
   await page.locator('[data-difficulty="extreme"]').click();
   await page.locator('#start-adventure').click();

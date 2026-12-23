@@ -1,5 +1,7 @@
-import { CENTER, FEET, INK, drawFigure, type Figure } from './figure.ts';
-import { brush, disc, type Context } from './paint.ts';
+import { INK } from './palette.ts';
+import { BLUSH } from './guest-heads.ts';
+import { ball, flat, pebble, solid, spot, stroke, tube, type Tones } from './guest-shapes.ts';
+import { brush, cached, disc, stamp, type Context } from './paint.ts';
 // The traveller: a small seed with a coat, a scarf, a satchel and two leaves that show the mood.
 export type Mood = 'calm' | 'listen' | 'happy' | 'sad';
 export interface SproutPose {
@@ -10,10 +12,15 @@ export interface SproutPose {
   seated?: boolean;
   direction?: number;
   lift?: number;
+  // When the New Year comes, spring comes too: from 0 to 1 a plum blossom opens on its head.
+  bloom?: number;
 }
 
-const HEAD = { light: '#fff1cf', base: '#ffe3ac', shade: '#f3c884', edge: '#e6ae62' };
-const COAT = ['#7bc4b0', '#5aa9a4', '#478e91', '#38757f'];
+const SEED: Tones = ['#fff1cf', '#ffe3ac', '#e6ae62'];
+const COAT: Tones = ['#7bc4b0', '#52a09c', '#38757f'];
+const SCARF: Tones = ['#ffbeb0', '#e88d83', '#c0606a'];
+const LEATHER: Tones = ['#c38363', '#9c6450', '#714240'];
+const LEAF: Tones = ['#c3dc98', '#86b57c', '#4f8468'];
 
 interface Frame {
   mood: Mood;
@@ -25,137 +32,217 @@ interface Frame {
   scarfEnd: number;
   sway: number;
   blink: boolean;
+  bloom: number;
 }
+type Box = readonly [x: number, y: number, width: number, height: number];
+const box =
+  ([x, y, width, height]: Box, round: number) =>
+  (ctx: Context) =>
+    ctx.roundRect(x, y, width, height, round);
 
-function drawLegs(figure: Figure, { step, walking, seated }: Frame) {
+function drawLegs(ctx: Context, { step, walking, seated }: Frame) {
   if (seated) {
-    for (const x of [CENTER - 6, CENTER + 3])
-      figure.part((part) => {
-        part.rect(x, FEET - 3, 5, 3, '#a5694f');
-        part.rect(x, FEET - 3, 5, 1, HEAD.edge);
-      });
+    for (const x of [-6, 3]) solid(ctx, box([x, -3, 5, 3], 1.2), LEATHER, 0.7);
     return;
   }
   for (const [side, offset] of [
     [-1, -step],
     [1, step],
-  ])
-    figure.part((part) => {
-      const x = CENTER + side * 3 - 2 + offset;
-      const raised = walking && offset > 1 ? 1 : 0;
-      part.rect(x, FEET - 4 - raised, 4, 2, '#5d4a5c');
-      part.rect(x, FEET - 2 - raised, 5, 2, '#a5694f');
-      part.rect(x, FEET - 2 - raised, 3, 1, HEAD.edge);
-    });
-}
-
-function drawCoat(figure: Figure, y: number) {
-  figure.part((part) => {
-    for (let row = 0; row < 11; row++) {
-      const half = 5 + Math.round(row * 0.22);
-      for (let x = -half; x <= half; x++) {
-        const tone = x < -half * 0.45 ? 0 : x < half * 0.1 ? 1 : x < half * 0.7 ? 2 : 3;
-        part.dot(CENTER + x, y - 14 + row, COAT[tone]);
-      }
-    }
-    part.rect(CENTER - 7, y - 4, 15, 1, HEAD.base);
-    part.rect(CENTER + 1, y - 11, 1, 6, COAT[3]);
-    part.dot(CENTER + 2, y - 10, HEAD.edge);
-    part.dot(CENTER + 2, y - 7, HEAD.edge);
-    for (let k = 0; k <= 8; k++) part.dot(CENTER - 4 + k, y - 13 + Math.round(k * 0.75), '#8c574e');
-  });
-  // The satchel hangs at the hip.
-  figure.part((part) => {
-    part.rect(CENTER + 4, y - 9, 6, 5, '#8c574e');
-    part.rect(CENTER + 4, y - 9, 6, 2, '#c38363');
-    part.dot(CENTER + 7, y - 7, HEAD.edge);
-  });
-}
-
-function drawArms(figure: Figure, y: number, { mood, step }: Frame) {
-  for (const side of [-1, 1])
-    figure.part((part) => {
-      const x = CENTER + side * 7 - (side < 0 ? 2 : 0);
-      const sleeve = side < 0 ? COAT[0] : COAT[mood === 'happy' ? 2 : 3];
-      if (mood === 'happy') {
-        const hand = CENTER + side * 9 - (side < 0 ? 1 : 0);
-        part.rect(x, y - 15, 3, 4, sleeve);
-        part.rect(hand, y - 19, 2, 4, sleeve);
-        part.rect(hand, y - 21, 2, 2, HEAD.base);
-        return;
-      }
-      const swing = Math.round((step * side) / 2);
-      part.rect(x, y - 13 + swing, 3, 5, sleeve);
-      part.rect(x, y - 8 + swing, 3, 2, HEAD.edge);
-    });
-}
-
-function drawHead(figure: Figure, y: number, { mood, blink }: Frame) {
-  const halves = [5, 7, 7, 7, 7, 7, 7, 7, 7, 6, 5];
-  figure.part((part) => {
-    halves.forEach((half, index) => {
-      const row = index - 5;
-      for (let x = -half; x < half; x++) {
-        const lit = x < -2 && row < -1;
-        const rim = row <= -4 || x >= half - 2;
-        const color = rim
-          ? row <= -4 && x < 0
-            ? HEAD.shade
-            : HEAD.edge
-          : row > 3 && x > 0
-            ? HEAD.shade
-            : lit
-              ? HEAD.light
-              : HEAD.base;
-        part.dot(CENTER + x, y + row, color);
-      }
-    });
-  });
-  for (const x of [CENTER - 3, CENTER + 3]) {
-    if (mood === 'happy') {
-      figure.dot(x - 1, y, INK);
-      figure.dot(x, y - 1, INK);
-      figure.dot(x + 1, y, INK);
-    } else if (blink) figure.rect(x - 1, y + 1, 2, 1, INK);
-    else figure.rect(x, y - 1, 1, 3, INK);
+  ]) {
+    const x = side * 3 - 2 + offset,
+      y = walking && offset > 1 ? -1 : 0;
+    solid(ctx, box([x, y - 5, 4, 3], 0.6), ['#7a6478', '#5d4a5c', '#433548'], 0.7);
+    solid(ctx, box([x, y - 2.2, 5, 2.2], 1), LEATHER, 0.6);
   }
-  figure.rect(CENTER - 6, y + 2, 2, 1, '#e88d83');
-  figure.rect(CENTER + 4, y + 2, 2, 1, '#e88d83');
-  if (mood === 'happy') {
-    figure.rect(CENTER - 1, y + 2, 3, 1, '#a34a4d');
-    figure.dot(CENTER, y + 3, '#a34a4d');
-  } else if (mood === 'sad') figure.rect(CENTER, y + 3, 2, 1, '#a5694f');
-  else figure.rect(CENTER, y + 2, 2, 1, '#c38363');
 }
 
-function drawScarf(figure: Figure, y: number, { walking, scarf, scarfEnd }: Frame) {
+function drawCoat(ctx: Context) {
+  const coat = (c: Context) => {
+    c.moveTo(-4.6, -14);
+    c.lineTo(5.4, -14);
+    c.quadraticCurveTo(7.2, -9, 8, -3.8);
+    c.quadraticCurveTo(8, -3, 7.2, -3);
+    c.lineTo(-6.4, -3);
+    c.quadraticCurveTo(-7.2, -3, -7.2, -3.8);
+    c.quadraticCurveTo(-6.4, -9, -4.6, -14);
+  };
+  solid(ctx, coat, COAT, 1.6);
+  ctx.save();
+  ctx.beginPath();
+  coat(ctx);
+  ctx.clip();
+  spot(ctx, [-5, -9], [2, 6], COAT[0], 0.1);
+  flat(ctx, (c) => c.rect(-9, -4.3, 20, 1.3), SEED[1]);
+  stroke(
+    ctx,
+    [
+      [-4.4, -13],
+      [5, -6.4],
+    ],
+    1.2,
+    LEATHER[1],
+  );
+  ctx.restore();
+  stroke(
+    ctx,
+    [
+      [1.5, -11],
+      [1.5, -5.4],
+    ],
+    0.7,
+    COAT[2],
+  );
+  for (const y of [-11.4, -6]) spot(ctx, [2.7, y], [0.6, 0.6], SEED[1]);
+  // The satchel hangs at the hip.
+  solid(ctx, box([4, -9, 6, 5], 1), LEATHER, 0.8);
+  flat(ctx, box([4, -9, 6, 2.2], 0.9), LEATHER[0]);
+  spot(ctx, [7.2, -6.6], [0.6, 0.6], SEED[2]);
+}
+
+function drawArms(ctx: Context, { mood, step }: Frame) {
+  for (const side of [-1, 1]) {
+    const sleeve: Tones = side < 0 ? ['#a3dccb', COAT[0], COAT[1]] : [COAT[1], '#478e91', COAT[2]];
+    if (mood === 'happy') {
+      solid(ctx, box([side * 9.6 - 1.2, -21, 2.4, 3], 1.1), SEED, 0.5);
+      tube(
+        ctx,
+        [
+          [side * 7.4, -12.6],
+          [side * 9.2, -14.6],
+          [side * 9.6, -18],
+        ],
+        2.6,
+        sleeve,
+      );
+      continue;
+    }
+    const swing = (step * side) / 2;
+    const x = side < 0 ? -9 : 7;
+    solid(ctx, box([x, -9 + swing, 3, 3.4], 1.2), [SEED[0], SEED[1], SEED[2]], 0.6);
+    solid(ctx, box([x, -13 + swing, 3, 5.4], 1.1), sleeve, 0.8);
+  }
+}
+
+function drawHead(ctx: Context, y: number, { mood, blink }: Frame) {
+  const head = (c: Context) => c.roundRect(-7, y - 5, 14, 11, [3.8, 3.8, 2.8, 2.8]);
+  solid(ctx, head, SEED, 1.7);
+  ctx.save();
+  ctx.beginPath();
+  head(ctx);
+  ctx.clip();
+  spot(ctx, [-4, y - 2.6], [3.4, 2.2], SEED[0]);
+  // A rim along the crown, where the leaves grow
+  flat(ctx, (c) => c.rect(-7, y - 5, 14, 1.1), '#f3c884');
+  ctx.restore();
+  for (const x of [-2.5, 3.5]) {
+    if (mood === 'happy')
+      stroke(
+        ctx,
+        [
+          [x - 1.3, y + 0.7],
+          [x, y - 1.1],
+          [x + 1.3, y + 0.7],
+        ],
+        1,
+        INK,
+      );
+    else if (blink) flat(ctx, box([x - 1.2, y + 0.9, 2.4, 0.9], 0.4), INK);
+    else flat(ctx, box([x - 0.6, y - 1, 1.2, 3], 0.6), INK);
+  }
+  for (const x of [-5, 5]) spot(ctx, [x, y + 2.6], [1.1, 0.7], BLUSH);
+  if (mood === 'happy') flat(ctx, (c) => c.arc(0.5, y + 2.2, 1.6, 0, Math.PI), '#a34a4d');
+  else
+    stroke(
+      ctx,
+      [
+        [-0.4, y + (mood === 'sad' ? 3.9 : 2.5)],
+        [0.5, y + (mood === 'sad' ? 3.2 : 3)],
+        [1.4, y + (mood === 'sad' ? 3.9 : 2.5)],
+      ],
+      0.8,
+      '#b3734f',
+    );
+}
+
+function drawScarf(ctx: Context, { walking, scarf, scarfEnd }: Frame) {
   const pull = walking ? 2 : 0;
-  figure.part((part) => {
-    part.rect(CENTER - 11 - pull, y - 14 + scarf, 6, 2, '#e88d83');
-    part.rect(CENTER - 14 - pull, y - 13 + scarfEnd, 4, 2, '#cf6f74');
-  });
-  figure.part((part) => {
-    part.rect(CENTER - 6, y - 15, 13, 2, '#e88d83');
-    part.rect(CENTER - 6, y - 15, 8, 1, '#ffbeb0');
-  });
+  tube(
+    ctx,
+    [
+      [-5, -14],
+      [-8 - pull, -13.4 + scarf],
+      [-11 - pull, -12.6 + (scarf + scarfEnd) / 2],
+      [-13.4 - pull, -12 + scarfEnd],
+    ],
+    2.2,
+    SCARF,
+  );
+  solid(ctx, box([-6, -15.4, 13, 2.6], 1.2), SCARF, 0.7);
+  flat(ctx, box([-5.4, -15.2, 7, 0.9], 0.4), SCARF[0]);
 }
 
 // Leaves up to listen, down when an answer was wrong.
-function drawLeaves(figure: Figure, y: number, { mood, sway }: Frame) {
+function drawLeaves(ctx: Context, y: number, { mood, sway }: Frame) {
   const rise = { calm: 0, listen: 2, happy: 1, sad: -2 }[mood];
-  figure.part((part) => part.rect(CENTER, y - 11, 2, 5, '#497969'));
-  figure.part((part) => {
-    part.rect(CENTER - 6 + sway, y - 12 - rise, 6, 3, '#6da275');
-    part.rect(CENTER - 5 + sway, y - 13 - rise, 4, 2, '#a4c784');
-    part.dot(CENTER - 1, y - 10, '#497969');
-  });
-  figure.part((part) => {
-    part.rect(CENTER + 2 + sway, y - 14 - rise, 6, 3, '#6da275');
-    part.rect(CENTER + 3 + sway, y - 15 - rise, 5, 2, '#a4c784');
-    part.dot(CENTER + 2, y - 11, '#497969');
-  });
+  const [left, right] = [y - 11 - rise, y - 13 - rise];
+  tube(
+    ctx,
+    [
+      [1, y - 6],
+      [1, y - 10.6],
+    ],
+    1.6,
+    ['#6da275', '#497969', '#355a55'],
+  );
+  for (const [points, vein] of [
+    [
+      [
+        [0.6, y - 9.6],
+        [-2, left + 1.8],
+        [-6 + sway, left + 1],
+        [-6.4 + sway, left - 1.4],
+        [-3 + sway, left - 2.4],
+        [0, left],
+      ],
+      [
+        [-0.4, y - 9.8],
+        [-4.6 + sway, left - 0.6],
+      ],
+    ],
+    [
+      [
+        [1.4, y - 10],
+        [2.4, right - 0.6],
+        [5 + sway, right - 2.8],
+        [8.6 + sway, right - 1.6],
+        [8 + sway, right + 1],
+        [4.4 + sway, right + 2],
+      ],
+      [
+        [2, y - 10.4],
+        [6.8 + sway, right - 0.8],
+      ],
+    ],
+  ] as const) {
+    solid(ctx, pebble(points), LEAF, 0.9);
+    stroke(ctx, vein, 0.5, LEAF[2]);
+  }
 }
 
+const PETAL: Tones = ['#fff0f0', '#ffb9c4', '#e0708c'];
+function drawBlossom(ctx: Context, y: number, { bloom, sway }: Frame) {
+  if (!bloom) return;
+  const [cx, cy, size] = [1 + sway * 0.5, y - 12.4, 1.4 + bloom * 2.7];
+  for (let k = 0; k < 5; k++) {
+    const turn = (k / 5) * Math.PI * 2 - Math.PI / 2;
+    const place = [cx + Math.cos(turn) * size * 1.05, cy + Math.sin(turn) * size * 1.05] as const;
+    ball(ctx, place, [size * 0.95, size * 0.95], PETAL, { shine: 0.5 });
+  }
+  spot(ctx, [cx, cy], [size * 0.8, size * 0.8], '#ffd3da');
+  spot(ctx, [cx, cy], [size * 0.42, size * 0.42], '#f7c14f');
+}
+
+const SHEET = { width: 48, height: 56, x: 24, y: 48 };
 export function drawSprout(
   ctx: Context,
   x: number,
@@ -168,6 +255,7 @@ export function drawSprout(
     seated = false,
     direction = 1,
     lift = 0,
+    bloom = 0,
   }: SproutPose = {},
 ) {
   const t = reduced ? 0 : time;
@@ -184,20 +272,30 @@ export function drawSprout(
     scarfEnd: Math.round(Math.sin(t * wind - 1.1) * 1.6),
     sway: strides ? Math.round(Math.sin(t * wind)) : Math.round(Math.sin(t * 1.6) * 0.9),
     blink: t % 4.3 > 4.14,
+    bloom: Math.round(bloom * 6) / 6,
   };
   if (!seated) {
     // The shadow stays on the ground while a hop lifts the body.
     disc(brush(ctx), x, y, 12, 1.6, 'rgba(10,17,34,.35)');
   }
-  const key = ['sprout', ...Object.values(frame)].join();
-  drawFigure(ctx, { key, x, y: y - lift, mirrored: direction < 0 }, (figure) => {
-    const body = FEET + frame.bob;
-    const head = body - 21 + (mood === 'sad' ? 1 : 0);
-    drawLegs(figure, frame);
-    drawCoat(figure, body);
-    drawArms(figure, body, frame);
-    drawHead(figure, head, frame);
-    drawScarf(figure, body, frame);
-    drawLeaves(figure, head, frame);
-  });
+  const side = direction < 0 ? -1 : 1;
+  const sprite = cached(
+    ['sprout', side, ...Object.values(frame)].join(),
+    SHEET.width,
+    SHEET.height,
+    (layer) => {
+      layer.translate(SHEET.x, SHEET.y);
+      layer.scale(side, 1);
+      drawLegs(layer, frame);
+      layer.translate(0, frame.bob);
+      drawCoat(layer);
+      drawArms(layer, frame);
+      const head = -21 + (mood === 'sad' ? 1 : 0);
+      drawHead(layer, head, frame);
+      drawScarf(layer, frame);
+      drawLeaves(layer, head, frame);
+      drawBlossom(layer, head, frame);
+    },
+  );
+  stamp(ctx, sprite, x - SHEET.x, y - SHEET.y - lift);
 }

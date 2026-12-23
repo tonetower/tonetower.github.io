@@ -1,5 +1,6 @@
 import type { LanguageProfile, RunCheckpoint } from '../types.ts';
 import { challenges } from '../game/game-core.ts';
+import { progressUnit } from '../world/worlds.ts';
 import { loadRunCheckpoint, updateRunCheckpoint } from '../persistence/progress.ts';
 import { query, required } from './dom.ts';
 
@@ -51,7 +52,7 @@ export function createRunRecovery({
     const activity = challenges[run.config.challenge].title;
     required(card, '#saved-run-details').textContent = run.config.practice
       ? `${activity} practice · ${run.cleared} correct · ${run.mistakes} missed`
-      : `${activity} · ${run.opened} of 100 cleared · ${run.lives} ${run.lives === 1 ? 'life' : 'lives'} left`;
+      : `${activity} · ${run.opened} ${progressUnit(run.config.challenge, run.opened)} · ${run.lives} ${run.lives === 1 ? 'life' : 'lives'} left`;
     const resume = required(card, '#resume-run');
     const discard = required(card, '#discard-run');
     discard.onclick = () => {

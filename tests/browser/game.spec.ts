@@ -300,20 +300,20 @@ test('first completion reveals a permanent friend at home @desktop', async ({ pa
     await page.clock.runFor(150);
     if (floor < 100 && floor % 20 === 0) {
       await expect(page.locator('.scene-question .tower-interlude')).toContainText(
-        'Lives refilled',
+        'All lives restored',
       );
       await expect(page.locator('.world-scene .tower-interlude')).toHaveCount(0);
       await page.locator('#continue-game').click();
       await page.clock.runFor(150);
     }
   }
-  await expect(page.locator('.homecoming-message')).toContainText('Rooftop cat unlocked.');
+  await expect(page.locator('.homecoming-message')).toContainText('The Nian lives there now, too.');
   await page.locator('#ending-home').click();
-  await expect(page.getByRole('button', { name: 'Pet the rooftop cat' })).toBeVisible();
-  await expect(page.locator('#home-reward-status')).toContainText('Welcome home.');
+  await expect(page.getByRole('button', { name: 'Visit the Nian' })).toBeVisible();
+  await expect(page.locator('#home-reward-status')).toContainText('have moved in at home.');
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Pet the rooftop cat' })).toBeVisible();
-  await expect(page.locator('.home-friend')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Visit the Nian' })).toBeVisible();
+  await expect(page.locator('.home-friend')).toHaveCount(11);
 });
 
 test('missed-sound practice retains multi-syllable recordings from the tower', async ({ page }) => {

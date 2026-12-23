@@ -83,7 +83,6 @@ test('the renderer handles interior, entry, moving rail and falling rail at prog
             ctx,
             worldFrame({
               scene,
-              height: scene === 'hub' ? 400 : 240,
               count,
               progress,
               time: 3,

@@ -106,8 +106,8 @@ test('Skyrail gives each crossing 900ms, keeps typing enabled, and leaves checkp
   required(h.app, '#transcription-answer').value = h.controller.state.expected();
   fire(required(h.app, '#typed-form'), 'submit');
   assert.strictEqual(h.controller.phase, 'landing');
-  assert.match(h.app.innerHTML, /Checkpoint reached/);
-  assert.match(h.app.innerHTML, /Climber car/);
+  assert.match(h.app.innerHTML, /The monkey is aboard\./);
+  assert.match(h.app.innerHTML, /Lantern train/);
   h.time.advance(10000);
   assert.strictEqual(h.controller.phase, 'landing');
   h.click('#continue-game');
@@ -135,13 +135,13 @@ test('Tower checkpoints name the next district, restore lives and wait for Conti
   assert.strictEqual(h.controller.state.lives, h.controller.state.maxLives);
   const landing = required(h.app, '.scene-question .tower-interlude');
   assert.match(landing.textContent, /Landing 20/i);
-  assert.match(landing.textContent, /Next: Rain Gallery · 3 doors/);
-  assert.match(landing.textContent, /Lives refilled/);
+  assert.match(landing.textContent, /The goat and the monkey saw your\s+light\./);
+  assert.match(landing.textContent, /Next:\s+Rain Gallery, 3 doors\./);
+  assert.match(landing.textContent, /All lives restored/);
   assert.strictEqual(h.app.querySelector('.world-scene .tower-interlude'), null);
   assert.strictEqual(required(h.app, '#continue-game').disabled, true);
   h.click('#continue-game');
   assert.strictEqual(h.controller.phase, 'landing');
-  assert.match(landing.textContent, /4 of 4 lives/);
   assert.strictEqual(h.app.querySelectorAll('#continue-game').length, 1);
   h.time.advance(10000);
   assert.strictEqual(h.controller.phase, 'landing');
@@ -234,7 +234,7 @@ test('Skyrail finishes the reward after resume and waits for audio before the ne
   h.controller.start({ challenge: 'tide' });
   h.audio();
   await flush();
-  h.time.advance(15000);
+  h.time.advance(12000);
   h.click('#continue-game');
   h.audio();
   await flush();
@@ -272,7 +272,7 @@ test('Skyrail finishes the reward after resume and waits for audio before the ne
   assert.equal(h.controller.state.lives, 4);
   h.audio();
   await flush();
-  h.time.advance(14999);
+  h.time.advance(11999);
   assert.equal(h.controller.phase, 'answering');
   h.time.advance(1);
   assert.equal(h.controller.phase, 'review');
@@ -326,7 +326,7 @@ test('a full Tower victory stays in one scene and records without a second endin
     }
   }
   assert.strictEqual(h.controller.state.status, 'won');
-  assert.match(h.app.innerHTML, /The whole tower is alight/);
+  assert.match(h.app.innerHTML, /The New Year has begun\./);
   assert.strictEqual(h.finished.length, 1);
   assert.strictEqual(h.controller.active, true);
   assert.strictEqual(h.app.querySelector('#continue-game'), null);
@@ -364,25 +364,22 @@ test('a Skyrail terminal timeout stays in-scene, records once, and never starts 
 test('a Skyrail victory shows the final station and a single way home', async () => {
   const recordings = [
     ...Array.from({ length: 24 }, (_, i) => ({ ...words[i % 6], id: 'single-' + i })),
-    ...Array.from({ length: 90 }, (_, i) => ({ ...words[6 + (i % 2)], id: 'word-' + i })),
+    ...Array.from({ length: 110 }, (_, i) => ({ ...words[6 + (i % 2)], id: 'word-' + i })),
   ];
   const h = harness({}, recordings);
   h.controller.start({ challenge: 'tide' });
-  for (let span = 1; span <= 100; span++) {
+  for (let span = 1; span <= 120; span++) {
     h.audio();
     await flush();
     const input = required(h.app, '#transcription-answer');
     input.value = h.controller.state.expected();
     fire(input, 'input');
-    if (span % 20 === 0 && span < 100) h.click('#continue-game');
+    if (span % 20 === 0 && span < 120) h.click('#continue-game');
     else h.time.advance(900);
   }
   assert.strictEqual(h.controller.state.status, 'won');
   assert.strictEqual(h.finished.length, 1);
-  assert.strictEqual(
-    required(h.app, '#run-end-title').textContent,
-    'You reached the final station',
-  );
+  assert.strictEqual(required(h.app, '#run-end-title').textContent, 'All twelve are here.');
   assert.ok(required(h.app, '#share-score'));
   assert.strictEqual(h.app.querySelector('#retry-run'), null);
   h.click('#ending-home');

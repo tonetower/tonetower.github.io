@@ -262,7 +262,7 @@ test('R replays from the spelling field without changing input or the remaining 
   assert.strictEqual(event.defaultPrevented, true);
   assert.strictEqual(h.requests.length, requests + 1);
   assert.strictEqual(input.value, 'fu');
-  assert.strictEqual(required(h.app, '#countdown').textContent, '11s');
+  assert.strictEqual(required(h.app, '#countdown').textContent, '8s');
   assert.strictEqual(h.controller.state.attempts, attempts);
   fire(h.document, 'keydown', { key: 'r', target: input, isComposing: true });
   fire(h.document, 'keydown', { key: 'r', target: input, ctrlKey: true });

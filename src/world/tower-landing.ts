@@ -13,7 +13,7 @@ import {
   planks,
 } from './architecture.ts';
 import { basketTop, drawBigLantern, type BigLantern } from './big-lantern.ts';
-import { ACCENTS, M } from './palette.ts';
+import { ACCENTS, M, materialsOf } from './palette.ts';
 import {
   HEIGHT,
   WIDTH,
@@ -81,7 +81,7 @@ function paintLanding(ctx: Context, district: number) {
   storey(-10, 28);
   for (const x of [34, 84]) lattice(r, x, 8, 20, 14, 4);
   storey(52, 240);
-  eave(r, 69, 54, 172, 26, { bells: true });
+  eave(r, 69, 54, 172, 26, { bells: true, materials: materialsOf(district) });
   for (const x of [18, 111]) {
     pillar(r, x, 62, 162, 9);
     pillar(r, x, -10, 38, 9, false);
@@ -110,7 +110,7 @@ function paintLanding(ctx: Context, district: number) {
         M.redDark,
       );
   }
-  balusters(r, 122, 136, DECK - 21, 21);
+  balusters(r, 122, 136, DECK - 21, 21, materialsOf(district));
   bonsai(r, 32, DECK, 0.7, -1);
   r(133, 54, 1, 6, M.ink);
   hangingLantern(r, 133, 66, 1.4);

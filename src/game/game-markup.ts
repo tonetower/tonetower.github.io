@@ -1,11 +1,12 @@
 import { gameFeedback, type FeedbackState } from './game-feedback.ts';
 import { toneCoverMarkup } from '../ui/tone-cover.ts';
-import type { Run, LanguageProfile, ControllerPhase } from '../types.ts';
+import type { Run, LanguageProfile, ControllerPhase, GuestName } from '../types.ts';
 import { escape, errorMessage } from '../ui/dom.ts';
 import { answerObject, doorSlots, progressUnit, worldScene } from '../world/worlds.ts';
 import { textLanguage } from '../languages/text-language.ts';
 import { toneDefinition, toneLabel, toneSymbolMarkup } from '../ui/tone-presentation.ts';
 import { challenges } from './game-core.ts';
+import { endingOf } from './story.ts';
 
 const pauseButtonMarkup =
   '<button class="quiet" id="pause-run" type="button" aria-label="Pause game" aria-keyshortcuts="Escape" title="Pause game"></button>';
@@ -38,6 +39,7 @@ interface Presentation {
   script: string;
   typingButtons: boolean;
   unveiling: boolean;
+  guests: readonly GuestName[];
 }
 export function createGameMarkup(state: () => Presentation) {
   const isTide = () => state().run.config.challenge === 'tide';
@@ -322,7 +324,7 @@ export function createGameMarkup(state: () => Presentation) {
       </div>
       ${isTide() ? /* HTML */ `<div class="typing-slot">${typedForm(actions)}</div>` : ''}
       <div class="game-panel">
-        ${terminal ? runConclusionMarkup(run, towerReady, run.status === 'won' ? victoryMessage(run) : '', recordingReport()) : ''}
+        ${terminal ? runConclusionMarkup(snapshot, towerReady, victoryMessage(run), recordingReport()) : ''}
         <div class="game-actions">
           ${run.config.practice ? progressMarkup() : ''}
           ${run.config.practice && run.status === 'playing' ? '<button class="quiet" id="finish-practice" type="button">Finish practice</button>' : ''}
@@ -349,16 +351,16 @@ export function endingWord(run: Run) {
     .join(' · ');
 }
 
-function runConclusionMarkup(run: Run, ready: boolean, reward: string, report: string) {
+function runConclusionMarkup(
+  { run, guests }: Pick<Presentation, 'run' | 'guests'>,
+  ready: boolean,
+  reward: string,
+  report: string,
+) {
   const won = run.status === 'won';
   const rail = run.world === 'tide';
-  const title = won
-    ? rail
-      ? 'You reached the final station'
-      : 'The whole tower is alight.'
-    : rail
-      ? 'Skyrail run ended.'
-      : 'Tower run ended.';
+  const ending = endingOf(run.world, guests[guests.length - 1]);
+  const title = won ? ending.title : rail ? 'Skyrail run ended.' : 'Tower run ended.';
   const disabled = ready ? '' : 'disabled';
   const home = /* HTML */ `<button
     class="${rail && won ? 'primary' : 'text-button'}"
@@ -373,6 +375,7 @@ function runConclusionMarkup(run: Run, ready: boolean, reward: string, report: s
     aria-labelledby="run-end-title"
   >
     <h2 id="run-end-title" tabindex="-1">${title}</h2>
+    ${won ? `<p>${ending.text}</p>` : ''}
     <p>
       ${run.opened} ${progressUnit(run.world, run.opened)} · ${run.mistakes}
       ${run.mistakes === 1 ? 'miss' : 'misses'}

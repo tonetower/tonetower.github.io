@@ -21,7 +21,8 @@ export const districts = {
     { id: 'glass-stacks', name: 'Hanging Gardens', color: '#94c4cb' },
     { id: 'copper-channels', name: 'Copper Viaduct', color: '#d8a072' },
     { id: 'deep-cistern', name: 'Cloudline Pass', color: '#969bc5' },
-    { id: 'grand-reservoir', name: 'Last Platform', color: '#dfc983' },
+    { id: 'grand-reservoir', name: 'Sunrise Terrace', color: '#dfc983' },
+    { id: 'star-river', name: 'Heavenly River', color: '#b3b1f2' },
   ],
 };
 

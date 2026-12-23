@@ -1,6 +1,8 @@
+import { guestsAfter } from '../game/new-year.ts';
 import type { WorldFrame } from '../types.ts';
 import { balusters, beam, bonsai, eave, hangingLantern, pillar, planks } from './architecture.ts';
-import { ACCENTS, M } from './palette.ts';
+import { drawGuest } from './guests.ts';
+import { ACCENTS, M, materialsOf } from './palette.ts';
 import {
   HEIGHT,
   WIDTH,
@@ -98,17 +100,18 @@ function paintTerrace(ctx: Context, district: number) {
   const view = viewOf(district);
   const accent = ACCENTS[district];
   const lamps: Lamp[] = [];
-  balusters(r, 6, 300, 201, 21);
+  const materials = materialsOf(district);
+  balusters(r, 6, 300, 201, 21, materials);
   planks(r, 0, 222, WIDTH);
-  r(0, 233, WIDTH, 7, M.stoneDark);
-  r(0, 233, WIDTH, 1, M.stone);
+  r(0, 233, WIDTH, 7, materials.stoneDark);
+  r(0, 233, WIDTH, 1, materials.stone);
   // An open tea pavilion on the right
   for (const x of [310, 432]) pillar(r, x, 96, 126, 9);
   r(319, 188, 113, 3, M.redLight);
   r(319, 191, 113, 2, M.redDark);
   for (let x = 324; x < 430; x += 12) r(x, 191, 3, 30, M.redDark);
   beam(r, 302, 88, 146, accent);
-  eave(r, 375, 88, 196, 30, { bells: true });
+  eave(r, 375, 88, 196, 30, { bells: true, materials });
   for (const x of [342, 408]) {
     r(x, 97, 1, 10, M.ink);
     hangingLantern(r, x, 118, 1.5);
@@ -140,6 +143,24 @@ function paintTerrace(ctx: Context, district: number) {
   for (const { x, y } of lamps.slice(0, 6)) glow(ctx, x, y, 34, M.flame, 0.4, 'source-atop');
 }
 
+// Whoever has seen the light so far comes to the terrace. The two who are new hurry in last.
+const PLACES = [198, 172, 146, 120, 94, 70, 44, 20];
+const NEW = 2;
+function drawVisitors(ctx: Context, s: WorldFrame, age: number) {
+  const here = (s.guests ?? []).slice(0, guestsAfter(s.progress));
+  here.toReversed().forEach((guest, k) => {
+    const come = k < NEW ? clamp((age - 0.9 - k * 0.35) / 1.5) : 1;
+    drawGuest(ctx, guest, {
+      x: between(-24, PLACES[k], come),
+      y: k % 2 ? 224 : 229,
+      time: s.time + k * 0.6,
+      reduced: s.reduced,
+      walking: come < 1,
+      happy: k < NEW && come >= 1,
+    });
+  });
+}
+
 export function drawRest(ctx: Context, s: WorldFrame) {
   const district = districtOf(s.progress);
   stamp(
@@ -148,8 +169,9 @@ export function drawRest(ctx: Context, s: WorldFrame) {
     0,
     0,
   );
+  const age = s.reduced || s.departed ? Infinity : (s.restTime ?? Infinity);
+  drawVisitors(ctx, s, age);
   if (s.departed) return;
-  const age = s.reduced ? Infinity : (s.restTime ?? Infinity);
   const pose = { time: s.time, reduced: s.reduced };
   const byLantern = drawLanternArrival(ctx, { ...s, arrival: age }, STAIRS_AT);
   if (byLantern) return;

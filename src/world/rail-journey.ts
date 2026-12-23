@@ -1,4 +1,5 @@
 import type { ControllerPhase, FailureReason, WorldState } from '../types.ts';
+import { regionOf } from './paint.ts';
 export const RAIL_SPAN = 180;
 const RAIL_CROSSING_SECONDS = 0.85;
 const RAIL_COAST_SECONDS = 0.55;
@@ -21,17 +22,16 @@ export function createRailJourney(start = 0) {
     approach = 0,
     creep = 0,
     creptTo = 0,
-    station: number | null = null,
-    region = Math.min(4, Math.floor(start / 20));
+    region = regionOf(start);
   const repaired = new Set<number>(),
-    failed = new Set<number>();
+    failed = new Set<number>(),
+    halls = new Set<number>();
   return {
     update(next: Pick<WorldState, 'phase' | 'reason' | 'progress' | 'approach'>) {
       if (next.phase !== phase) {
         from = camera;
         creptTo = creep;
         elapsed = 0;
-        if (next.phase === 'landing') station = (segment + 1) * RAIL_SPAN + 65;
         if ((next.phase === 'correct' || next.phase === 'landing') && !crossed(phase)) {
           repaired.add(segment);
           celebration = 1.65;
@@ -42,13 +42,15 @@ export function createRailJourney(start = 0) {
             rescue = reason === 'timeout' ? 1.5 : 0;
           }
           segment++;
-          for (const set of [repaired, failed])
+          for (const set of [repaired, failed, halls])
             for (const i of set) if (i < segment - 16) set.delete(i);
         }
         phase = next.phase ?? null;
         reason = next.reason ?? null;
       }
       progress = next.progress ?? progress;
+      // The next bridge leads to a hall. Whoever misses it finds another one behind the next gap.
+      if (!settled(phase) && (progress + 1) % 20 === 0) halls.add(segment);
       approach = next.approach ?? 0;
     },
     tick(dt: number, { paused = false, reduced = false } = {}) {
@@ -58,8 +60,7 @@ export function createRailJourney(start = 0) {
         const crossing = crossed(phase),
           missed = phase === 'review' && reason === 'timeout';
         const target =
-          (segment + (crossing ? 1 : 0)) * RAIL_SPAN +
-          (missed ? 132 + Math.min(4, Math.floor(progress / 20)) * 3 : 0);
+          (segment + (crossing ? 1 : 0)) * RAIL_SPAN + (missed ? 132 + regionOf(progress) * 3 : 0);
         // The view stands still while the player listens and types. Only the tram rolls on,
         // so that it reaches the edge at the moment the time is up.
         const travel = smooth(
@@ -79,8 +80,8 @@ export function createRailJourney(start = 0) {
           else camera += Math.max(0, target - camera) * (1 - Math.exp(-14 * dt));
         }
         region = reduced
-          ? Math.min(4, Math.floor(progress / 20))
-          : region + (Math.min(4, Math.floor(progress / 20)) - region) * (1 - Math.exp(-2 * dt));
+          ? regionOf(progress)
+          : region + (regionOf(progress) - region) * (1 - Math.exp(-2 * dt));
         celebration = Math.max(0, celebration - dt);
         rescue = Math.max(0, rescue - dt);
       }
@@ -93,7 +94,7 @@ export function createRailJourney(start = 0) {
         failed,
         celebration,
         rescue,
-        station,
+        halls,
         region,
         elapsed,
         fall:

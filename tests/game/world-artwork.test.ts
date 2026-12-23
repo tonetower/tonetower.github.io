@@ -1,6 +1,8 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import type { WorldFrame } from '../../src/types.ts';
 import { cantonese, mandarin, vietnamese } from '../../src/languages/profiles.ts';
+import { newYearGuests } from '../../src/game/new-year.ts';
+import { drawFinale } from '../../src/world/world-finale.ts';
 import { drawWorld } from '../../src/world/pixel-world.ts';
 import { drawBridge } from '../../src/world/skyrail-world.ts';
 import { drawTram } from '../../src/world/skyrail-tram.ts';
@@ -10,29 +12,32 @@ import { stageOf } from '../../src/world/tower-layout.ts';
 import { required } from '../helpers/required.ts';
 import { worldFrame } from '../helpers/world-frame.ts';
 
-const everyReward = {
-  tone: { easy: true, normal: true, hard: true, extreme: true },
-  tide: { easy: true, normal: true, hard: true, extreme: true },
-};
+const guests = newYearGuests(vietnamese, new Date('2027-03-01'));
+const rewards = { guests, host: guests[11], nian: true, festival: 4 };
+const tones = ['M5 30 Q60 30 95 17'];
 const scenes = {
-  home: { scene: 'hub', rewards: everyReward, rewardInteraction: 'tone-extreme' },
+  home: { scene: 'hub', rewards, rewardInteraction: 'dragon' },
+  race: { scene: 'hub', story: 0 },
+  dark: { scene: 'hub', story: 1 },
+  lanterns: { scene: 'hub', story: 2 },
   room: { scene: 'tone', count: 4, floor: 44 },
   landing: { scene: 'tone', count: 6, floor: 84 },
   entry: { scene: 'tower-entry', entry: 0.5 },
   terrace: { scene: 'tower-rest', progress: 40 },
   rail: { scene: 'rail', progress: 72 },
+  river: { scene: 'rail', progress: 110 },
 } satisfies Record<string, Partial<WorldFrame>>;
 
 function picture(draw: (ctx: CanvasRenderingContext2D) => void) {
   const canvas = document.createElement('canvas');
   canvas.width = 480;
-  canvas.height = 288;
+  canvas.height = 400;
   const ctx = required(canvas.getContext('2d', { willReadFrequently: true }));
   draw(ctx);
   return canvas.toDataURL();
 }
 const scenePicture = (state: Partial<WorldFrame>) =>
-  picture((ctx) => drawWorld(ctx, worldFrame(state)));
+  picture((ctx) => drawWorld(ctx, worldFrame({ guests, tones, ...state })));
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -58,7 +63,7 @@ test.each(Object.entries(scenes))(
         time,
         homeTime: time,
         elapsed: time,
-        actor: { x: 237.4, y: 206.3 },
+        actor: { x: 237.4, y: 327.3 },
         walking: true,
         selected: 0,
         answer: 0,
@@ -67,7 +72,6 @@ test.each(Object.entries(scenes))(
         walk: 0.38,
         lives: 3,
         maxLives: 4,
-        tones: ['M5 30 Q60 30 95 17'],
       });
     expect(lost).toEqual([]);
   },
@@ -84,8 +88,22 @@ test.each(Object.entries(scenes))(
 );
 
 test('a scene moves when motion is welcome', () => {
-  for (const scene of Object.values(scenes))
-    expect(scenePicture({ ...scene, time: 0 })).not.toBe(scenePicture({ ...scene, time: 1.7 }));
+  for (const scene of Object.values(scenes)) {
+    const at = (time: number) => scenePicture({ ...scene, time, elapsed: time });
+    expect(at(1)).not.toBe(at(2.7));
+  }
+});
+
+test('both endings can be painted at any moment, and stand still without motion', () => {
+  for (const scene of ['tone', 'rail'] as const) {
+    const ending = (elapsed: number, reduced = false) =>
+      picture((ctx) =>
+        drawFinale(ctx, worldFrame({ scene, progress: 120, guests, elapsed, reduced })),
+      );
+    const moments = [0.1, 2.6, 4.2, 6, 9, 13].map((elapsed) => ending(elapsed));
+    expect(new Set(moments).size).toBe(moments.length);
+    expect(ending(3, true)).toBe(ending(20, true));
+  }
 });
 
 test('the sprout has its own pose for walking, facing, sitting and every mood', () => {
@@ -103,16 +121,16 @@ test('the sprout has its own pose for walking, facing, sitting and every mood', 
   expect(new Set(poses).size).toBe(poses.length);
 });
 
-test('a bridge grows across the gap and the tram gains something at every checkpoint', () => {
+test('a bridge grows across the gap and the train gains something at every landing', () => {
   const bridge = (built: number) => picture((ctx) => drawBridge(ctx, 200, built));
   expect(bridge(0.4)).not.toBe(bridge(1));
   expect(bridge(1)).toBe(bridge(3));
-  const trams = [0, 1, 2, 3, 4].map((level) =>
+  const trains = [0, 1, 2, 3, 4, 5].map((level) =>
     picture((ctx) =>
       drawTram(ctx, { x: 200, y: 200, level, turn: 0, speed: 0, time: 0, district: 0 }),
     ),
   );
-  expect(new Set(trams).size).toBe(trams.length);
+  expect(new Set(trains).size).toBe(trains.length);
 });
 
 test('stairs lead to floor 60 and sky lanterns carry the climb from there', () => {

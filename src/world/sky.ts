@@ -1,6 +1,6 @@
 import type { Point } from '../types.ts';
 import { eave, pine, tinted } from './architecture.ts';
-import { M } from './palette.ts';
+import { M, cloudTint } from './palette.ts';
 import {
   HEIGHT,
   WIDTH,
@@ -36,7 +36,8 @@ interface View {
   night: string;
   dusk: number;
 }
-// Dusk, rain, deep night, above the clouds, first light: one view for every twenty steps.
+// Dusk, rain, deep night, above the clouds, first light and the river of stars:
+// one view for every twenty steps.
 const VIEWS: readonly View[] = [
   {
     sky: ['#1d2745', '#2a3659', '#43466f', '#6f5a7e', '#b27a80', '#e9ab84'],
@@ -83,10 +84,20 @@ const VIEWS: readonly View[] = [
     night: '#15112f',
     dusk: 0.45,
   },
+  {
+    sky: ['#0b0f2c', '#121a48', '#1f2f72', '#37509b', '#6278c0', '#a9a4dc'],
+    ridges: ['#5a6cae', '#3f4d8c', '#2b356b', '#1b2250'],
+    mist: '#a3a4dc',
+    rim: '#dfe4ff',
+    halo: '#6f8cf0',
+    night: '#0c1130',
+    dusk: 0.47,
+  },
 ];
-export const viewOf = (district: number) => VIEWS[clamp(Math.floor(district), 0, 4)];
+export const viewOf = (district: number) => VIEWS[clamp(Math.floor(district), 0, VIEWS.length - 1)];
 export const skyColor = (district: number, y: number) => gradient(viewOf(district).sky, y / 176);
 const RAIN = 1;
+const RIVER = 5;
 const SEA_TOP = 188;
 
 // Round heads, a flat foot and one quiet spiral, like the clouds on an old scroll.
@@ -164,7 +175,9 @@ export function drawCloud(
   const wide = Math.round(width);
   const sprite = cached(['cloud', wide, seed, district, row].join(), wide + 48, 48, (layer) => {
     const { mist, rim, ridges } = viewOf(district);
-    const body = mix(mix(mist, '#ffffff', 0.1), ridges[2], shadeOf(row));
+    const tint = cloudTint(district, seed);
+    const plain = mix(mix(mist, '#ffffff', 0.1), ridges[2], shadeOf(row));
+    const body = tint ? mix(plain, tint, 0.34) : plain;
     curledCloud(
       brush(layer),
       { x: CLOUD_ROOM, y: 34, width: wide, seed },
@@ -222,7 +235,49 @@ export function drawCloudSea(
   ctx.globalAlpha = before;
 }
 
-const moonSize = (district: number) => 15 + district ** 1.7 * 3.6;
+const moonSize = (district: number) => 15 + Math.min(4, district) ** 1.7 * 3.6;
+// Once the moon is close enough you can see who lives there: a small palace and a cassia tree.
+const PALACE_FROM = 45;
+function paintMoonPalace(r: Brush, x: number, y: number, radius: number) {
+  const [wall, roof] = ['#ecd09a', '#d9b27c'];
+  const u = radius / 60;
+  const [left, foot] = [x - 6 * u, y + 40 * u];
+  disc(r, x, y + radius * 1.02, radius * 0.95, radius * 0.4, '#f0d7a2');
+  for (const [at, wide, tall, up] of [
+    [0, 30, 9, 0],
+    [0, 20, 7, 12],
+    [-22, 10, 6, 0],
+    [22, 10, 6, 0],
+  ]) {
+    const [cx, base] = [left + at * u, foot - up * u];
+    r(cx - (wide / 2) * u, base - tall * u, wide * u, tall * u, wall);
+    slab(
+      r,
+      cx - (wide / 2 + 5) * u,
+      cx + (wide / 2 + 5) * u,
+      (px) => base - (tall + 5 - (Math.abs(px - cx) / ((wide / 2 + 5) * u)) ** 0.7 * 5) * u,
+      () => base - (tall - 1) * u,
+      roof,
+    );
+  }
+  const trunk = x + 30 * u;
+  thread(
+    r,
+    [
+      [trunk, foot + u],
+      [trunk - 2 * u, foot - 12 * u],
+      [trunk + 2 * u, foot - 20 * u],
+    ],
+    2 * u,
+    roof,
+  );
+  for (const [dx, dy, size] of [
+    [-6, -18, 6],
+    [4, -24, 8],
+    [10, -16, 5],
+  ])
+    disc(r, trunk + dx * u, foot + dy * u, size * u, size * 0.72 * u, roof);
+}
 function paintMoon(ctx: Context, x: number, y: number, radius: number, halo: string) {
   const r = brush(ctx);
   // The wide halo takes a color of the sky, since cream light over navy turns grey.
@@ -242,6 +297,7 @@ function paintMoon(ctx: Context, x: number, y: number, radius: number, halo: str
     [0.5, 0.05, 0.14, 0.12],
   ])
     disc(r, x + across * radius, y + down * radius, wide * radius, tall * radius, '#f7e3b8');
+  if (radius >= PALACE_FROM) paintMoonPalace(r, x, y, radius);
   ctx.restore();
 }
 
@@ -316,16 +372,70 @@ function paintRidge(r: Brush, view: View, range: number, offset: number) {
   }
 }
 
+// The river the twelve animals once raced across: a broad band of stars that rises from the horizon.
+function paintStarRiver(r: Brush, horizon: number) {
+  const { ctx } = r;
+  const flow = (share: number) =>
+    [
+      between(-30, WIDTH + 30, share),
+      between(horizon - 26, -6, share ** 0.8) + Math.sin(share * 5.4) * 17,
+    ] as const;
+  const colors = ['#5a7cf0', '#7a62d8', '#3f9ed8', '#b978d0'];
+  for (let k = 0; k < 34; k++) {
+    const [x, y] = flow(k / 33);
+    glow(ctx, x, y, 38 + scatter(k) * 26, colors[k % 4], 0.34);
+    if (k % 2) glow(ctx, x, y + 2, 17 + scatter(k + 9) * 10, '#dfe4ff', 0.3);
+  }
+  for (let k = 0; k < 460; k++) {
+    const [x, y] = flow(scatter(k + 300));
+    // Two throws of the dice keep most of the stars in the middle of the stream.
+    const away = (scatter(k + 11) + scatter(k + 801) - 1) * 40;
+    const size = 0.3 + scatter(k + 57) ** 3 * 0.8;
+    ctx.globalAlpha = 0.45 + scatter(k + 5) * 0.55;
+    disc(r, x + away * 0.5, y + away, size, size, k % 5 ? '#f4f1ff' : '#ffdcae');
+  }
+  ctx.globalAlpha = 1;
+}
+// Its water runs on between the clouds.
+function drawStarWater(ctx: Context, time: number, camera: number, top: number) {
+  const r = brush(ctx);
+  const before = ctx.globalAlpha;
+  for (let k = 0; k < 54; k++) {
+    const depth = scatter(k + 21);
+    const x =
+      wrap(scatter(k) * 520 - time * (3 + depth * 5) - camera * (0.1 + depth * 0.2), 520) - 20;
+    const y = top + 4 + depth * 44;
+    const shine = 0.5 + 0.5 * Math.sin(time * (1.1 + scatter(k + 3)) + k * 2.4);
+    ctx.globalAlpha = before * (0.25 + shine * 0.75);
+    disc(r, x, y, 0.7 + depth * 0.7, 0.5 + depth * 0.5, k % 4 ? '#ffffff' : '#ffe2b0');
+    if (k % 6) continue;
+    const arm = 2 + shine * 3;
+    r(x - arm, y - 1 / 6, arm * 2, 1 / 3, '#ffffff');
+    r(x - 1 / 6, y - arm, 1 / 3, arm * 2, '#ffffff');
+  }
+  ctx.globalAlpha = before;
+}
+
 // Sky, stars and moon never change, so they are painted once for every view.
-function drawBackdrop(ctx: Context, district: number, moon: Moon, height: number, horizon: number) {
+function drawBackdrop(
+  ctx: Context,
+  {
+    district,
+    moon,
+    height,
+    horizon,
+    river,
+  }: { district: number; moon: Moon; height: number; horizon: number; river: boolean },
+) {
   const layer = cached(
-    ['backdrop', district, ...moon, height, horizon].join(),
+    ['backdrop', district, ...moon, height, horizon, river].join(),
     WIDTH,
     height,
     (still) => {
       const r = brush(still);
       still.fillStyle = shade(r, [0, 0, 0, horizon - 12], viewOf(district).sky);
       still.fillRect(0, 0, WIDTH, height);
+      if (river) paintStarRiver(r, horizon);
       for (let k = 0; k < 70 + district * 22; k++) {
         const y = 4 + scatter(k + 200) ** 1.4 * (horizon - 58);
         still.globalAlpha = clamp((1 - y / (horizon - 38)) * (district === RAIN ? 0.25 : 0.8));
@@ -857,6 +967,7 @@ export interface Heaven {
   place?: LanternPlace;
   seaTop?: number;
   koi?: boolean;
+  river?: boolean;
 }
 const openSky: LanternPlace = (index, time) => ({
   x: 40 + ((index * 0.618034 + 0.13) % 1) * 400 + Math.sin(time * 0.16 + index * 2.1) * 6,
@@ -890,9 +1001,10 @@ export function drawHeaven(
     place = openSky,
     seaTop = SEA_TOP,
     koi = false,
+    river = district === RIVER,
   }: Heaven,
 ) {
-  drawBackdrop(ctx, district, moon, height, seaTop);
+  drawBackdrop(ctx, { district, moon, height, horizon: seaTop, river });
   drawRidges(ctx, district, camera, seaTop - SEA_TOP);
   drawTwinkles(ctx, district, time);
   for (const isle of isles) drawIsle(ctx, isle, district, time);
@@ -918,6 +1030,7 @@ export function drawHeaven(
   });
   drawCloudSea(ctx, { district, time, camera, top: seaTop, height });
   if (district === RAIN) drawRain(ctx, time, camera, height);
+  if (district === RIVER) drawStarWater(ctx, time, camera, seaTop);
 }
 
 function drawRain(ctx: Context, time: number, camera: number, height: number) {

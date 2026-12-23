@@ -1,4 +1,4 @@
-import { challenges, RAIL_DIFFICULTIES, TONE_VARIANTS } from '../game/game-core.ts';
+import { challenges, RAIL_DIFFICULTIES, RAIL_PACE, TONE_VARIANTS } from '../game/game-core.ts';
 import { textLanguage } from '../languages/text-language.ts';
 import type { LanguageProfile, Progress, Challenge } from '../types.ts';
 import { queryAll, required, escape } from './dom.ts';
@@ -17,6 +17,14 @@ const heartPreview = (count: number) =>
       '<svg viewBox="0 0 20 22" aria-hidden="true"><path d="M10 20C4 15.5 1 12 1 7.6 1 4 3.3 2 5.8 2 7.7 2 9.2 3 10 4.7 10.8 3 12.3 2 14.2 2 16.7 2 19 4 19 7.6 19 12 16 15.5 10 20Z"/></svg>',
   ).join('') +
   '</span>';
+
+// What makes one level of Skyrail harder than the other
+function railPace(difficulty: string) {
+  const { seconds, wholeFrom } = RAIL_PACE[difficulty];
+  return `${seconds[0]} seconds for a word at first, ${seconds.at(-1)} near the end. ${
+    wholeFrom ? `Whole words after bridge ${wholeFrom}.` : 'Whole words from the first bridge.'
+  }`;
+}
 
 export function bindGameSetup(
   variants: HTMLElement,
@@ -43,7 +51,8 @@ export function bindGameSetup(
     </div>
     ${
       rail
-        ? /* HTML */ `<div class="answer-variants" role="group" aria-label="Answer style">
+        ? /* HTML */ `<p class="rail-pace">${railPace(selectedDifficulty)}</p>
+            <div class="answer-variants" role="group" aria-label="Answer style">
               ${challenges.tide.variants
                 .map(
                   (v) =>

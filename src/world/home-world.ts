@@ -11,16 +11,24 @@ import {
   planks,
 } from './architecture.ts';
 import { GIFTS, drawHomeGifts, plumTree } from './home-gifts.ts';
-import { drawHomeRewards } from './home-rewards.ts';
-import { M } from './palette.ts';
+import { HOME, STATION, TOWER } from './home-layout.ts';
+import {
+  FESTIVAL,
+  GOAT_ISLE,
+  drawFestoons,
+  drawHomeFireworks,
+  drawHomeRewards,
+} from './home-rewards.ts';
+import { ACCENTS, M, materialsOf } from './palette.ts';
 import {
   WIDTH,
   along,
   brush,
   cached,
   clamp,
-  districtOf,
+  disc,
   glow,
+  regionOf,
   scatter,
   settleDusk,
   slab,
@@ -33,11 +41,12 @@ import {
 import { drawTram } from './skyrail-tram.ts';
 import { drawCloudSea, drawHeaven, paintRock, viewOf } from './sky.ts';
 import { drawSprout } from './sprout.ts';
-// The first screen: the tower on one isle, the tram on the other, a red bridge between them.
+// The first screen: the tower on one isle, on the other the station with its rails on stilts, and a
+// red bridge between them.
 
 const DUSK = 0;
-const GROUND = 207;
-const FULL_HEIGHT = 288;
+const { ground: GROUND, deck: DECK } = HOME;
+const MOON = [322, 100, 42] as const;
 
 function paintBridge(r: Brush) {
   const from = 212,
@@ -70,7 +79,7 @@ function paintBridge(r: Brush) {
   r(from - 4, GROUND - 9, to - from + 8, 3, M.ink);
   r(from - 4, GROUND - 9, to - from + 8, 2, M.redLight);
 }
-function paintStation(r: Brush, x: number, lamps: Lamp[]) {
+function paintStation(r: Brush, x: number, lamps: Lamp[], golden: boolean) {
   r(x - 45, GROUND - 48, 90, 49, M.ink);
   r(x - 44, GROUND - 47, 88, 48, '#6b4152');
   for (let at = -40; at < 44; at += 7) r(x + at, GROUND - 47, 1, 48, '#4a2f44');
@@ -78,35 +87,66 @@ function paintStation(r: Brush, x: number, lamps: Lamp[]) {
   moonWindow(r, x + 27, GROUND - 25, 9);
   litDoor(r, x - 8, GROUND - 29, 16, 30);
   for (const at of [-45, 38]) pillar(r, x + at, GROUND - 47, 48, 7);
-  eave(r, x, GROUND - 46, 122, 20, { bells: true });
+  eave(r, x, GROUND - 46, 118, 19, { bells: true, materials: materialsOf(golden ? 4 : DUSK) });
   lamps.push(
     { x, y: GROUND - 16, radius: 62 },
     { x: x - 27, y: GROUND - 25, radius: 34 },
     { x: x + 27, y: GROUND - 25, radius: 34 },
   );
 }
-function paintIsles(ctx: Context, lit: number) {
+// The rails run on stilts above the station, so the longest train has room at home.
+function paintDeck(r: Brush, lamps: Lamp[]) {
+  for (const x of [270, 393, 468]) {
+    pillar(r, x, DECK + 8, GROUND - DECK - 8, 7);
+    r(x - 3, DECK + 8, 13, 3, M.gold);
+  }
+  r(262, DECK + 7, WIDTH - 262, 8, M.ink);
+  r(263, DECK + 8, WIDTH - 263, 6, ACCENTS[0][0]);
+  for (let x = 268; x < WIDTH; x += 14) disc(r, x, DECK + 11, 3, 1.6, ACCENTS[0][1]);
+  r(263, DECK + 8, WIDTH - 263, 1, M.gold);
+  planks(r, 260, DECK, WIDTH - 260);
+  for (const x of [292, 434]) {
+    hangingLantern(r, x, DECK + 14, 1);
+    lamps.push({ x, y: DECK + 22, radius: 46 });
+  }
+}
+
+interface Homestead {
+  lit: number;
+  festival: number;
+  goat: boolean;
+}
+function paintIsles(ctx: Context, { lit, festival, goat }: Homestead) {
   const r = brush(ctx);
-  const lamps: Lamp[] = [{ x: 145, y: GROUND - 10, radius: 70 }];
-  paintRock(r, { x: 48, y: GROUND, width: 166, depth: 62, seed: 4, district: DUSK });
-  paintRock(r, { x: 268, y: GROUND, width: 212, depth: 54, seed: 9, district: DUSK });
+  const golden = festival >= FESTIVAL.roofs;
+  const lamps: Lamp[] = [{ x: TOWER.x, y: GROUND - 10, radius: 70 }];
+  paintRock(r, { x: 34, y: GROUND, width: 180, depth: 66, seed: 4, district: DUSK });
+  paintRock(r, { x: 262, y: GROUND, width: 218, depth: 58, seed: 9, district: DUSK });
+  if (goat) {
+    const { x, y } = GOAT_ISLE;
+    paintRock(r, { x: x - 24, y, width: 48, depth: 30, seed: 3, district: DUSK });
+  }
   if (lit >= GIFTS.tree) {
-    plumTree(r, 72, GROUND + 1);
-    lamps.push({ x: 70, y: GROUND - 42, radius: 62 });
-  } else pine(r, 72, GROUND + 1, 1.9, -1);
-  pine(r, 200, GROUND + 1, 1.2, 1);
-  for (let tier = 0; tier < 5; tier++)
+    plumTree(r, 70, GROUND + 1);
+    lamps.push({ x: 68, y: GROUND - 42, radius: 62 });
+  } else pine(r, 70, GROUND + 1, 1.9, -1);
+  pine(r, 206, GROUND + 1, 1.1, 1);
+  const storeys = 10;
+  for (let storey = 0; storey < storeys; storey++) {
+    const share = clamp(lit / storeys - storey);
     lamps.push({
-      x: 145,
-      y: GROUND - 18 - tier * 35,
-      radius: 40 + clamp(lit / 20 - tier) * 28,
-      strength: 0.35 + clamp(lit / 20 - tier) * 0.5,
+      x: TOWER.x,
+      y: GROUND - 12 - (storey * TOWER.height) / storeys,
+      radius: 34 + share * 26,
+      strength: 0.3 + share * 0.5,
     });
-  pagoda(r, { x: 145, ground: GROUND + 1, width: 104, height: 172, lit });
-  paintStation(r, 335, lamps);
-  pine(r, 284, GROUND + 1, 1.15, -1);
-  balusters(r, 388, 474, GROUND - 17, 18);
-  planks(r, 100, GROUND, 116);
+  }
+  pagoda(r, { ...TOWER, ground: GROUND + 1, lit, golden, tiers: storeys });
+  paintDeck(r, lamps);
+  paintStation(r, STATION.x, lamps, golden);
+  pine(r, 284, GROUND + 1, 1.05, -1);
+  balusters(r, 384, 474, GROUND - 17, 18);
+  planks(r, 98, GROUND, 116);
   planks(r, 266, GROUND, WIDTH - 266);
   paintBridge(r);
   planks(r, 208, GROUND, 66);
@@ -123,41 +163,42 @@ function paintIsles(ctx: Context, lit: number) {
 
 export function drawHome(ctx: Context, s: WorldFrame) {
   const time = s.reduced ? 0 : s.time;
-  const height = s.height ?? FULL_HEIGHT;
-  // A taller picture adds more sky above and more cloud below.
-  const above = Math.max(0, (height - FULL_HEIGHT) / 2);
+  const { guests = [], festival = 0 } = s.rewards ?? {};
+  const lit = clamp(Math.floor(s.progress), 0, 100);
   drawHeaven(ctx, {
     district: DUSK,
     time,
-    height,
-    moon: [242, 84 + above, 31],
-    seaTop: 184 + above,
+    height: HOME.height,
+    moon: MOON,
+    seaTop: 300,
+    river: festival >= FESTIVAL.river,
     isles: [
-      { x: 440, y: 64 + above, width: 46, seed: 6, far: 0.24 },
-      { x: -16, y: 118 + above, width: 66, seed: 3, far: 0.45 },
-      { x: 298, y: 96 + above, width: 62, seed: 1, far: 0.4 },
+      { x: -14, y: 186, width: 62, seed: 3, far: 0.45 },
+      { x: 236, y: 214, width: 50, seed: 1, far: 0.4 },
     ],
     lanterns: 16,
     place: (index, t) => ({
       x: 16 + ((index * 0.618034 + 0.31) % 1) * 448 + Math.sin(t * 0.16 + index * 2.1) * 5,
-      y: 16 + scatter(index + 3) * (124 + above) + Math.sin(t * 0.42 + index) * 3,
+      y: 16 + scatter(index + 3) * 200 + Math.sin(t * 0.42 + index) * 3,
       size: 3 - (index % 3),
     }),
   });
-  ctx.save();
-  if (above) ctx.translate(0, above);
-  const lit = clamp(Math.floor(s.progress), 0, 100);
+  if (festival >= FESTIVAL.fireworks) drawHomeFireworks(ctx, time);
+  const land: Homestead = { lit, festival, goat: guests.includes('goat') };
   stamp(
     ctx,
-    cached(['home', lit].join(), WIDTH, FULL_HEIGHT, (layer) => paintIsles(layer, lit)),
+    cached(['home', ...Object.values(land)].join(), WIDTH, HOME.height, (layer) =>
+      paintIsles(layer, land),
+    ),
     0,
     0,
   );
   drawHomeGifts(ctx, lit, time);
+  if (festival >= FESTIVAL.lanterns) drawFestoons(ctx, time);
   drawTram(ctx, {
     x: 424,
-    y: GROUND - 1,
-    level: districtOf(Math.min(99, s.railProgress ?? 0)),
+    y: DECK - 1,
+    level: regionOf(s.railProgress ?? 0),
     turn: 0,
     speed: 0,
     time,
@@ -171,7 +212,6 @@ export function drawHome(ctx: Context, s: WorldFrame) {
     direction: s.direction,
     mood: s.walking ? 'calm' : 'listen',
   });
-  ctx.restore();
   // The isles stand in cloud up to their knees.
-  drawCloudSea(ctx, { district: DUSK, time, top: 246 + above, rows: 5, height });
+  drawCloudSea(ctx, { district: DUSK, time, top: 364, rows: 5, height: HOME.height });
 }

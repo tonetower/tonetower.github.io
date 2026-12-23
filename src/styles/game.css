@@ -98,6 +98,17 @@
   background: #315e46;
   border-color: #a1b98a;
 }
+/* When the whole word is asked for, one panel holds all of it. */
+.prompt-syllables:has(> .target-label) {
+  justify-self: center;
+  max-width: 100%;
+  background: #315e46;
+  border-bottom: 3px solid #a1b98a;
+}
+.prompt-syllables:has(> .target-label) > .prompt-syllable {
+  background: none;
+  border: 0;
+}
 .target-label {
   position: absolute;
   z-index: 1;

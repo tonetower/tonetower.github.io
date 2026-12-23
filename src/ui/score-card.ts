@@ -6,6 +6,7 @@ import { skyColor } from '../world/sky.ts';
 import { drawFirework } from '../world/fireworks.ts';
 import { STILL, drawFinale } from '../world/world-finale.ts';
 import { createRailJourney } from '../world/rail-journey.ts';
+import { newYearGuests } from '../game/new-year.ts';
 import { sceneMotion } from '../world/world-motion.ts';
 import { answerObject, doorSlots, progressUnit } from '../world/worlds.ts';
 import { BLANK_MARK_PATH, toneDefinition } from './tone-presentation.ts';
@@ -74,13 +75,14 @@ function scoreDetails(run: Run) {
   return {
     rail,
     won,
+    guests: newYearGuests(run.profile),
     language: run.profile.label,
     facts,
     count: practice ? run.cleared : run.opened,
     unit: practice ? `of ${run.attempts} correct` : progressUnit(run.world, run.opened),
     milestone: [
       run.newBest && 'New best',
-      won && (rail ? 'Reached the final station' : 'Reached the top'),
+      won && (rail ? 'Reached the last gate' : 'Reached the top'),
     ]
       .filter(Boolean)
       .join(' · '),
@@ -170,13 +172,14 @@ function drawRoom(ctx: CanvasRenderingContext2D, room: Room, progress: number) {
 }
 
 // The game's own victory scene, with its sky continued behind the title.
-function drawVictory(ctx: CanvasRenderingContext2D, { rail, progress }: ScoreDetails) {
+function drawVictory(ctx: CanvasRenderingContext2D, { rail, progress, guests }: ScoreDetails) {
   ctx.save();
   ctx.translate(0, ROOM_TOP);
   drawFinale(ctx, {
     ...sceneMotion({}),
     scene: rail ? 'rail' : 'tone',
     progress,
+    guests,
     count: 2,
     actor: { x: 0, y: 0 },
     entry: 0,
@@ -221,6 +224,7 @@ function drawScene(ctx: CanvasRenderingContext2D, details: ScoreDetails): Point 
     ...sceneMotion({}),
     scene: rail ? 'rail' : 'hub',
     progress,
+    guests: details.guests,
     result: details.missed ? '' : 'success',
     count: 2,
     actor,

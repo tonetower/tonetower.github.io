@@ -289,6 +289,11 @@
     sans-serif;
   text-wrap: balance;
 }
+.rail-pace {
+  margin: 0;
+  color: var(--edge);
+  font-size: 12px;
+}
 .skyrail-example {
   display: flex;
   align-items: center;

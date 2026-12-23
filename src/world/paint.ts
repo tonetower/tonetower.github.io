@@ -44,6 +44,8 @@ export const during = (time: number, start: number, length: number) =>
 export const between = (from: number, to: number, share: number) => from + (to - from) * share;
 export const wrap = (n: number, size: number) => ((n % size) + size) % size;
 export const districtOf = (step: number) => clamp(Math.floor(step / 20), 0, 4);
+// Skyrail goes on for one more district, across the river of stars.
+export const regionOf = (step: number) => clamp(Math.floor(step / 20), 0, 5);
 
 const channel = (color: string, at: number) => Number.parseInt(color.slice(at, at + 2), 16);
 export const mix = (from: string, to: string, share: number) =>

@@ -42,7 +42,6 @@ for (const height of [240, 400]) {
     for (let restart = 0; restart < 4; restart++) {
       const scene = animateWorld(canvas, {
         scene: height === 400 ? 'hub' : 'tone',
-        height,
         phase: 'answering',
       });
       assert.equal(canvas.width, 480 * FINE, 'backing width must not grow again on retry');

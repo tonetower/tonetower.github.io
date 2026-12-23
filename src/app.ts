@@ -33,7 +33,10 @@ import { soundPageMarkup, aboutPageMarkup } from './ui/info-pages.ts';
 import { bindMapNavigation } from './ui/map-navigation.ts';
 import { bindHeaderMenu } from './ui/site-controls.ts';
 import { textLanguage } from './languages/text-language.ts';
-import { homeRewards, homeDifficulties, rewardNames, friendDialogue } from './ui/home-rewards.ts';
+import { newYearGuests } from './game/new-year.ts';
+import { FRIEND_LINES, hostLine, isHomeFriend } from './ui/home-friends.ts';
+import { bindStory, rememberStory } from './ui/home-story.ts';
+import { homeNews, homeRewards } from './ui/home-rewards.ts';
 
 const profile = requireProfile(languages[document.documentElement.dataset.language ?? '']);
 const pages = languagePages(profile);
@@ -110,16 +113,10 @@ function discardCheckpoint() {
 const rewardMessages = new WeakMap<Run, string>();
 let homecoming: string[] = [];
 function victoryMessage(run: Run): string {
-  if (run.config.practice || run.status !== 'won' || runSaveStatus === 'stale') return '';
+  if (runSaveStatus === 'stale') return '';
   const cached = rewardMessages.get(run);
   if (cached !== undefined) return cached;
-  const difficulty = homeDifficulties.find(
-    (d) => d === (run.world === 'tone' ? run.config.variant : run.config.difficulty),
-  );
-  const message =
-    difficulty && !homeRewards(progress)[run.world][difficulty]
-      ? rewardNames[run.world][difficulty] + ' unlocked. Someone new is waiting at home…'
-      : '';
+  const message = homeNews(progress, run, newYearGuests(profile));
   rewardMessages.set(run, message);
   return message;
 }
@@ -178,12 +175,10 @@ function home(world?: Challenge, initialPractice = false) {
     mapDestination = world === 'tide' ? 'rail' : 'tone';
   }
   resetView('home', initialPractice ? 'practice' : 'home');
-  const rewards = homeRewards(progress);
+  const rewards = homeRewards(progress, newYearGuests(profile));
   app.innerHTML = homeMarkup(profile, rewards, siteURL(pages.sounds.path).href);
   const rewardStatus = required(app, '#home-reward-status');
-  rewardStatus.textContent = homecoming
-    .map((message) => message.replace(' Someone new is waiting at home…', ' Welcome home.'))
-    .join(' ');
+  rewardStatus.textContent = homecoming.join(' ');
   homecoming = [];
   if (!profile.challenges.includes(mapDestination === 'rail' ? 'tide' : 'tone'))
     mapDestination = profile.challenges[0] === 'tide' ? 'rail' : 'tone';
@@ -191,10 +186,11 @@ function home(world?: Challenge, initialPractice = false) {
   const canvas = required(app, '.map-canvas');
   worldAnimation = animateWorld(canvas, {
     scene: 'hub',
-    height: 400,
     progress: best('tone'),
     railProgress: best('tide'),
     rewards,
+    guests: newYearGuests(profile),
+    tones: profile.toneDefinitions.map(({ path }) => path),
     count: 2,
     actor: mapActor,
     onHomeFriends: (positions: Record<string, Point>) => {
@@ -203,11 +199,12 @@ function home(world?: Challenge, initialPractice = false) {
         const position = positions[key];
         if (!position) return;
         button.style.left = (position.x / 480) * 100 + '%';
-        button.style.top = ((position.y + 56) / 400) * 100 + '%';
+        button.style.top = (position.y / 400) * 100 + '%';
       });
     },
   });
-  const dialogueTurns = new Map<string, number>();
+  bindStory(app, (story) => worldAnimation?.update({ story }));
+  const visits = new Map<string, number>();
   const friends = required(app, '.home-reward-interactions');
   const pauseFriends = () =>
     worldAnimation?.update({
@@ -220,11 +217,15 @@ function home(world?: Challenge, initialPractice = false) {
   queryAll(app, '[data-home-friend]').forEach((button) => {
     button.onclick = () => {
       const friend = button.dataset.homeFriend ?? '';
+      if (!isHomeFriend(friend)) return;
       worldAnimation?.update({ rewardInteraction: friend });
-      const lines = friendDialogue[friend];
-      const turn = dialogueTurns.get(friend) ?? 0;
-      rewardStatus.textContent = lines[turn % lines.length];
-      dialogueTurns.set(friend, turn + 1);
+      const lines =
+        friend === rewards.host
+          ? [hostLine(friend), ...FRIEND_LINES[friend]]
+          : FRIEND_LINES[friend];
+      const visit = visits.get(friend) ?? 0;
+      rewardStatus.textContent = lines[visit % lines.length];
+      visits.set(friend, visit + 1);
     };
   });
   function select(value: string) {
@@ -363,6 +364,7 @@ const { showRunRecovery, restoreReload } = createRunRecovery({
 });
 
 function begin(config: RunInput, approvedId?: string) {
+  rememberStory();
   if (libraryUnavailable()) {
     screenError(
       'There are not enough recordings for this collection yet. Please explore the guide for now.',

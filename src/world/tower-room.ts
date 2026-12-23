@@ -151,12 +151,20 @@ function paintDoorLeaf(r: Brush, [x, y, , h]: Slot, width: number, lit: boolean)
   for (const side of [x + 3.5, x + width - 6.5])
     disc(r, side + 1.5, foot + kick / 2, 1.3, 1, inlay);
 }
+// The frame says whether a door was the right one. It belongs to the wall, so everybody passes in front.
+const FRAMES: Record<DoorState, readonly [base: string, light: string, side: string]> = {
+  closed: [M.goldDark, M.goldLight, M.gold],
+  stairs: [M.goldDark, M.goldLight, M.gold],
+  cupboard: ['#c93d45', '#ff8f7d', '#e85a55'],
+  answer: ['#5f9a63', '#d2f0a8', '#93c97c'],
+};
 function paintDoor(r: Brush, slot: Slot, state: DoorState, open: number) {
   const [x, y, w, h] = slot;
+  const [frame, light, side] = FRAMES[state];
   r(x - 6, y - 5, w + 12, h + 5, M.ink);
-  r(x - 5, y - 4, w + 10, h + 4, M.goldDark);
-  r(x - 5, y - 4, w + 10, 1, M.goldLight);
-  r(x - 5, y - 4, 1, h + 4, M.gold);
+  r(x - 5, y - 4, w + 10, h + 4, frame);
+  r(x - 5, y - 4, w + 10, 1, light);
+  r(x - 5, y - 4, 1, h + 4, side);
   r(x - 3, y - 2, w + 6, h + 2, M.redDark);
   r(x - 3, y - 2, w + 6, 1, M.redLight);
   r(x - 1, y, w + 2, h, M.ink);

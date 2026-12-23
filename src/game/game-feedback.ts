@@ -1,8 +1,10 @@
-import type { Run, LanguageProfile, ControllerPhase } from '../types.ts';
+import type { Run, LanguageProfile, ControllerPhase, GuestName } from '../types.ts';
 import { toneLabel } from '../ui/tone-presentation.ts';
 import { recordingIssueUrl } from '../ui/recording-report.ts';
 import { giftNews } from '../world/home-gifts.ts';
-import { RAIL_CARS } from '../world/skyrail-tram.ts';
+import { guestsAfter } from './new-year.ts';
+import { STOPS, guestList } from './story.ts';
+import { RAIL_TRAINS } from '../world/skyrail-tram.ts';
 import { escape } from '../ui/dom.ts';
 import { answerObject, districts, progressUnit } from '../world/worlds.ts';
 
@@ -19,7 +21,14 @@ export function gameFeedback(
     profile,
     phase,
     paused,
-  }: { run: Run; profile: LanguageProfile; phase: ControllerPhase; paused: boolean },
+    guests,
+  }: {
+    run: Run;
+    profile: LanguageProfile;
+    phase: ControllerPhase;
+    paused: boolean;
+    guests: readonly GuestName[];
+  },
   { audioFailed, timedPrompt, terminal, towerReady, exitConfirmation }: FeedbackState,
 ) {
   const isTide = run.config.challenge === 'tide';
@@ -66,17 +75,20 @@ export function gameFeedback(
   }
   function railInterlude() {
     if (!isTide || phase !== 'landing' || terminal) return '';
-    const whole =
-      run.config.target === 'whole' || (run.config.target === 'stage' && run.opened >= 40);
+    const boarded = guests.slice(guestsAfter(run.opened) - 1, guestsAfter(run.opened));
     return (
       '<section class="rail-interlude"><span class="eyebrow">' +
       escape(districts.tide[run.stage].name) +
-      '</span><h2>Checkpoint reached.</h2><p>' +
-      RAIL_CARS[run.stage] +
-      ' car · ' +
+      '</span><h2>' +
+      guestList(boarded) +
+      ' is aboard.</h2><p class="stop-story">' +
+      STOPS.tide[run.opened] +
+      '</p><p>' +
+      RAIL_TRAINS[run.stage] +
+      ' train · ' +
       (run.timeLimit() ? Math.round(run.timeLimit() / 1000) + 's per word' : 'untimed') +
       '<br>Next: type ' +
-      (whole ? 'the whole word' : 'the highlighted syllable') +
+      (run.wholeWords ? 'the whole word' : 'the highlighted syllable') +
       '.' +
       (run.lives === null ? '' : ' All lives restored.') +
       '</p>' +
@@ -104,13 +116,15 @@ export function gameFeedback(
       <div>
         <span class="eyebrow">LANDING ${run.opened}</span>
         <h2 id="landing-title" tabindex="-1">
-          ${run.lives === null ? 'Checkpoint reached.' : 'Lives refilled.'}
+          ${guestList(guests.slice(guestsAfter(run.opened) - 2, guestsAfter(run.opened)))} saw your
+          light.
         </h2>
+        <p class="stop-story">${STOPS.tone[run.opened]}</p>
         <p>
-          ${run.lives === null ? 'Unlimited lives.' : run.lives + ' of ' + run.maxLives + ' lives.'}
-          Next: ${escape(districts.tone[run.stage].name)} · ${answers}.
+          ${run.lives === null ? '' : 'All lives restored.'} Next:
+          ${escape(districts.tone[run.stage].name)}, ${answers}.
+          ${run.config.practice ? '' : giftNews[run.opened]}
         </p>
-        ${run.config.practice ? '' : `<p>${giftNews[run.opened]}</p>`}
       </div>
       ${towerContinue('Continue when ready')}
     </section>`;

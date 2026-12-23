@@ -257,8 +257,8 @@ test.each(['spelling', 'full'])('official Skyrail %s uses the shared heart drops
     heartRandom: () => (++rolls === 1 ? 0.249 : 0.25),
   });
   assert.equal(run.maxLives, 2);
-  for (let span = 1; span <= 100; span++) {
-    if ([2, 3, 99].includes(span)) {
+  for (let span = 1; span <= 120; span++) {
+    if ([2, 3, 119].includes(span)) {
       run.fail('timeout');
       assert.equal(run.lives, 1);
       run.next();
@@ -286,7 +286,7 @@ test.each(['spelling', 'full'])('official Skyrail %s uses the shared heart drops
       assert.equal(result.landing, true);
       assert.equal(run.lives, run.maxLives);
     }
-    if (span < 100) run.next();
+    if (span < 120) run.next();
   }
   assert.equal(run.status, 'won');
   assert.equal(run.lives, 1);
@@ -319,28 +319,65 @@ test('finite practice retains its original caps and midpoint recovery', () => {
   }
 });
 
-test('Skyrail stages shorten the deadline; full typing requires tone digits', () => {
-  for (const variant of ['spelling', 'full']) {
-    const run = createRun({ challenge: 'tide', variant }, words, {
+test.each([
+  ['easy', 'spelling', [15, 13, 11, 9, 8, 7]],
+  ['normal', 'full', [12, 11, 10, 8, 7, 6]],
+  ['hard', 'spelling', [9, 8, 7, 6, 5, 4]],
+  ['extreme', 'full', [7, 6, 5, 4, 4, 3]],
+] as const)(
+  '%s Skyrail has 120 bridges, its own clock and its own way in',
+  (difficulty, variant, seconds) => {
+    const whole = difficulty === 'hard' || difficulty === 'extreme';
+    const run = createRun({ challenge: 'tide', variant, difficulty }, words, {
       profile: cantonese,
       random: random,
     });
+    const { lives } = run;
     const ids = new Set();
-    for (let i = 0; i < 100; i++) {
-      assert.equal(run.timeLimit(), [15, 13, 11, 9, 7][Math.floor(i / 20)] * 1000);
-      assert.equal(run.word.syllables.length, i < 20 ? 1 : 2);
-      assert.equal(run.targets.length, i < 40 ? 1 : 2);
+    for (let i = 0; i < 120; i++) {
+      assert.equal(run.timeLimit(), seconds[Math.floor(i / 20)] * 1000);
+      if (!whole) assert.equal(run.word.syllables.length, i < 20 ? 1 : 2);
+      assert.equal(run.targets.length, whole || i >= 40 ? run.word.syllables.length : 1);
       assert.equal(ids.has(run.word.id), false);
       ids.add(run.word.id);
       if (i === 0 && variant === 'full') {
         assert.equal(run.answer(run.expected().replace(/[1-6]/g, '')).kind, 'wrong');
-        assert.equal(run.lives, 4);
+        assert.equal(run.lives, lives);
       }
       clear(run);
-      if (i < 99) run.next();
+      if (i < 119) run.next();
     }
     assert.equal(run.status, 'won');
+  },
+);
+
+test('long words get one more second for every syllable above two', () => {
+  const syllable = { text: '字', transcription: 'zi6', tone: 6 };
+  const long = Array.from({ length: 30 }, (_, i) => ({
+    id: String(i),
+    text: '字字字字',
+    audio: i + '.mp3',
+    syllables: [syllable, syllable, syllable, syllable],
+  }));
+  const run = createRun({ challenge: 'tide', difficulty: 'hard' }, long, { profile: cantonese });
+  assert.equal(run.timeLimit(), 11000);
+});
+
+test('a saved run from the shorter days goes on and gets a sixth stretch', () => {
+  const run = createRun({ challenge: 'tide' }, words, { profile: cantonese, random });
+  for (let i = 0; i < 30; i++) {
+    clear(run);
+    run.next();
   }
+  const snapshot = run.snapshot();
+  const old = { ...snapshot, stages: snapshot.stages.slice(0, 5) };
+  const restored = createRun(run.config, words, { profile: cantonese, random, snapshot: old });
+  assert.equal(restored.opened, 30);
+  for (let i = 30; i < 120; i++) {
+    clear(restored);
+    if (i < 119) restored.next();
+  }
+  assert.equal(restored.status, 'won');
 });
 
 test('Tower combination practice uses all doors from the final floor for 20 attempts', () => {
@@ -473,7 +510,7 @@ test('practice supports partial rehearsal, custom time, finite and endless drill
     {
       ...defaultPractice('tide', cantonese),
       format: 'rehearsal',
-      start: 97,
+      start: 117,
       target: 'stage',
       content: 'mixed',
       timer: 'custom',
@@ -483,7 +520,7 @@ test('practice supports partial rehearsal, custom time, finite and endless drill
     words,
     { profile: cantonese, random: random },
   );
-  assert.equal(run.opened, 96);
+  assert.equal(run.opened, 116);
   assert.equal(run.goal, 4);
   assert.equal(run.targets.length, 2);
   assert.equal(run.timeLimit(), 12000);
@@ -645,7 +682,11 @@ test('practice validation rejects impossible content and inconsistent options', 
     false,
   );
   assert.equal(
-    validatePractice({ ...defaultPractice('tide', cantonese), start: 101 }, words, cantonese).valid,
+    validatePractice({ ...defaultPractice('tide', cantonese), start: 121 }, words, cantonese).valid,
+    false,
+  );
+  assert.equal(
+    validatePractice({ ...defaultPractice('tone', cantonese), start: 101 }, words, cantonese).valid,
     false,
   );
   assert.equal(validatePractice(defaultPractice('tide', cantonese), words, cantonese).valid, true);
@@ -686,7 +727,12 @@ test('language adapter accepts spaces and case while keeping exact full-tone spe
 });
 
 test('Skyrail difficulty uses the same lives as Tower, independently of spelling variant', () => {
-  for (const [difficulty, lives] of Object.entries({ easy: 5, normal: 4, hard: 3, extreme: 2 }))
+  for (const [difficulty, lives, seconds] of [
+    ['easy', 5, 15],
+    ['normal', 4, 12],
+    ['hard', 3, 9],
+    ['extreme', 2, 7],
+  ] as const)
     for (const variant of ['spelling', 'full']) {
       const run = createRun({ challenge: 'tide', difficulty, variant }, words, {
         profile: cantonese,
@@ -694,7 +740,7 @@ test('Skyrail difficulty uses the same lives as Tower, independently of spelling
       });
       assert.equal(run.lives, lives);
       assert.equal(run.maxLives, lives);
-      assert.equal(run.timeLimit(), 15000);
+      assert.equal(run.timeLimit(), seconds * 1000);
       run.fail('timeout');
       assert.equal(run.lives, lives - 1);
       assert.equal(run.status, 'playing');

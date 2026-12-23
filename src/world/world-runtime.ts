@@ -1,5 +1,5 @@
 import type { WorldState, Point } from '../types.ts';
-import { homeFriendPositions } from './home-rewards.ts';
+import { homePlaces } from './home-rewards.ts';
 import { drawFinale } from './world-finale.ts';
 import { createRailJourney } from './rail-journey.ts';
 import {
@@ -9,12 +9,15 @@ import {
   TOWER_FLOOR_HEIGHT,
 } from './tower-journey.ts';
 import { HEART_PREVIEW_SECONDS, REST_AFTER_SECONDS, sceneMotion } from './world-motion.ts';
-import { FINE, ease } from './paint.ts';
+import { drawCloudCurtain } from './finale-parts.ts';
+import { FINE, districtOf, ease, regionOf } from './paint.ts';
 import { drawWorld, destinations } from './pixel-world.ts';
 // Preserve scene dimensions when a run restarts on the same mounted canvas.
 const canvasSizes = new WeakMap<HTMLCanvasElement, { width: number; height: number }>();
 
 const ENTRY_SECONDS = 1.8;
+// When the clouds close at the end of a run, and how long they take to come and to go
+const CURTAIN = { closed: 1.5, travel: 0.9 };
 
 export function animateWorld(canvas: HTMLCanvasElement, initial: Partial<WorldState> = {}) {
   if (
@@ -64,7 +67,7 @@ export function animateWorld(canvas: HTMLCanvasElement, initial: Partial<WorldSt
   });
   if (scene) crop.observe(scene);
   function update(next: Partial<WorldState>) {
-    if (next.rewardInteraction !== undefined) effect = 0;
+    if (next.rewardInteraction !== undefined || 'story' in next) effect = 0;
     if (next.scene === 'rail' && !journey) journey = createRailJourney(next.progress || 0);
     if (journey && (next.scene === 'rail' || state.scene === 'rail'))
       journey.update({ ...state, ...next });
@@ -85,7 +88,7 @@ export function animateWorld(canvas: HTMLCanvasElement, initial: Partial<WorldSt
         waypoints = [];
         next.onTravel?.(false);
       } else {
-        waypoints = [{ x: 237, y: 206 }, { ...target }];
+        waypoints = [{ x: 237, y: target.y - 1 }, { ...target }];
         next.onTravel?.(true);
       }
     }
@@ -188,7 +191,7 @@ export function animateWorld(canvas: HTMLCanvasElement, initial: Partial<WorldSt
       cameFrom: climb?.cameFrom,
       arrival: climb && Number.isFinite(climb.arrival) ? climb.arrival : undefined,
     };
-    if (state.scene === 'hub') state.onHomeFriends?.(homeFriendPositions(snapshot));
+    if (state.scene === 'hub') state.onHomeFriends?.(homePlaces(snapshot));
     const resting =
       state.scene === 'tone' &&
       state.phase === 'landing' &&
@@ -198,12 +201,10 @@ export function animateWorld(canvas: HTMLCanvasElement, initial: Partial<WorldSt
       '--tower-offset',
       (climb && !resting && !entering ? climb.offset / 2.4 : 0) + '%',
     );
-    if (state.ending === 'won' && (effect > 1.2 || reduced.matches)) {
-      drawFinale(ctx, { ...snapshot, scene: state.scene, elapsed: Math.max(0, effect - 1.2) });
-      if (!reduced.matches && effect < 1.9) {
-        ctx.fillStyle = 'rgba(25,41,61,' + (1 - (effect - 1.2) / 0.7) + ')';
-        ctx.fillRect(0, 0, 480, 240);
-      }
+    const ended = state.ending === 'won';
+    if (ended && (effect > CURTAIN.closed || reduced.matches)) {
+      const elapsed = Math.max(0, effect - CURTAIN.closed);
+      drawFinale(ctx, { ...snapshot, scene: state.scene, elapsed });
     } else if (resting) {
       const restTime = reduced.matches ? 99 : effect - REST_AFTER_SECONDS;
       drawWorld(ctx, {
@@ -214,6 +215,12 @@ export function animateWorld(canvas: HTMLCanvasElement, initial: Partial<WorldSt
         cameFrom: { ...leaveRoom(state), scene: 'tone' },
       });
     } else drawWorld(ctx, snapshot);
+    // The last step leads through a bank of cloud, and behind it lies the ending.
+    if (ended && !reduced.matches && Math.abs(effect - CURTAIN.closed) < CURTAIN.travel)
+      drawCloudCurtain(ctx, (effect - CURTAIN.closed) / CURTAIN.travel, {
+        district: state.scene === 'rail' ? regionOf(state.progress) : districtOf(state.progress),
+        rising: state.scene === 'tone',
+      });
     if (state.entry && !reduced.matches) {
       // The light behind the door fills the view, and the first room appears out of it.
       const light = entering ? (entry - 1.45) / 0.35 : 1 - (entry - ENTRY_SECONDS) / 0.4;

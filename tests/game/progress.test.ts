@@ -181,15 +181,15 @@ test('Skyrail difficulty records save independently', () => {
     { challenge: 'tide', variant: 'full', difficulty: 'extreme' },
     [
       ...words,
-      {
-        id: 'multi',
+      ...['multi', 'more'].map((id) => ({
+        id,
         text: '你好',
-        audio: 'multi.mp3',
+        audio: id + '.mp3',
         syllables: [
           { text: '你', transcription: 'nei5', tone: 5 },
           { text: '好', transcription: 'hou2', tone: 2 },
         ],
-      },
+      })),
     ],
     { profile: cantonese, random: () => 0.2 },
   );

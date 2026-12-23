@@ -1,4 +1,5 @@
 import { blossom, hangingLantern } from './architecture.ts';
+import { HOME } from './home-layout.ts';
 import { M } from './palette.ts';
 import { along, brush, glow, scatter, thread, wrap, type Brush, type Context } from './paint.ts';
 // The home grows with the tower: every landing reached leaves something that stays.
@@ -97,7 +98,7 @@ function drawFallingPetals(ctx: Context, time: number) {
     ctx.beginPath();
     ctx.ellipse(
       56 + scatter(k + 9) * 34 + fall * 26 + Math.sin(time * 1.3 + k) * 3,
-      160 + fall * 58,
+      HOME.ground - 47 + fall * 58,
       1.5,
       0.5 + Math.abs(Math.sin(time * 1.8 + k)) * 0.7,
       time + k,
@@ -112,11 +113,11 @@ function drawFallingPetals(ctx: Context, time: number) {
 // A string of lanterns from the tower to the station
 function drawGarland(ctx: Context, time: number) {
   const r = brush(ctx);
-  const [from, to] = [204, 279];
+  const [from, to] = [203, 263];
   const cord = (share: number) =>
     [
       from + share * (to - from) + Math.sin(time * 0.8 + share * 3) * 0.6,
-      150 + Math.sin(share * Math.PI) * 13 + share * 5,
+      248 + Math.sin(share * Math.PI) * 12 + share * 14,
     ] as const;
   thread(r, along(20, cord), 0.9, M.goldDark);
   for (let k = 1; k <= 4; k++) {
@@ -128,13 +129,13 @@ function drawGarland(ctx: Context, time: number) {
 // A swallow kite, as they fly over the old gates in spring
 function drawKite(ctx: Context, time: number) {
   const r = brush(ctx);
-  const x = 52 + Math.sin(time * 0.5) * 9,
-    y = 62 + Math.sin(time * 0.8 + 1) * 5;
+  const x = 46 + Math.sin(time * 0.5) * 9,
+    y = 118 + Math.sin(time * 0.8 + 1) * 5;
   thread(
     r,
     along(18, (share) => [
-      x + share * (112 - x),
-      y + 6 + share * (100 - y) + Math.sin(share * Math.PI) * 9,
+      x + share * (106 - x),
+      y + 6 + share * (190 - y) + Math.sin(share * Math.PI) * 9,
     ]),
     0.6,
     '#ffe9c4a0',
@@ -188,9 +189,9 @@ function drawKite(ctx: Context, time: number) {
   ctx.restore();
 }
 const UMBRELLAS = [
-  { x: 232, y: 128, size: 0.9, colors: ['#e2564c', '#ff9a7c'] },
-  { x: 52, y: 126, size: 0.8, colors: ['#e9b25e', '#ffe0a0'] },
-  { x: 96, y: 18, size: 0.72, colors: ['#4fa88f', '#a3e0c0'] },
+  { x: 226, y: 78, size: 0.9, colors: ['#e2564c', '#ff9a7c'] },
+  { x: 30, y: 58, size: 0.8, colors: ['#e9b25e', '#ffe0a0'] },
+  { x: 84, y: 26, size: 0.72, colors: ['#4fa88f', '#a3e0c0'] },
 ] as const;
 // Paper umbrellas that caught an updraught, and liked it
 function drawUmbrellas(ctx: Context, time: number) {

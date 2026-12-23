@@ -26,7 +26,7 @@
 }
 @media (max-width: 700px) {
   #app[data-world='tide'] .game-layout[data-landing='true'] .world-scene {
-    height: 310px;
+    height: 350px;
     aspect-ratio: auto;
   }
   .game-layout[data-landing='true'] .rail-interlude {
@@ -54,6 +54,10 @@
     font-size: 10px;
     line-height: 1.5;
     margin: 4px 0;
+  }
+  .game-layout[data-landing='true'] .rail-interlude .stop-story {
+    font-size: 12px;
+    grid-column: 1/-1;
   }
   .game-layout[data-landing='true'] .rail-interlude .primary {
     font-size: 10px;
