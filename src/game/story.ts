@@ -25,7 +25,7 @@ export const STOPS: Record<Challenge, Record<number, string>> = {
     40: 'It must be the animal whose year this is. Without it the New Year can’t begin.',
     60: 'Far below, a koi is following the train, just in case.',
     80: 'Long ago the twelve swam across a river to the gate of heaven. It can’t be far.',
-    100: 'This is the river from the old tale. One seat is still empty.',
+    100: 'This is the river from the old tale. One guest is still missing.',
   },
 };
 

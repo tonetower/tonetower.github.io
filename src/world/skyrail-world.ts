@@ -10,7 +10,6 @@ import {
   pillar,
   pine,
 } from './architecture.ts';
-import { drawGuestSeats } from './guest-seats.ts';
 import { drawGuest } from './guests.ts';
 import { drawMagpieBridge } from './magpies.ts';
 import { ACCENTS, M, P, materialsOf, type Materials } from './palette.ts';
@@ -435,17 +434,8 @@ export function drawSkyrail(ctx: Context, s: WorldFrame) {
     drawCloudSea(ctx, { district, time, camera: camera * 2.4, top: 230, rows: 1 }),
   );
   const top = s.top ?? 0;
-  if (!s.practice) {
-    // Nobody knows how long the line is. The seats say who is still missing.
-    drawStepSign(ctx, 'BRIDGE ' + ((s.floor ?? s.progress) + 1), top);
-    if (s.guests)
-      drawGuestSeats(ctx, s.guests, {
-        taken: boarding.seated.length,
-        time,
-        top,
-        fresh: s.reduced ? Infinity : boarding.fresh,
-      });
-  }
+  // Nobody knows how long the line is. The train shows who has come along so far.
+  if (!s.practice) drawStepSign(ctx, 'BRIDGE ' + ((s.floor ?? s.progress) + 1), top);
   drawTowerHearts(
     ctx,
     s.phase === 'landing' ? { ...s, restTime: Math.max(0, s.elapsed - 0.9) } : s,
@@ -461,8 +451,6 @@ interface Boarding {
   seated: readonly GuestName[];
   waiting?: GuestName;
   hopping?: { guest: GuestName; share: number };
-  // Seconds since the last one sat down
-  fresh: number;
 }
 type Journey = NonNullable<WorldFrame['journey']>;
 function boardingOf(
@@ -471,31 +459,20 @@ function boardingOf(
   newest: number | null,
 ): Boarding {
   const { guests, progress, practice, phase, elapsed, reduced } = s;
-  if (!guests || practice) return { seated: [], fresh: Infinity };
+  if (!guests || practice) return { seated: [] };
   const boarders = guests.slice(0, -1);
   const count = guestsAfter(progress);
   const seated = boarders.slice(0, count);
-  const arrived =
-    count > 0 &&
-    count <= boarders.length &&
-    progress % GUEST_EVERY === 0 &&
-    newest !== null &&
-    !reduced;
-  if (arrived) {
-    // In a station the new part of the tram is fitted first.
-    const age = phase === 'landing' ? elapsed : CELEBRATION - celebration;
-    const share = during(age, phase === 'landing' ? 1.3 : 0.5, HOP);
-    if ((phase === 'landing' || celebration > 0) && share < 1)
-      return {
-        seated: seated.slice(0, -1),
-        hopping: { guest: boarders[count - 1], share },
-        fresh: Infinity,
-      };
-    if (phase === 'landing' || celebration > 0)
-      return { seated, fresh: age - HOP - (phase === 'landing' ? 1.3 : 0.5) };
+  const landing = phase === 'landing';
+  const arrived = count > 0 && count <= boarders.length && progress % GUEST_EVERY === 0;
+  if (arrived && newest !== null && !reduced && (landing || celebration > 0)) {
+    // In a station the new part of the train is fitted first.
+    const share = during(landing ? elapsed : CELEBRATION - celebration, landing ? 1.3 : 0.5, HOP);
+    if (share < 1)
+      return { seated: seated.slice(0, -1), hopping: { guest: boarders[count - 1], share } };
   }
   const next = (progress + 1) % GUEST_EVERY === 0 && s.result !== 'success';
-  return { seated, waiting: next ? boarders[count] : undefined, fresh: Infinity };
+  return { seated, waiting: next ? boarders[count] : undefined };
 }
 // Whoever has been missed runs ahead to the next stop.
 function drawWaiting(
