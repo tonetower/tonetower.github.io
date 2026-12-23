@@ -430,6 +430,8 @@ function enterGame(
       },
       recoveryWarning,
       victoryMessage,
+      runsBefore: (world) =>
+        challengeRecords(progress, world).reduce((sum, { runs }) => sum + runs, 0),
       onRetry: begin,
       onHome: home,
       onPractice: (run, mode) => begin(practiceForRun(run, mode)),

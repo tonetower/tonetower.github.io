@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { newYearGuests, guestsAfter, talkAt } from '../../src/game/new-year.ts';
-import { listed, TALKS } from '../../src/game/story.ts';
+import { listed } from '../../src/game/story.ts';
+import { TALKS, talksOf } from '../../src/game/talks.ts';
 import { cantonese, mandarin, vietnamese } from '../../src/languages/profiles.ts';
 
 const on = (day: string, profile = cantonese) => newYearGuests(profile, new Date(day + 'T12:00'));
@@ -42,20 +43,24 @@ test('one guest arrives for every ten steps', () => {
 
 test('the two newest guests talk about something of their own', () => {
   const now = new Date('2026-12-23T12:00');
-  const { speakers, lines } = talkAt('tide', 100, vietnamese, now);
+  const { speakers, lines } = talkAt('tide', 100, vietnamese, { now });
   expect(speakers).toEqual(['cat', 'dragon']);
-  expect(lines).toBe(TALKS.tide.rabbit);
+  expect(talksOf('rabbit', 'tide')).toContain(lines);
   // A year later the same stop has other guests.
-  expect(talkAt('tone', 20, cantonese, new Date('2027-12-23T12:00')).lines).toBe(TALKS.tone.monkey);
+  const later = talkAt('tone', 20, cantonese, { now: new Date('2027-12-23T12:00') });
+  expect(talksOf('monkey', 'tone')).toContain(later.lines);
 });
 
-test('every line fits on one line of a small phone', () => {
-  const talks = Object.values(TALKS).flatMap((game) => Object.values(game));
-  expect(talks).toHaveLength(24);
-  for (const [first, second, sprout] of talks) {
-    expect(Math.max(first.length, second.length)).toBeLessThanOrEqual(30);
-    expect(sprout.length).toBeLessThanOrEqual(25);
-  }
+test('a talk only comes back when all others were heard', () => {
+  const now = new Date('2026-12-23T12:00');
+  const heard = [0, 1, 2, 3, 4].map((runs) => talkAt('tone', 40, cantonese, { runs, now }).lines);
+  expect(new Set(heard)).toEqual(new Set(talksOf('rooster', 'tone')));
+  expect(talkAt('tone', 40, cantonese, { runs: 5, now }).lines).toBe(heard[0]);
+});
+
+test('every line of a talk fits on one line of a small phone', () => {
+  for (const { tone, tide, both } of Object.values(TALKS))
+    for (const line of [tone, tide, ...both].flat()) expect(line.length).toBeLessThanOrEqual(29);
 });
 
 test('a list stays short', () => {

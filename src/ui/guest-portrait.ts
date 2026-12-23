@@ -5,7 +5,7 @@ import { drawSprout } from '../world/sprout.ts';
 
 const SHADOW = '#5b7780';
 const VIEW = 35;
-type Speaker = GuestName | 'sprout';
+export type Speaker = GuestName | 'sprout';
 function portrait(speaker: Speaker, label: string, shadow = false) {
   const canvas = document.createElement('canvas');
   canvas.className = 'guest-portrait';

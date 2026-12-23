@@ -11,6 +11,7 @@ import { textLanguage } from '../languages/text-language.ts';
 import { query, queryAll } from '../ui/dom.ts';
 import { toneDefinition } from '../ui/tone-presentation.ts';
 import type {
+  Challenge,
   Run,
   RunInput,
   RunResult,
@@ -52,6 +53,8 @@ interface ControllerOptions {
   onTypingButtons?: (visible: boolean) => void;
   recoveryWarning?: () => string;
   victoryMessage?: (run: Run) => string;
+  // How many runs of a game were played before
+  runsBefore?: (world: Challenge) => number;
   onRetry?: (config: RunInput) => void;
   onHome?: () => void;
   onPractice?: (run: Run, mode: 'combination' | 'mistakes') => void;
@@ -78,6 +81,7 @@ export function createGameController({
   onTypingButtons = () => {},
   recoveryWarning = () => '',
   victoryMessage = () => '',
+  runsBefore = () => 0,
   onRetry = () => {},
   onHome = () => {},
   onPractice = () => {},
@@ -328,7 +332,10 @@ export function createGameController({
           : phase === 'correct' || phase === 'landing'
             ? success
             : '';
-    const talk = phase === 'landing' && !terminal() ? talkAt(run.world, run.opened, profile) : null;
+    const talk =
+      phase === 'landing' && !terminal()
+        ? talkAt(run.world, run.opened, profile, { runs: runsBefore(run.world) })
+        : null;
     const markup = layout({
       audioFailed,
       timedPrompt: timedPrompt(),
@@ -346,7 +353,7 @@ export function createGameController({
       world: run.config.challenge,
       practice: run.config.practice,
       statusText,
-      speakers: talk?.speakers ?? [],
+      speakers: talk ? [...talk.speakers, 'sprout'] : [],
     });
     bind();
     updateClock(clock.remaining, clock.total);

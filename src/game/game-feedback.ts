@@ -57,7 +57,7 @@ export function gameFeedback(
     >`;
   }
   function continueActions() {
-    if (talk) return '<div class="stop-line">' + towerContinue(talk.lines[2]) + '</div>';
+    if (talk) return towerContinue('Continue <kbd>Enter</kbd>');
     const practiceComplete = isTide && run.config.practice && run.status !== 'playing';
     if (!practiceComplete && (phase !== 'review' || run.status !== 'playing')) return '';
     const label = practiceComplete
@@ -71,14 +71,14 @@ export function gameFeedback(
         ${label} <kbd>Enter</kbd> →
       </button>`;
   }
-  // At a stop the two newest guests talk in the box of the word. The sprout answers with the button
-  // that leads on, where it always is after an answer.
+  // At a stop the two newest guests and the sprout talk in the box of the word.
   function stopTalk() {
     if (!talk) return '';
-    const [first, second] = talk.lines;
+    const [first, second, sprout] = talk.lines;
     return /* HTML */ `<section class="stop-talk" aria-labelledby="landing-title">
       <div class="stop-line"><h2 id="landing-title" tabindex="-1">${first}</h2></div>
       <div class="stop-line"><p>${second}</p></div>
+      <div class="stop-line"><p>${sprout}</p></div>
     </section>`;
   }
   function towerContinue(label: string) {

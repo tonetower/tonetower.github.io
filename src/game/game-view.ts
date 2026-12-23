@@ -1,6 +1,6 @@
-import type { Challenge, GuestName } from '../types.ts';
+import type { Challenge } from '../types.ts';
 import { query, queryAll, required } from '../ui/dom.ts';
-import { speakerPortrait } from '../ui/guest-portrait.ts';
+import { speakerPortrait, type Speaker } from '../ui/guest-portrait.ts';
 
 export function setGameOutcome(app: HTMLElement, outcome: string) {
   app.dataset.outcome = outcome;
@@ -52,7 +52,7 @@ export function renderGameView(
     world: Challenge;
     practice: boolean;
     statusText: string;
-    speakers: readonly GuestName[];
+    speakers: readonly Speaker[];
   },
 ) {
   app.dataset.view = 'game';
@@ -61,9 +61,7 @@ export function renderGameView(
   const scene = query(app, '.world-scene');
   const next = app.ownerDocument.createElement('div');
   next.innerHTML = markup;
-  queryAll(next, '.stop-line').forEach((line, i) =>
-    line.prepend(speakerPortrait(speakers[i] ?? 'sprout')),
-  );
+  queryAll(next, '.stop-line').forEach((line, i) => line.prepend(speakerPortrait(speakers[i])));
   if (scene?.dataset.world === world) updateScene(app, scene, next, world);
   else app.replaceChildren(...Array.from(next.childNodes));
   app.dataset.outcome = required(app, '.game-layout').dataset.outcome;
