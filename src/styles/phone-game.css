@@ -17,7 +17,7 @@
     min-height: calc(100svh - 63px);
     grid-template-rows: auto 1fr;
   }
-  #app[data-world='tone'] [data-landing='false'] .round-prompt {
+  #app[data-world='tone'] .round-prompt {
     align-content: center;
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: 'word' 'meaning' 'controls';
@@ -47,18 +47,6 @@
     .game-layout:not([data-terminal='true'], :has(.scene-review-action))
     .game-panel {
     min-height: 75px;
-  }
-  /* A stop keeps the picture where it was. */
-  .tower-interlude {
-    flex-direction: column;
-    justify-content: center;
-    gap: 18px;
-    text-align: center;
-  }
-  .tower-interlude .primary {
-    min-width: 170px;
-    min-height: 52px;
-    font-size: 15px;
   }
 }
 

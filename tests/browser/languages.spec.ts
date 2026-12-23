@@ -323,7 +323,7 @@ test('Pinyin typing supports composition, Space replay, tone buttons, and script
   await loaded(page);
   await page.locator('[data-mode-card][data-destination="rail"]').click();
   await page.locator('#setup-practice').click();
-  await page.locator('[data-practice-setting="variant"]').check();
+  await page.getByRole('button', { name: 'With tones' }).click();
   await page.locator('#start-adventure').click();
   await expect(page.locator('#app')).toHaveAttribute('data-view', 'game');
   await page.clock.runFor(150);
@@ -577,7 +577,7 @@ test('Pinyin helpers insert once across answers, pause, script changes and audio
   await loaded(page);
   await page.locator('[data-mode-card][data-destination="rail"]').click();
   await page.locator('#setup-practice').click();
-  await page.locator('[data-practice-setting="variant"]').check();
+  await page.getByRole('button', { name: 'With tones' }).click();
   await page.locator('#start-adventure').click();
   await expect(page.locator('#app')).toHaveAttribute('data-view', 'game');
   await page.clock.runFor(150);

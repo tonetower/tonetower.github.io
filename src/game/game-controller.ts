@@ -668,6 +668,7 @@ export function createGameController({
     outcome = result;
     audioFailed = false;
     phase = result.correct ? (result.landing ? 'landing' : 'correct') : 'review';
+    if (phase === 'landing') lateUntil = now() + LATE_ENTER;
     towerReady = !towerStop();
     if (!terminal()) checkpoint();
     unveiling = true;
@@ -688,7 +689,7 @@ export function createGameController({
       isTide() && !(outcome?.kind === 'correct' && outcome.heartDrop) ? 900 : 1700,
     );
   }
-  // An Enter that was meant for the answer must not skip the review.
+  // An Enter that was meant for the answer must not skip the review or a stop.
   const LATE_ENTER = 700;
   let lateUntil = 0;
   function fail(reason: FailureReason) {

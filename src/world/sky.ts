@@ -1058,6 +1058,46 @@ export function paintHeaven(
   if (district === RIVER) drawStarWater(ctx, time, camera, seaTop);
 }
 
+// More of the same sky, for a scene that is taller than its picture. Lanterns rise through it.
+const RISING = 9;
+export function drawHeadroom(ctx: Context, district: number, height: number, time: number) {
+  const [zenith] = viewOf(district).sky;
+  const layer = cached(['headroom', district, height].join(), WIDTH, height, (still) => {
+    const r = brush(still);
+    still.fillStyle = shade(r, [0, 0, 0, height], [mix(zenith, '#070b18', 0.45), zenith]);
+    still.fillRect(0, 0, WIDTH, height);
+    still.globalAlpha = district === RAIN ? 0.25 : 0.8;
+    for (let k = 0; k < (height / 240) * (70 + district * 22); k++) {
+      const size = 0.35 + scatter(k + 430) * 0.35;
+      disc(r, scatter(k + 310) * WIDTH, scatter(k + 570) * height, size, size - 0.25, '#f3ead2');
+    }
+  });
+  stamp(ctx, layer, 0, -height);
+  drawLanterns(ctx, {
+    count: RISING,
+    place: (k, now) => ({
+      x: 24 + ((k * 0.618034 + 0.12) % 1) * 432 + Math.sin(now * 0.2 + k * 1.7) * 6,
+      y: -height - 20 + wrap(scatter(k + 640) * (height + 40) - now * (3 + (k % 3)), height + 40),
+      size: 3 - (k % 3),
+    }),
+    time,
+    moon: [-200, 0, 0],
+  });
+  if (district !== RAIN) return;
+  ctx.save();
+  ctx.translate(0, -height);
+  drawRain(ctx, time, 0, height);
+  ctx.restore();
+}
+
+// Moonlight and glowing clouds reach the upper edge of a picture. Here they fade out below it.
+const SEAM = 46;
+export function drawHeadroomSeam(ctx: Context, district: number) {
+  const [zenith] = viewOf(district).sky;
+  ctx.fillStyle = shade(brush(ctx), [0, 0, 0, SEAM], [zenith, zenith + '00']);
+  ctx.fillRect(0, 0, WIDTH, SEAM);
+}
+
 export function drawRain(ctx: Context, time: number, camera: number, height = HEIGHT) {
   const r = brush(ctx);
   for (let k = 0; k < 80; k++) {

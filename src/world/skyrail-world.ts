@@ -59,8 +59,8 @@ import { HEARTS_BESIDE_SIGN, drawLabel, drawStepSign, drawTowerHearts } from './
 
 const GAP = 58;
 const GAP_AT = 270;
-const RAIL = 204;
-const TRAM_X = 150;
+export const RAIL = 204;
+export const TRAM_X = 150;
 const SIGN_AT = 75;
 const CELEBRATION = 1.65;
 const RESCUE = 1.5;

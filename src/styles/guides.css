@@ -327,10 +327,6 @@
   .practice-setup select {
     font-size: 16px;
   }
-  .practice-setup .practice-spelling-options .practice-tone-toggle {
-    min-height: 44px;
-    line-height: 1.4;
-  }
 }
 @media (max-width: 340px) {
   .practice-setup {

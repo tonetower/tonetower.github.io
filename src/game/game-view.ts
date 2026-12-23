@@ -26,7 +26,11 @@ function updateScene(app: HTMLElement, scene: HTMLElement, next: HTMLElement, wo
   if (world === 'tide') updateTyping(app, next);
   const nextScene = required(next, '.world-scene');
   const content = required(nextScene, '.scene-content');
-  required(scene, '.scene-content').replaceChildren(...Array.from(content.childNodes));
+  const talk = query(scene, '.stop-talk') && query(scene, '#continue-game');
+  const nextTalk = query(content, '.stop-talk') && query(content, '#continue-game');
+  // A conversation goes on. It does not start again when its button wakes up.
+  if (talk && nextTalk) talk.disabled = nextTalk.disabled;
+  else required(scene, '.scene-content').replaceChildren(...Array.from(content.childNodes));
   required(scene, '.world-sr-only').textContent = required(nextScene, '.world-sr-only').textContent;
   Object.assign(scene.dataset, nextScene.dataset);
   const layout = required(app, '.game-layout');

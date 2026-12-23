@@ -24,42 +24,6 @@
   height: auto;
   aspect-ratio: 2/1;
 }
-@media (max-width: 700px) {
-  #app[data-world='tide'] .game-layout[data-landing='true'] .world-scene {
-    height: 350px;
-    aspect-ratio: auto;
-  }
-  .game-layout[data-landing='true'] .rail-interlude {
-    top: 16px;
-    left: 4%;
-    width: calc(92% - 52px);
-    padding: 12px 14px;
-    box-shadow: none;
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 5px 9px;
-    align-items: center;
-  }
-  .game-layout[data-landing='true'] .rail-interlude > div {
-    display: contents;
-  }
-  .game-layout[data-landing='true'] .rail-interlude h2 {
-    font-size: 16px;
-    margin: 0 0 2px;
-    grid-column: 1/-1;
-  }
-  .game-layout[data-landing='true'] .rail-interlude .stop-speaker {
-    margin: 0;
-  }
-  .game-layout[data-landing='true'] .rail-interlude .primary {
-    font-size: 10px;
-    min-height: 44px;
-    max-width: 115px;
-    padding: 8px;
-    line-height: 1.4;
-  }
-}
-
 .home-world .answer-variants {
   margin-top: 3px;
 }

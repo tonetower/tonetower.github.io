@@ -299,8 +299,23 @@ test('first completion reveals a permanent friend at home @desktop', async ({ pa
     await page.clock.fastForward(1800);
     await page.clock.runFor(150);
     if (floor < 100 && floor % 20 === 0) {
-      await expect(page.locator('.scene-question #landing-title')).toBeFocused();
-      await expect(page.locator('.world-scene .tower-interlude')).toHaveCount(0);
+      // The later stops are seen on a phone.
+      if (floor === 60) await page.setViewportSize({ width: 390, height: 664 });
+      await expect(page.locator('.stop-talk #landing-title')).toBeFocused();
+      // Two guests and the sprout, one below the other and each on a single line
+      const bubbles = page.locator('.stop-talk :is(.bubble, #continue-game)');
+      await expect(bubbles).toHaveCount(3);
+      const line = await page
+        .locator('.bubbles')
+        .evaluate((node) => parseFloat(getComputedStyle(node).lineHeight));
+      let above = 0;
+      for (const bubble of await bubbles.all()) {
+        await expect(bubble).toBeInViewport({ ratio: 1 });
+        const { y, height } = required(await bubble.boundingBox());
+        expect(y).toBeGreaterThan(above);
+        expect(height).toBeLessThan(line * 2.3);
+        above = y + height;
+      }
       await page.locator('#continue-game').click();
       await page.clock.runFor(150);
     }

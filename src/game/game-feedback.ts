@@ -1,10 +1,10 @@
 import type { Run, LanguageProfile, ControllerPhase, GuestName } from '../types.ts';
 import { toneLabel } from '../ui/tone-presentation.ts';
 import { recordingIssueUrl } from '../ui/recording-report.ts';
-import { guestsAfter } from './new-year.ts';
-import { STOPS } from './story.ts';
+import { GO_ON, STOPS } from './story.ts';
 import { escape } from '../ui/dom.ts';
 import { progressUnit } from '../world/worlds.ts';
+import { speakersAt } from '../world/speakers.ts';
 
 export interface FeedbackState {
   audioFailed: boolean;
@@ -71,20 +71,31 @@ export function gameFeedback(
         ${label} <kbd>Enter</kbd> →
       </button>`;
   }
-  // The picture shows what is new. Only the guest who has just arrived says something.
-  function stop(className: string, action: string) {
-    const speaker = guests[guestsAfter(run.opened) - 1];
-    return /* HTML */ `<section class="${className}" aria-labelledby="landing-title">
-      <div>
-        <h2 id="landing-title" tabindex="-1">${STOPS[run.world][run.opened]}</h2>
-        <p class="stop-speaker">The ${speaker}</p>
+  // At a stop the guests talk in the picture, and the button is what the sprout calls out.
+  function stopTalk() {
+    if (phase !== 'landing' || terminal) return '';
+    const speakers = speakersAt(run.world, run.opened);
+    const lines = STOPS[run.world][run.opened];
+    const places = speakers.map(
+      ({ left, up }, i) => `--x${i}:${left.toFixed(3)};--y${i}:${up.toFixed(3)}`,
+    );
+    const spoken = lines.map(
+      (line, i) =>
+        `<span class="world-sr-only">The ${guests[speakers[i].guest ?? 0]}: </span>${line}`,
+    );
+    return /* HTML */ `<section
+      class="stop-talk"
+      aria-labelledby="landing-title"
+      style="${places.join(';')}"
+    >
+      <div class="bubbles">
+        <h2 id="landing-title" class="bubble" tabindex="-1">${spoken[0]}</h2>
+        <p class="bubble">${spoken[1]}</p>
+        ${towerContinue(GO_ON[run.world])}
+        ${'<i class="bubble-tail" aria-hidden="true"></i>'.repeat(speakers.length)}
       </div>
-      ${towerContinue(action)}
     </section>`;
   }
-  const railInterlude = () =>
-    isTide && phase === 'landing' && !terminal ? stop('rail-interlude', 'All aboard') : '';
-  const towerInterlude = () => stop('tower-interlude', 'Keep climbing');
   function towerContinue(label: string) {
     return (
       '<button class="primary" id="continue-game" type="button" ' +
@@ -190,8 +201,7 @@ export function gameFeedback(
   return {
     reviewActions,
     recordingReport,
-    railInterlude,
-    towerInterlude,
+    stopTalk,
     towerEnding,
     pauseMarkup,
     feedback: isTide ? railFeedback : towerFeedback,

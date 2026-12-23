@@ -291,15 +291,8 @@ export function createGameMarkup(state: () => Presentation) {
     const { run, phase, paused } = snapshot;
     const { manualPause, position, presentation, recovery, terminal, towerReady, victoryMessage } =
       options;
-    const {
-      reviewActions,
-      recordingReport,
-      railInterlude,
-      towerInterlude,
-      towerEnding,
-      pauseMarkup,
-      feedback,
-    } = gameFeedback(snapshot, options);
+    const { reviewActions, recordingReport, stopTalk, towerEnding, pauseMarkup, feedback } =
+      gameFeedback(snapshot, options);
     const showScenePause = manualPause && phase === 'landing';
     const inTowerLanding = !isTide() && phase === 'landing';
     const actions = reviewActions();
@@ -312,15 +305,11 @@ export function createGameMarkup(state: () => Presentation) {
     >
       ${controlsMarkup(showScenePause)}
       <div class="scene-question" tabindex="-1">
-        ${
-          inTowerLanding
-            ? towerInterlude()
-            : /* HTML */ ` ${promptMarkup(['review', 'correct', 'landing'].includes(phase), manualPause && !showScenePause)}
-              ${feedback()} ${towerEnding()}`
-        }
+        ${promptMarkup(['review', 'correct', 'landing'].includes(phase), manualPause && !showScenePause)}
+        ${feedback()} ${towerEnding()}
       </div>
       <div class="scene-frame">
-        ${worldScene(run.config.challenge, { position, phase: paused ? 'paused' : phase, content: isTide() ? railInterlude() : toneButtons(position - 1) + (actions ? `<div class="scene-review-action">${actions}</div>` : ''), count: run.choices.length })}
+        ${worldScene(run.config.challenge, { position, phase: paused ? 'paused' : phase, content: isTide() ? stopTalk() : toneButtons(position - 1) + stopTalk() + (actions ? `<div class="scene-review-action">${actions}</div>` : ''), count: run.choices.length })}
       </div>
       ${isTide() ? /* HTML */ `<div class="typing-slot">${typedForm(actions)}</div>` : ''}
       <div class="game-panel">

@@ -261,7 +261,7 @@ function home(world?: Challenge, initialPractice = false) {
       (practiceMode ? toGame : toPractice).focus({ preventScroll: true });
     };
     if (practiceMode) {
-      bindPracticeSetup(variants, config, profile, progress.settings.script, () => {
+      bindPracticeSetup(variants, config, profile, () => {
         progress.settings.practice[challenge] = { ...config };
         persist();
         select(value);
@@ -661,10 +661,7 @@ for (const option of scriptOptions) {
     progress.settings.script = script;
     persist();
     applyScript(script);
-    if (screen === 'home') {
-      const language = textLanguage(profile, script);
-      queryAll(app, '.practice-example span[lang]').forEach((example) => (example.lang = language));
-    } else if (screen === 'sounds') {
+    if (screen === 'sounds') {
       navigate(pageFromLocation(new URL(location.href), appBase, profile), {
         replace: true,
         focus: false,

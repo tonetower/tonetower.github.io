@@ -97,7 +97,7 @@ export function drawFloorGauge(ctx: Context, s: WorldFrame) {
         }
         r(x, y, 2, 3, index < cleared ? ACCENTS[4 - tier][1] : P.shade);
       }
-  drawStepSign(ctx, 'FLOOR ' + String(floor).padStart(2, '0'));
+  drawStepSign(ctx, 'FLOOR ' + String(floor).padStart(2, '0'), s.top);
 }
 
 export function drawTowerHearts(

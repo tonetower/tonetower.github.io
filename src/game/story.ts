@@ -10,22 +10,24 @@ export function listed(things: readonly string[]) {
   return shown.join(', ') + (last && ' and ' + last);
 }
 
-// At every stop the newest guest says one thing.
-export const STOPS: Record<Challenge, Record<number, string>> = {
+// At every stop the two newest guests exchange a few words, and the sprout calls to go on.
+// The animals change with the year, so the lines suit all of them.
+export const STOPS: Record<Challenge, Record<number, readonly [string, string]>> = {
   tone: {
-    20: '“I saw your light from far away. Keep going!”',
-    40: '“Did you hear that? Someone behind the doors is humming.”',
-    60: '“The stairs end here. From now on you take a lantern.”',
-    80: '“The Nian isn’t angry. I think it’s afraid of the dark.”',
+    20: ['We could see your light!', 'Go on, light the way!'],
+    40: ['Did you hear humming?', 'It came from the doors…'],
+    60: ['No more stairs? Now what?', 'Now we go by lantern!'],
+    80: ['Is the Nian angry with us?', 'It’s afraid of the dark.'],
   },
   tide: {
-    20: '“Is this the last train home? Then I’m just in time.”',
-    40: '“Twelve of us were invited. Who is still missing?”',
-    60: '“A koi has been following us. How kind.”',
-    80: '“I can hear the Heavenly River already!”',
-    100: '“Look, the magpies are building the bridges for us.”',
+    20: ['Is this the last train home?', 'It is! Quick, sit next to me.'],
+    40: ['Twelve of us were invited.', 'So who is still missing?'],
+    60: ['There’s a koi following us.', 'It catches us when we fall!'],
+    80: ['I can hear the Heavenly River!', 'Sorry, that was my stomach.'],
+    100: ['The magpies are building bridges!', 'They learned it from the sprout.'],
   },
 };
+export const GO_ON: Record<Challenge, string> = { tone: 'Up we go!', tide: 'All aboard!' };
 
 export const ENDINGS: Record<Challenge, { title: string; text: string }> = {
   tone: { title: 'The New Year has begun.', text: 'It was only afraid of the dark.' },

@@ -56,7 +56,13 @@ test.each(['click', 'Enter'])(
     assert.strictEqual(depart.disabled, false);
     const requests = h.requests.length;
     if (action === 'click') depart.click();
-    else fire(h.document.body, 'keydown', { key: 'Enter' });
+    else {
+      // This Enter was meant for the answer, which had already been taken.
+      fire(h.document.body, 'keydown', { key: 'Enter' });
+      assert.strictEqual(h.controller.phase, 'landing');
+      h.time.advance(700);
+      fire(h.document.body, 'keydown', { key: 'Enter' });
+    }
     assert.strictEqual(h.controller.phase, 'listening');
     assert.strictEqual(h.controller.state.opened, 20);
     assert.strictEqual(h.requests.length, requests + 1);
@@ -106,9 +112,11 @@ test('Skyrail gives each crossing 900ms, keeps typing enabled, and leaves checkp
   required(h.app, '#transcription-answer').value = h.controller.state.expected();
   fire(required(h.app, '#typed-form'), 'submit');
   assert.strictEqual(h.controller.phase, 'landing');
-  const stop = required(h.app, '.rail-interlude');
-  assert.match(stop.textContent, /Is this the last train home\?[^]*The monkey/);
-  assert.match(required(h.app, '#continue-game').textContent, /All aboard/);
+  const talk = required(h.app, '.world-scene .stop-talk');
+  assert.match(
+    talk.textContent,
+    /The monkey: Is this the last train home\?[^]*The goat: It is![^]*All aboard!/,
+  );
   h.time.advance(10000);
   assert.strictEqual(h.controller.phase, 'landing');
   h.click('#continue-game');
@@ -116,7 +124,7 @@ test('Skyrail gives each crossing 900ms, keeps typing enabled, and leaves checkp
   h.controller.dispose();
 });
 
-test('Tower checkpoints greet the newest guest, restore lives and wait for Continue', async () => {
+test('Tower checkpoints let the guests talk, restore lives and wait for Continue', async () => {
   const h = harness();
   h.controller.start({
     challenge: 'tone',
@@ -134,16 +142,19 @@ test('Tower checkpoints greet the newest guest, restore lives and wait for Conti
   });
   assert.strictEqual(h.controller.phase, 'landing');
   assert.strictEqual(h.controller.state.lives, h.controller.state.maxLives);
-  const landing = required(h.app, '.scene-question .tower-interlude');
-  assert.match(landing.textContent, /I saw your light from far away[^]*The monkey/);
-  assert.match(required(h.app, '#continue-game').textContent, /Keep climbing/);
-  assert.strictEqual(h.app.querySelector('.world-scene .tower-interlude'), null);
+  const talk = required(h.app, '.world-scene .stop-talk');
+  assert.match(
+    talk.textContent,
+    /The goat: We could see your light![^]*The monkey: Go on, light the way![^]*Up we go!/,
+  );
   assert.strictEqual(required(h.app, '#continue-game').disabled, true);
   h.click('#continue-game');
   assert.strictEqual(h.controller.phase, 'landing');
   assert.strictEqual(h.app.querySelectorAll('#continue-game').length, 1);
   h.time.advance(10000);
   assert.strictEqual(h.controller.phase, 'landing');
+  assert.strictEqual(required(h.app, '#continue-game').disabled, false);
+  assert.strictEqual(h.app.querySelector('.stop-talk'), talk);
   h.click('#continue-game');
   assert.strictEqual(h.controller.state.choices.length, 3);
   assert.strictEqual(h.controller.state.opened, 20);

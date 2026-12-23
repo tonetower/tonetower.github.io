@@ -3,13 +3,8 @@ import { requireProfile } from '../languages/profile.ts';
 import { toneDefinition, toneLabel, toneSymbolMarkup } from './tone-presentation.ts';
 import { defaultPractice } from '../game/game-core.ts';
 import { escape, query, queryAll } from './dom.ts';
-import { textLanguage } from '../languages/text-language.ts';
 
-function practiceSetupMarkup(
-  config: ExerciseConfig,
-  profile: LanguageProfile,
-  script = profile.defaultScript,
-) {
+function practiceSetupMarkup(config: ExerciseConfig, profile: LanguageProfile) {
   requireProfile(profile);
   const options = (entries: (readonly [string | number, string])[], value: string | number) =>
     entries
@@ -20,14 +15,25 @@ function practiceSetupMarkup(
           </option>`,
       )
       .join('');
-  const tone = config.challenge === 'tone',
-    includeTones = config.variant === 'full';
+  const tone = config.challenge === 'tone';
   const numbered = profile.toneNotation === 'numbers';
-  const exampleParts = profile.example.parts.map((part) => {
-    const value = profile.practiceSpelling(part, config.spellingFocus);
-    if (includeTones) return value;
-    return profile.concealWord ? profile.withoutTones(value) : value.replace(/[0-9]/g, '');
-  });
+  // What has to be typed for the example word. A single syllable is one that has a tone to type.
+  const toned = Math.max(
+    0,
+    profile.example.parts.findIndex((part) => profile.withoutTones(part) !== part),
+  );
+  const typed = (variant: string, target: string) => {
+    const parts = profile.example.parts.map((part) => {
+      const value = profile.practiceSpelling(part, config.spellingFocus);
+      if (variant === 'full') return value;
+      return profile.concealWord ? profile.withoutTones(value) : value.replace(/[0-9]/g, '');
+    });
+    return target === 'whole' ? parts.join(' ') : parts[toned];
+  };
+  const choice = (setting: 'variant' | 'target', value: string, label: string, example: string) =>
+    `<button type="button" data-practice-choice="${setting}" value="${value}" aria-pressed="${config[setting] === value}">${label} <small>${escape(example)}</small></button>`;
+  const answerStyle = `<div class="answer-variants" role="group" aria-label="Answer style">${choice('variant', 'spelling', 'Without tones', typed('spelling', config.target))}${choice('variant', 'full', 'With tones', typed('full', config.target))}</div>`;
+  const wordLength = `<div class="answer-variants" role="group" aria-label="Word length">${choice('target', 'whole', 'Whole words', typed(config.variant, 'whole'))}${choice('target', 'highlighted', 'One syllable', typed(config.variant, 'highlighted'))}</div>`;
   return /* HTML */ `<div class="practice-setup">
     ${
       tone
@@ -67,52 +73,29 @@ function practiceSetupMarkup(
               </select></label
             >`
         : /* HTML */ `${
-              profile.spellingFocuses.length > 1
-                ? /* HTML */ `<label
-                    >What to practise<select data-practice-setting="spellingFocus">
-                      ${options(
-                        [
-                          ...profile.spellingFocuses.map(
-                            (focus) =>
-                              [
-                                focus,
-                                focus === 'full'
-                                  ? 'Full spelling'
-                                  : focus === 'initials'
-                                    ? 'Initials only'
-                                    : 'Finals only',
-                              ] as const,
-                          ),
-                        ],
-                        config.spellingFocus,
-                      )}
-                    </select></label
-                  >`
-                : ''
-            }
-            <div class="practice-spelling-options">
-              <label class="practice-tone-toggle"
-                ><input
-                  type="checkbox"
-                  data-practice-setting="variant"
-                  ${config.variant === 'full' ? 'checked' : ''}
-                />
-                Include tones</label
-              ><label class="practice-tone-toggle"
-                ><input
-                  type="checkbox"
-                  data-practice-setting="target"
-                  ${config.target === 'highlighted' ? 'checked' : ''}
-                />
-                Single syllable only</label
-              >
-            </div>
-            <p class="practice-example">
-              <span lang="${escape(textLanguage(profile, script))}"
-                >${escape(profile.example.text)}</span
-              >
-              → ${config.target === 'whole' ? exampleParts.join(' ') : exampleParts[0]}
-            </p>`
+            profile.spellingFocuses.length > 1
+              ? /* HTML */ `<label
+                  >What to practise<select data-practice-setting="spellingFocus">
+                    ${options(
+                      [
+                        ...profile.spellingFocuses.map(
+                          (focus) =>
+                            [
+                              focus,
+                              focus === 'full'
+                                ? 'Full spelling'
+                                : focus === 'initials'
+                                  ? 'Initials only'
+                                  : 'Finals only',
+                            ] as const,
+                        ),
+                      ],
+                      config.spellingFocus,
+                    )}
+                  </select></label
+                >`
+              : ''
+          }`
     }<label class="practice-session-length"
       >Session length<select data-practice-setting="length">
         ${options(
@@ -125,7 +108,7 @@ function practiceSetupMarkup(
           config.length,
         )}
       </select></label
-    >
+    >${tone ? '' : answerStyle + wordLength}
   </div>`;
 }
 
@@ -161,10 +144,9 @@ export function bindPracticeSetup(
   variants: HTMLElement,
   config: ExerciseConfig,
   profile: LanguageProfile,
-  script: string,
   save: () => void,
 ) {
-  variants.innerHTML = practiceSetupMarkup(config, profile, script);
+  variants.innerHTML = practiceSetupMarkup(config, profile);
   queryAll(variants, '[data-practice-tone]').forEach(
     (button) =>
       (button.onclick = () => {
@@ -181,16 +163,23 @@ export function bindPracticeSetup(
         query(variants, '[data-practice-tone="' + tone + '"]')!.focus({ preventScroll: true });
       }),
   );
+  queryAll(variants, '[data-practice-choice]').forEach((button) => {
+    button.onclick = () => {
+      const value = button.getAttribute('value');
+      if (value === 'spelling' || value === 'full') config.variant = value;
+      if (value === 'whole' || value === 'highlighted') {
+        config.target = value;
+        config.singleSyllableOnly = value === 'highlighted';
+      }
+      save();
+      query(variants, `[data-practice-choice][value="${value}"]`)!.focus({ preventScroll: true });
+    };
+  });
   queryAll(variants, '[data-practice-setting]').forEach(
     (input) =>
       (input.onchange = () => {
         const key = input.dataset.practiceSetting;
-        if (key === 'variant' && input instanceof HTMLInputElement)
-          config.variant = input.checked ? 'full' : 'spelling';
-        else if (key === 'target' && input instanceof HTMLInputElement) {
-          config.target = input.checked ? 'highlighted' : 'whole';
-          config.singleSyllableOnly = input.checked;
-        } else if (key === 'length')
+        if (key === 'length')
           config.length = input.value === 'endless' ? 'endless' : Number(input.value);
         else if (key === 'choices') config.choices = Number(input.value);
         else if (

@@ -218,6 +218,8 @@ const SEATS: readonly (readonly [x: number, y: number])[] = [
   [BANQUET_AT + 22.5, -17],
 ];
 const SEATED = 0.6;
+// The seat of the sprout, from the middle of the car
+export const DRIVER = { x: 70 - BODY / 2, y: -18 };
 const PARTS = {
   cabin: (r: Brush, level: number) => paintCabin(r, ROOM.x, ROOM.y, level),
   front: (r: Brush, level: number) => paintFront(r, ROOM.x, ROOM.y, level),
@@ -237,6 +239,7 @@ export function seatAt(index: number, x: number, y: number, level: number) {
     x: snap(x) - BODY / 2 + across,
     y: snap(y) + up - (onRoof && level >= 4 ? 3 : 0),
     size: SEATED,
+    inside: index < WINDOW_SEATS,
   };
 }
 type Riders = Pick<Tram, 'x' | 'y' | 'level' | 'time' | 'happy'>;
@@ -313,7 +316,8 @@ export function drawTram(ctx: Context, tram: Tram) {
   seat(5, 6, 7, 8);
   layer('cabin');
   seat(0, 1, 2);
-  if (passenger) drawSprout(ctx, left + 70, ground - 18, { ...passenger, seated: true });
+  if (passenger)
+    drawSprout(ctx, left + BODY / 2 + DRIVER.x, ground + DRIVER.y, { ...passenger, seated: true });
   layer('front');
   if (level >= 1) drawPennant(r, left + 3, ground - (level >= 4 ? 58 : 53), time, speed);
   for (const at of [12, 30, 48]) glow(ctx, left + at, ground - 33, 20, M.flame, 0.3);

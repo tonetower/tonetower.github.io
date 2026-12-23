@@ -144,14 +144,15 @@ function paintTerrace(ctx: Context, district: number) {
 }
 
 // Whoever has seen the light so far comes to the terrace. The two who are new hurry in last.
-const PLACES = [198, 172, 146, 120, 94, 70, 44, 20];
+export const VISITORS = [198, 172, 146, 120, 94, 70, 44, 20];
 const NEW = 2;
+export const TEA_SEAT = { x: 346, y: 222 };
 function drawVisitors(ctx: Context, s: WorldFrame, age: number) {
   const here = (s.guests ?? []).slice(0, guestsAfter(s.progress));
   here.toReversed().forEach((guest, k) => {
-    const come = k < NEW ? clamp((age - 0.9 - k * 0.35) / 1.5) : 1;
+    const come = k < NEW ? clamp((age - 0.2 - k * 0.15) / 1.1) : 1;
     drawGuest(ctx, guest, {
-      x: between(-24, PLACES[k], come),
+      x: between(-24, VISITORS[k], come),
       y: k % 2 ? 224 : 229,
       time: s.time + k * 0.6,
       reduced: s.reduced,
@@ -182,7 +183,7 @@ export function drawRest(ctx: Context, s: WorldFrame) {
   // It sits down at the table and looks at the moon.
   const walk = clamp((age - STAIR_SECONDS) / 1.1);
   const seated = walk >= 1;
-  drawSprout(ctx, between(STAIRS_AT, 346, walk), seated ? 222 : 230 - walk * 5, {
+  drawSprout(ctx, between(STAIRS_AT, TEA_SEAT.x, walk), seated ? TEA_SEAT.y : 230 - walk * 5, {
     ...pose,
     walking: !seated,
     seated,

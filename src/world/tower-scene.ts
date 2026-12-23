@@ -66,7 +66,7 @@ export function drawTower(ctx: Context, s: WorldFrame) {
   ctx.restore();
   if (s.scene === 'tower-rest') {
     drawFloorGauge(ctx, { ...s, floor: Math.max(0, s.progress - 1) });
-    drawTowerHearts(ctx, s);
+    drawTowerHearts(ctx, s, { y: (s.top ?? 0) + 5 });
     return;
   }
   if (frame.result === 'success') drawAnswer(ctx, frame, sky);

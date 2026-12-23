@@ -84,30 +84,6 @@
 .practice-tones p {
   margin-top: 6px;
 }
-.practice-setup .practice-tone-toggle {
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-  color: var(--cream);
-  min-height: 30px;
-}
-.practice-tone-toggle input {
-  accent-color: var(--teal);
-  width: 16px;
-  height: 16px;
-}
-.practice-example {
-  padding: 8px 10px;
-  background: #203743;
-}
-.practice-setup .practice-session-length {
-  border-top: 1px solid #405b65;
-  padding-top: 10px;
-  font-size: 10px;
-}
-.practice-session-length select {
-  font-size: 11px;
-}
 .difficulty-options button {
   display: flex;
   flex-direction: column;
@@ -172,18 +148,13 @@
   gap: 10px;
 }
 .practice-tones,
-.practice-example {
+.practice-setup > .answer-variants,
+.practice-session-length:first-child {
   grid-column: 1/-1;
 }
-.practice-setup .practice-session-length {
-  border: 0;
-  padding: 0;
-}
-.practice-setup .practice-tone-toggle {
-  align-self: center;
-}
-.practice-setup .practice-example {
-  font-size: 11px;
+.home-world .home-map-layout .practice-setup > .answer-variants {
+  gap: 10px;
+  margin: 0;
 }
 .home-world .home-map-layout .practice-setup select {
   width: 100%;
@@ -198,9 +169,6 @@
   aspect-ratio: auto;
   height: 100%;
 }
-.practice-setup .practice-example {
-  grid-column: 1/-1;
-}
 @media (max-width: 900px) {
   .home-world .home-map-layout > .stage {
     height: auto;
@@ -210,21 +178,6 @@
 
 .home-world .home-map-layout > .dock {
   min-height: 530px;
-}
-.practice-spelling-options {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  align-self: center;
-}
-.practice-setup .practice-spelling-options label {
-  font-size: 10px;
-  min-height: 25px;
-}
-.practice-setup .practice-spelling-options input {
-  width: 14px;
-  height: 14px;
-  flex-shrink: 0;
 }
 .practice-tone-options button {
   display: flex;
@@ -268,51 +221,6 @@
     sans-serif;
   text-wrap: balance;
 }
-@media (max-width: 700px) {
-  .practice-spelling-options {
-    gap: 5px;
-  }
-  .practice-setup .practice-spelling-options label {
-    line-height: 1.4;
-  }
-}
-
 .site-footer {
   justify-content: flex-end;
-}
-
-.practice-setup .practice-spelling-options {
-  width: 100%;
-  align-items: stretch;
-  align-self: end;
-}
-.practice-setup .practice-spelling-options .practice-tone-toggle {
-  align-self: stretch;
-  display: grid;
-  grid-template-columns: 16px minmax(0, 1fr);
-  justify-content: start;
-  gap: 8px;
-  min-height: 26px;
-  margin: 0;
-  text-align: left;
-}
-.practice-setup .practice-spelling-options input {
-  margin: 0;
-  width: 14px;
-  height: 14px;
-}
-
-.practice-setup .practice-spelling-options {
-  gap: 0;
-  align-self: center;
-}
-.practice-setup .practice-spelling-options .practice-tone-toggle {
-  grid-template-columns: 14px minmax(0, 1fr);
-  gap: 6px;
-  min-height: 21px;
-  line-height: 1.25;
-}
-.practice-setup .practice-spelling-options input {
-  width: 13px;
-  height: 13px;
 }
