@@ -74,7 +74,7 @@ test('Skyrail landings and progress describe spans', async () => {
   fire(input, 'input');
   assert.strictEqual(h.controller.phase, 'landing');
   assert.match(h.app.innerHTML, /20 bridges built/);
-  assert.match(h.app.innerHTML, /Depart when ready/);
+  assert.match(h.app.innerHTML, /All aboard/);
   assert.notMatch(h.app.innerHTML, /Continue the ascent/);
   h.controller.dispose();
 });
@@ -106,8 +106,9 @@ test('Skyrail gives each crossing 900ms, keeps typing enabled, and leaves checkp
   required(h.app, '#transcription-answer').value = h.controller.state.expected();
   fire(required(h.app, '#typed-form'), 'submit');
   assert.strictEqual(h.controller.phase, 'landing');
-  assert.match(h.app.innerHTML, /The monkey is aboard\./);
-  assert.match(h.app.innerHTML, /Lantern train/);
+  const stop = required(h.app, '.rail-interlude');
+  assert.match(stop.textContent, /Is this the last train home\?[^]*The monkey/);
+  assert.match(required(h.app, '#continue-game').textContent, /All aboard/);
   h.time.advance(10000);
   assert.strictEqual(h.controller.phase, 'landing');
   h.click('#continue-game');
@@ -115,7 +116,7 @@ test('Skyrail gives each crossing 900ms, keeps typing enabled, and leaves checkp
   h.controller.dispose();
 });
 
-test('Tower checkpoints name the next district, restore lives and wait for Continue', async () => {
+test('Tower checkpoints greet the newest guest, restore lives and wait for Continue', async () => {
   const h = harness();
   h.controller.start({
     challenge: 'tone',
@@ -134,10 +135,8 @@ test('Tower checkpoints name the next district, restore lives and wait for Conti
   assert.strictEqual(h.controller.phase, 'landing');
   assert.strictEqual(h.controller.state.lives, h.controller.state.maxLives);
   const landing = required(h.app, '.scene-question .tower-interlude');
-  assert.match(landing.textContent, /Landing 20/i);
-  assert.match(landing.textContent, /The goat and the monkey saw your\s+light\./);
-  assert.match(landing.textContent, /Next:\s+Rain Gallery, 3 doors\./);
-  assert.match(landing.textContent, /All lives restored/);
+  assert.match(landing.textContent, /I saw your light from far away[^]*The monkey/);
+  assert.match(required(h.app, '#continue-game').textContent, /Keep climbing/);
   assert.strictEqual(h.app.querySelector('.world-scene .tower-interlude'), null);
   assert.strictEqual(required(h.app, '#continue-game').disabled, true);
   h.click('#continue-game');
@@ -392,8 +391,8 @@ test('Tower progress exposes the full height while Skyrail retains its journey r
     h.controller.start({ challenge });
     h.audio();
     await flush();
-    if (challenge === 'tone') assert.match(h.app.innerHTML, /0 \/ 100 floors climbed/);
-    else assert.notMatch(h.app.innerHTML, /of 100|\/ 100|aria-valuemax="100"/);
+    assert.match(h.app.innerHTML, challenge === 'tone' ? /0 floors climbed/ : /0 bridges built/);
+    assert.notMatch(h.app.innerHTML, /of 1[02]0|\/ 1[02]0|aria-valuemax/);
     h.controller.dispose();
   }
 });

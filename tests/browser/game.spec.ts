@@ -299,22 +299,51 @@ test('first completion reveals a permanent friend at home @desktop', async ({ pa
     await page.clock.fastForward(1800);
     await page.clock.runFor(150);
     if (floor < 100 && floor % 20 === 0) {
-      await expect(page.locator('.scene-question .tower-interlude')).toContainText(
-        'All lives restored',
-      );
+      await expect(page.locator('.scene-question #landing-title')).toBeFocused();
       await expect(page.locator('.world-scene .tower-interlude')).toHaveCount(0);
       await page.locator('#continue-game').click();
       await page.clock.runFor(150);
     }
   }
-  await expect(page.locator('.homecoming-message')).toContainText('The Nian lives there now, too.');
+  await expect(page.locator('.homecoming-message')).toHaveText(/^New at home: the rabbit, the rat/);
   await page.locator('#ending-home').click();
-  await expect(page.getByRole('button', { name: 'Visit the Nian' })).toBeVisible();
-  await expect(page.locator('#home-reward-status')).toContainText('have moved in at home.');
+  await expect(page.getByRole('button', { name: 'Visit the rabbit' })).toBeVisible();
+  await expect(page.locator('#home-reward-status')).toContainText('New at home: the rabbit');
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Visit the Nian' })).toBeVisible();
-  await expect(page.locator('.home-friend')).toHaveCount(11);
+  await expect(page.getByRole('button', { name: 'Visit the rabbit' })).toBeVisible();
+  await expect(page.locator('.home-friend')).toHaveCount(3);
 });
+
+test('Backspace outside of the answer never reaches the browser', async ({ page }) => {
+  await start(page, 'tide');
+  const field = page.locator('#transcription-answer');
+  await expect(field).toBeEnabled();
+  await page.evaluate(() => {
+    document.body.dataset.swallowed = '';
+    window.addEventListener('keydown', (event) => {
+      if (event.key === 'Backspace')
+        document.body.dataset.swallowed += event.defaultPrevented ? 'y' : 'n';
+    });
+  });
+  await field.fill('ab');
+  await field.press('Backspace');
+  await expect(field).toHaveValue('a');
+  await field.evaluate((input) => input.blur());
+  await page.keyboard.press('Backspace');
+  await expect(page.locator('body')).toHaveAttribute('data-swallowed', 'ny');
+});
+
+for (const challenge of ['tone', 'tide'] as const) {
+  test(`the ${challenge} scene fills a large window without scrolling`, async ({ page }) => {
+    test.skip(required(page.viewportSize()).width < 701, 'Phones have a layout of their own.');
+    await page.setViewportSize({ width: 1920, height: 950 });
+    await start(page, challenge);
+    const scene = required(await page.locator('.world-scene').boundingBox());
+    expect(scene.width).toBeGreaterThan(1050);
+    expect(scene.height).toBeGreaterThan(480);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(950);
+  });
+}
 
 test('missed-sound practice retains multi-syllable recordings from the tower', async ({ page }) => {
   // Force every missed recording to be a word, so the default single-syllable filter cannot hide it.

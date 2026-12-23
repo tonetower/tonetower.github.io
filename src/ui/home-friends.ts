@@ -1,7 +1,13 @@
+import type { nextPrize } from '../game/homecoming.ts';
 import type { HomeFriend } from '../world/home-rewards.ts';
 // What everybody at home has to say when they are visited, one line after the other
 
 export const FRIEND_LINES: Record<HomeFriend, readonly string[]> = {
+  sprout: [
+    'The sprout pats its satchel. “Two leaves, two ears and a spare scarf. We are ready.”',
+    '“When I listen very hard, my leaves stand up. I can’t help it.”',
+    '“I was planted on the ground floor. Look how far we have come.”',
+  ],
   goat: [
     'The goat looks up from a letter. “Your light came over the hill, and then I heard the words. Every tone was right.”',
     '“I write the wishes for the doors. What would you like on yours?”',
@@ -78,6 +84,16 @@ export const FRIEND_LINES: Record<HomeFriend, readonly string[]> = {
     '“Nian means year. So when I come home, a new one can begin.”',
   ],
 };
+// The sprout knows who would like to move in next.
+const PLACES = {
+  tone: 'at the top of Tone Tower',
+  spelling: 'at the end of Skyrail without tones',
+  full: 'at the end of Skyrail with tones',
+};
+export const sproutLine = (next: ReturnType<typeof nextPrize>) =>
+  next
+    ? `“The ${next.guest} would love to live here. It is waiting ${PLACES[next.way]}, on ${next.level[0].toUpperCase() + next.level.slice(1)}.”`
+    : '“Everybody is home. Even the New Year!”';
 // The animal whose year it is gets the first word.
 export const hostLine = (host: string) =>
   `The ${host} waves from the best seat in the sky. “This is my year, and you were the one who found me.”`;

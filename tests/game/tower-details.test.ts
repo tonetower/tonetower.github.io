@@ -20,6 +20,6 @@ test('the full tower stays visible and lights exactly one window per completed f
     drawFloorGauge(ctx, worldFrame({ progress, floor: Math.min(99, progress) }));
     assert.equal(windows.length, 100);
     assert.equal(windows.filter((color) => color !== P.shade).length, progress);
-    assert.ok(labels.some((label) => label.includes('/ 100')));
+    assert.ok(labels.length > 0 && labels.every((label) => !label.includes('/')));
   }
 });

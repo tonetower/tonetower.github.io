@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { newYearGuests, guestsAfter } from '../../src/game/new-year.ts';
-import { endingOf, guestList } from '../../src/game/story.ts';
+import { listed } from '../../src/game/story.ts';
 import { cantonese, mandarin, vietnamese } from '../../src/languages/profiles.ts';
 
 const on = (day: string, profile = cantonese) => newYearGuests(profile, new Date(day + 'T12:00'));
@@ -40,11 +40,12 @@ test('one guest arrives for every ten steps', () => {
   expect([0, 9, 10, 39, 100, 119, 120].map(guestsAfter)).toEqual([0, 0, 1, 3, 10, 11, 12]);
 });
 
-test('guests are listed in one short sentence', () => {
-  expect(guestList([])).toBe('');
-  expect(guestList(['goat'])).toBe('The goat');
-  expect(guestList(['goat', 'monkey'])).toBe('The goat and the monkey');
-  expect(guestList(['goat', 'monkey', 'rooster'])).toBe('The goat, the monkey and the rooster');
-  expect(guestList(['goat', 'monkey', 'rooster', 'dog'])).toBe('The goat, the monkey and 2 more');
-  expect(endingOf('tide', 'horse').text).toContain('The horse');
+test('a list stays short', () => {
+  expect(listed([])).toBe('');
+  expect(listed(['the goat'])).toBe('the goat');
+  expect(listed(['the goat', 'the monkey'])).toBe('the goat and the monkey');
+  expect(listed(['the goat', 'the monkey', 'a kite'])).toBe('the goat, the monkey and a kite');
+  expect(listed(['the goat', 'the monkey', 'a kite', 'the dog'])).toBe(
+    'the goat, the monkey and 2 more',
+  );
 });

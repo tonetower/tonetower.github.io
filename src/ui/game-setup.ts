@@ -1,7 +1,9 @@
-import { challenges, RAIL_DIFFICULTIES, RAIL_PACE, TONE_VARIANTS } from '../game/game-core.ts';
+import { challenges, RAIL_DIFFICULTIES, TONE_VARIANTS } from '../game/game-core.ts';
+import { LEVELS, prizesOf, winsOf } from '../game/homecoming.ts';
 import { textLanguage } from '../languages/text-language.ts';
 import type { LanguageProfile, Progress, Challenge } from '../types.ts';
 import { queryAll, required, escape } from './dom.ts';
+import { guestPortrait } from './guest-portrait.ts';
 
 const titleCase = (value: string) => value[0].toUpperCase() + value.slice(1);
 const difficultyName = (d: string) => titleCase(d || 'normal');
@@ -18,21 +20,16 @@ const heartPreview = (count: number) =>
   ).join('') +
   '</span>';
 
-// What makes one level of Skyrail harder than the other
-function railPace(difficulty: string) {
-  const { seconds, wholeFrom } = RAIL_PACE[difficulty];
-  return `${seconds[0]} seconds for a word at first, ${seconds.at(-1)} near the end. ${
-    wholeFrom ? `Whole words after bridge ${wholeFrom}.` : 'Whole words from the first bridge.'
-  }`;
-}
-
 export function bindGameSetup(
   variants: HTMLElement,
-  challenge: Challenge,
-  profile: LanguageProfile,
-  settings: Progress['settings'],
+  {
+    challenge,
+    profile,
+    progress,
+  }: { challenge: Challenge; profile: LanguageProfile; progress: Progress },
   refresh: () => void,
 ) {
+  const { settings } = progress;
   const rail = challenge === 'tide';
   const key = rail ? 'tideVariant' : 'toneVariant';
   const variant = settings[key];
@@ -51,8 +48,7 @@ export function bindGameSetup(
     </div>
     ${
       rail
-        ? /* HTML */ `<p class="rail-pace">${railPace(selectedDifficulty)}</p>
-            <div class="answer-variants" role="group" aria-label="Answer style">
+        ? /* HTML */ `<div class="answer-variants" role="group" aria-label="Answer style">
               ${challenges.tide.variants
                 .map(
                   (v) =>
@@ -75,6 +71,13 @@ export function bindGameSetup(
             </div>`
         : ''
     }`;
+  // Every level shows who would come home after a win.
+  const way = rail ? (variant === 'full' ? 'full' : 'spelling') : 'tone';
+  const prizes = prizesOf(way, profile);
+  queryAll(variants, '.difficulty-options button').forEach((button) => {
+    const level = LEVELS.indexOf(button.dataset.difficulty ?? button.dataset.variant ?? '');
+    button.append(guestPortrait(prizes[level], level < winsOf(progress)[way]));
+  });
   queryAll(variants, '[data-variant]').forEach(
     (b) =>
       (b.onclick = () => {

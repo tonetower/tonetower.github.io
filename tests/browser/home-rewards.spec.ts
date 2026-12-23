@@ -6,7 +6,7 @@ const saved = {
   version: 3,
   records: {
     tone: { easy: win, normal: win, hard: win, extreme: win },
-    tide: { spelling: { easy: win, normal: win }, full: { hard: win, extreme: win } },
+    tide: { spelling: { extreme: win }, full: { hard: win, extreme: win } },
   },
 };
 const visit = (page: Page, name: string) =>
@@ -14,23 +14,22 @@ const visit = (page: Page, name: string) =>
 // The seat of honour changes every New Year, so the tests stay in one.
 const YEAR = new Date('2026-12-23T12:00:00Z');
 
-test('the opening story plays once and stays behind its button', async ({ page }) => {
+test('the story waits behind its button', async ({ page }) => {
   await page.goto('/cantonese/');
   const caption = page.locator('.story-caption');
-  await expect(caption).toContainText('twelve animals race to the gate of heaven');
   await expect(page.locator('#start-adventure')).toBeEnabled();
+  await expect(caption).toBeHidden();
+  await page.locator('#open-story').click();
+  await expect(page.locator('#next-story')).toBeFocused();
+  await expect(caption).toContainText('twelve animals race to the gate of heaven');
   await page.locator('#next-story').click();
   await expect(caption).toContainText('the New Year is late');
   await page.locator('#next-story').click();
   await expect(caption).toContainText('A lantern only lights up');
   await page.locator('#next-story').click();
   await expect(caption).toBeHidden();
-  await page.reload();
-  await expect(page.locator('#open-story')).toBeVisible();
-  await expect(caption).toBeHidden();
   await page.locator('#open-story').click();
   await expect(caption).toContainText('twelve animals');
-  await expect(page.locator('#next-story')).toBeFocused();
   await page.locator('#skip-story').click();
   await expect(caption).toBeHidden();
   await expect(page.locator('#open-story')).toBeFocused();
@@ -43,7 +42,11 @@ test('saved completions fill the home, persist, and stay separate for each langu
   await page.clock.setFixedTime(YEAR);
   await page.goto('/cantonese/');
   await expect(page.locator('.mode-cards')).toBeVisible();
-  await page.locator('#skip-story').click();
+  // Nobody has moved in yet, but the sprout is there and knows how to change that.
+  await expect(page.locator('.home-friend')).toHaveCount(1);
+  await visit(page, 'sprout').click();
+  await expect(page.locator('#home-reward-status')).toContainText('on Easy');
+  await expect(page.locator('.guest-portrait')).toHaveCount(4);
   await page.evaluate(
     (progress) => localStorage.setItem('soundbound-cantonese-v1', JSON.stringify(progress)),
     saved,
@@ -51,7 +54,7 @@ test('saved completions fill the home, persist, and stay separate for each langu
   await page.reload();
   await expect(page.getByRole('button', { name: 'Records', exact: true })).toHaveCount(0);
   await expect(page.locator('.site-header [data-nav-page="about"]')).toHaveText('About');
-  await expect(page.locator('.home-friend')).toHaveCount(13);
+  await expect(page.locator('.home-friend')).toHaveCount(14);
   await expect(page.locator('#map-variants')).not.toContainText('✦');
   await expect(page.locator('#reward-hint')).toHaveCount(0);
   await expect(page.locator('.home-world')).not.toContainText('Saved for');
@@ -80,11 +83,7 @@ test('saved completions fill the home, persist, and stay separate for each langu
   await expect(page.locator('#app')).toHaveAttribute('data-view', 'home');
   await page.locator('[data-destination="rail"]').click();
   await expect(page.locator('#map-variants')).not.toContainText('✦');
-  await expect(page.locator('.rail-pace')).toHaveText(
-    '12 seconds for a word at first, 6 near the end. Whole words after bridge 40.',
-  );
-  await page.locator('[data-difficulty="extreme"]').click();
-  await expect(page.locator('.rail-pace')).toContainText('Whole words from the first bridge.');
+  await expect(page.locator('.guest-portrait')).toHaveCount(4);
   // Everybody can be reached with a pointer, however small the picture is.
   for (const [name, line] of [
     ['goat', 'letter'],
@@ -97,17 +96,18 @@ test('saved completions fill the home, persist, and stay separate for each langu
     ['tiger', 'cymbals'],
     ['snake', 'flute'],
     ['Nian', 'lantern'],
+    ['sprout', 'Everybody is home'],
   ]) {
     await visit(page, name).click();
     await expect(caption).toContainText(line);
   }
   await page.locator('#setup-practice').click();
   await page.reload();
-  await expect(page.locator('.home-friend')).toHaveCount(13);
+  await expect(page.locator('.home-friend')).toHaveCount(14);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.goto('/mandarin/');
   await expect(page.locator('.mode-cards')).toBeVisible();
-  await expect(page.locator('.home-friend')).toHaveCount(0);
+  await expect(page.locator('.home-friend')).toHaveCount(1);
 });
 
 test('targets follow drifting friends, hold still for focus, and respect reduced motion', async ({
@@ -117,7 +117,6 @@ test('targets follow drifting friends, hold still for focus, and respect reduced
   await pausePageClock(page);
   await page.addInitScript((progress) => {
     localStorage.setItem('soundbound-cantonese-v1', JSON.stringify(progress));
-    localStorage.setItem('tone-tower-story', '1');
   }, saved);
   await page.goto('/cantonese/');
   const monkey = visit(page, 'monkey');

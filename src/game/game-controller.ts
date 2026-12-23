@@ -688,9 +688,13 @@ export function createGameController({
       isTide() && !(outcome?.kind === 'correct' && outcome.heartDrop) ? 900 : 1700,
     );
   }
+  // An Enter that was meant for the answer must not skip the review.
+  const LATE_ENTER = 700;
+  let lateUntil = 0;
   function fail(reason: FailureReason) {
     if (reason === 'timeout') {
       if (!active || !timedPrompt() || run.promptState !== 'ready') return;
+      lateUntil = now() + LATE_ENTER;
       if (reloadPause) {
         reloadPause = false;
         paused = false;
@@ -859,7 +863,7 @@ export function createGameController({
       replay();
     } else if (!typing && event.key === 'Enter' && q('#continue-game')) {
       event.preventDefault();
-      advance();
+      if (now() >= lateUntil) advance();
     } else if (!typing && choosingTone()) {
       const keyed = /^[1-9]$/.test(event.key) ? profile.tones[Number(event.key) - 1] : undefined;
       const index = arrowChoiceIndex(run.choices.length, event.key);

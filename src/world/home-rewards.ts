@@ -12,7 +12,7 @@ import { drawHeart } from './tower-details.ts';
 
 const GROUND = HOME.ground;
 export const GOAT_ISLE = { x: 32, y: 246 };
-// The hardest level ever won decides how far the festival has come.
+// Every third animal makes the festival a little bigger.
 export const FESTIVAL = { lanterns: 1, fireworks: 2, roofs: 3, river: 4 };
 const SIZE = 0.82;
 // Visitors meet a guest at its middle, which is this far above its feet.
@@ -47,11 +47,11 @@ const SEATS: Record<GuestName, Seat> = {
 const HONOUR: Seat = { x: 322, y: 128, cloud: 58 };
 const NIAN: Seat = { x: 184, y: GROUND, direction: -1 };
 
-export type HomeFriend = GuestName | 'nian';
+export type HomeFriend = GuestName | 'nian' | 'sprout';
 function residents({ rewards, reduced, homeTime = 0 }: Partial<WorldFrame>) {
   if (!rewards) return [];
   const time = reduced ? 0 : homeTime;
-  const everybody: [HomeFriend, Seat][] = rewards.guests.map((guest) => [
+  const everybody: [Exclude<HomeFriend, 'sprout'>, Seat][] = rewards.guests.map((guest) => [
     guest,
     guest === rewards.host ? HONOUR : SEATS[guest],
   ]);
@@ -62,15 +62,16 @@ function residents({ rewards, reduced, homeTime = 0 }: Partial<WorldFrame>) {
   });
 }
 // Coordinates are units of the shared stage; the buttons over the picture use the same places.
-export const homePlaces = (s: Partial<WorldFrame>): Partial<Record<HomeFriend, Point>> =>
-  Object.fromEntries(residents(s).map(({ name, x, y }) => [name, { x, y: y - WAIST }]));
+export const homePlaces = (s: Partial<WorldFrame>): Partial<Record<HomeFriend, Point>> => ({
+  ...Object.fromEntries(residents(s).map(({ name, x, y }) => [name, { x, y: y - WAIST }])),
+  ...(s.actor && { sprout: { x: s.actor.x, y: s.actor.y - WAIST } }),
+});
 
 // Permanent home decorations only consume the earned rewards supplied by the app.
 export function drawHomeRewards(ctx: Context, s: WorldFrame) {
   for (const { name, x, y, time, cloud, direction = 1 } of residents(s)) {
-    const age = s.rewardInteraction === name ? s.elapsed : Infinity;
-    const awake = age < 1.8;
-    const lift = awake && !s.reduced ? Math.abs(Math.sin(age * 5)) * 7 : 0;
+    const awake = isGreeting(s, name);
+    const lift = awake && !s.reduced ? Math.abs(Math.sin(s.elapsed * 5)) * 7 : 0;
     if (cloud) drawCloud(ctx, { x: x - cloud / 2, y: y + 5, width: cloud, seed: 3, district: 0 });
     ctx.save();
     ctx.translate(x, y);
@@ -86,12 +87,15 @@ export function drawHomeRewards(ctx: Context, s: WorldFrame) {
     else
       drawGuest(ctx, name, { x: 0, y: 0, time, reduced: s.reduced, happy: awake, direction, lift });
     ctx.restore();
-    // Whoever is visited shows a heart.
-    if (awake) {
-      const rise = s.reduced ? 0 : age * 6;
-      drawHeart(ctx, { x: x - 5, y: y - 46 - rise, size: 2, color: M.redLight });
-    }
+    if (awake) drawGreeting(ctx, { x, y }, s.reduced ? 0 : s.elapsed);
   }
+}
+// Whoever is visited shows a heart.
+const GREETING = 1.8;
+export const isGreeting = (s: WorldFrame, name: HomeFriend) =>
+  s.rewardInteraction === name && s.elapsed < GREETING;
+export function drawGreeting(ctx: Context, { x, y }: Point, age: number) {
+  drawHeart(ctx, { x: x - 5, y: y - 46 - age * 6, size: 2, color: M.redLight });
 }
 
 // Strings of lanterns from the tower across the sky

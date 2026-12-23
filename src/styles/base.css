@@ -84,8 +84,9 @@ summary:focus-visible {
 [hidden] {
   display: none !important;
 }
+/* A tall window has room for bigger pictures, so the page grows with it. */
 .page-world {
-  max-width: 1180px;
+  max-width: clamp(1180px, calc(140dvh - 150px), 1560px);
   padding: 0 32px;
   margin: auto;
 }
@@ -105,12 +106,6 @@ summary:focus-visible {
   letter-spacing: 2px;
   text-decoration: none;
   color: var(--cream);
-}
-.site-top a svg {
-  width: 27px;
-  height: 32px;
-  image-rendering: pixelated;
-  shape-rendering: crispEdges;
 }
 .site-top a small {
   display: block;
@@ -258,10 +253,6 @@ dialog strong {
   .site-top a small {
     font-size: 6px;
     letter-spacing: 2px;
-  }
-  .site-top a svg {
-    width: 21px;
-    height: 25px;
   }
   .site-top > nav {
     gap: 0;

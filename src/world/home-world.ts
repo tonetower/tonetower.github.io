@@ -16,8 +16,10 @@ import {
   FESTIVAL,
   GOAT_ISLE,
   drawFestoons,
+  drawGreeting,
   drawHomeFireworks,
   drawHomeRewards,
+  isGreeting,
 } from './home-rewards.ts';
 import { ACCENTS, M, materialsOf } from './palette.ts';
 import {
@@ -205,13 +207,16 @@ export function drawHome(ctx: Context, s: WorldFrame) {
     district: DUSK,
   });
   drawHomeRewards(ctx, s);
+  const greeting = isGreeting(s, 'sprout');
   drawSprout(ctx, s.actor.x, s.actor.y + 2, {
     time: s.time,
     reduced: s.reduced,
     walking: s.walking,
     direction: s.direction,
-    mood: s.walking ? 'calm' : 'listen',
+    mood: greeting ? 'happy' : s.walking ? 'calm' : 'listen',
+    lift: greeting && !s.reduced ? Math.abs(Math.sin(s.elapsed * 5)) * 7 : 0,
   });
+  if (greeting) drawGreeting(ctx, s.actor, s.reduced ? 0 : s.elapsed);
   // The isles stand in cloud up to their knees.
   drawCloudSea(ctx, { district: DUSK, time, top: 364, rows: 5, height: HOME.height });
 }

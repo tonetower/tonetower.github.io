@@ -1,3 +1,4 @@
+import logoURL from '../../assets/brand/favicon.svg';
 import type { Point, Run, Tone, ToneDefinition } from '../types.ts';
 import { languagePages, site } from '../site.ts';
 import { P } from '../world/palette.ts';
@@ -243,8 +244,13 @@ function drawScene(ctx: CanvasRenderingContext2D, details: ScoreDetails): Point 
   return { x: (actor.x - SCENE_LEFT) * SCENE_SCALE, y: (actor.y - top) * SCENE_SCALE };
 }
 
-// The same lockup as the site header: sprout, wordmark and right-aligned language.
-function drawLogo(ctx: CanvasRenderingContext2D, language: string, plain: boolean) {
+// The same lockup as the site header: logo, wordmark and right-aligned language.
+function drawLogo(
+  ctx: CanvasRenderingContext2D,
+  logo: CanvasImageSource,
+  language: string,
+  plain: boolean,
+) {
   ctx.font = 'bold 32px DM, sans-serif';
   ctx.letterSpacing = '-1.4px';
   const width = ctx.measureText('Tone Tower').width;
@@ -256,18 +262,7 @@ function drawLogo(ctx: CanvasRenderingContext2D, language: string, plain: boolea
     ctx.fillStyle = P.night;
     ctx.fillRect(left - 12, 15, SIZE - left - 3, 60);
   }
-  ctx.save();
-  ctx.translate(left, 20);
-  ctx.scale(1.8, 1.8);
-  for (const [shape, color] of [
-    ['M9 7V3H5V0h5v3h5V0h4v4h-6v4', '#80b79a'],
-    ['M4 8h12v3h3v9h-3v3H4v-3H1v-9h3Z', '#edbd76'],
-    ['M5 13h2v3H5m8-3h2v3h-2m-5 5h4v1H8', '#19293d'],
-  ]) {
-    ctx.fillStyle = color;
-    ctx.fill(new Path2D(shape));
-  }
-  ctx.restore();
+  ctx.drawImage(logo, left - 4, 21, 44, 44);
   ctx.fillStyle = P.cream;
   ctx.fillText('Tone Tower', left + 48, 45);
   ctx.font = 'bold 12px DM, sans-serif';
@@ -375,20 +370,20 @@ function drawRoomWord(ctx: CanvasRenderingContext2D, { syllables, target, note }
   ctx.textAlign = 'left';
 }
 
-function drawCard(canvas: HTMLCanvasElement, details: ScoreDetails) {
+function drawCard(canvas: HTMLCanvasElement, logo: CanvasImageSource, details: ScoreDetails) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return false;
   ctx.scale(2, 2);
   if (details.room) {
     drawRoom(ctx, details.room, details.progress);
-    drawLogo(ctx, details.language, true);
+    drawLogo(ctx, logo, details.language, true);
     drawRoomWord(ctx, details.room);
   } else if (details.won) {
     drawVictory(ctx, details);
-    drawLogo(ctx, details.language, true);
+    drawLogo(ctx, logo, details.language, true);
   } else {
     const explorer = drawScene(ctx, details);
-    drawLogo(ctx, details.language, false);
+    drawLogo(ctx, logo, details.language, false);
     drawMissedWord(ctx, details, explorer);
   }
 
@@ -440,7 +435,10 @@ function drawCard(canvas: HTMLCanvasElement, details: ScoreDetails) {
   return true;
 }
 
-function cardImage(details: ScoreDetails, textLanguage: string) {
+async function cardImage(details: ScoreDetails, textLanguage: string) {
+  const logo = new Image();
+  logo.src = logoURL;
+  await logo.decode();
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = SIZE * 2;
   // Browsers pick regional character shapes from the language of a canvas on the page.
@@ -449,7 +447,7 @@ function cardImage(details: ScoreDetails, textLanguage: string) {
   document.body.append(canvas);
   return new Promise<Blob>((resolve, reject) => {
     const fail = () => reject(new Error('No score card image'));
-    const drawn = drawCard(canvas, details);
+    const drawn = drawCard(canvas, logo, details);
     canvas.remove();
     if (!drawn) return fail();
     canvas.toBlob((blob) => (blob ? resolve(blob) : fail()), IMAGE_TYPE);

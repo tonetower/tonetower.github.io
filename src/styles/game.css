@@ -10,7 +10,8 @@
   position: relative;
   display: grid;
   grid-template-columns: 1fr;
-  max-width: 850px;
+  /* As wide as the window lets the whole scene, half as high as wide, stay in view. */
+  max-width: clamp(740px, calc(200dvh - 700px), 100%);
   margin: 22px auto;
   border: 3px solid var(--edge);
   box-shadow: 0 0 0 5px #293f4b;
@@ -270,7 +271,7 @@
 }
 @media (min-width: 701px) {
   .tone-door .tone-symbol {
-    --symbol-size: clamp(18px, min(78cqw, 100cqh - 40px), 84px);
+    --symbol-size: clamp(18px, min(78cqw, 100cqh - 40px), 112px);
   }
 }
 .tone-door .tone-mark {

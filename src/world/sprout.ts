@@ -12,7 +12,7 @@ export interface SproutPose {
   seated?: boolean;
   direction?: number;
   lift?: number;
-  // When the New Year comes, spring comes too: from 0 to 1 a plum blossom opens on its head.
+  // When the New Year comes, spring comes too: from 0 to 1 a small plum blossom grows between its leaves.
   bloom?: number;
 }
 
@@ -230,16 +230,27 @@ function drawLeaves(ctx: Context, y: number, { mood, sway }: Frame) {
 }
 
 const PETAL: Tones = ['#fff0f0', '#ffb9c4', '#e0708c'];
+// It grows out between the leaves on a stalk of its own.
 function drawBlossom(ctx: Context, y: number, { bloom, sway }: Frame) {
   if (!bloom) return;
-  const [cx, cy, size] = [1 + sway * 0.5, y - 12.4, 1.4 + bloom * 2.7];
+  const [cx, cy] = [1.2 + sway * 0.8, y - 11 - bloom * 9];
+  tube(
+    ctx,
+    [
+      [1, y - 9.6],
+      [0.6, (y - 10 + cy) / 2],
+      [cx, cy],
+    ],
+    1.3,
+    ['#8fbf86', '#6da275', '#497969'],
+  );
+  const size = 1 + bloom * 1.5;
   for (let k = 0; k < 5; k++) {
     const turn = (k / 5) * Math.PI * 2 - Math.PI / 2;
-    const place = [cx + Math.cos(turn) * size * 1.05, cy + Math.sin(turn) * size * 1.05] as const;
-    ball(ctx, place, [size * 0.95, size * 0.95], PETAL, { shine: 0.5 });
+    const place = [cx + Math.cos(turn) * size, cy + Math.sin(turn) * size] as const;
+    ball(ctx, place, [size * 0.8, size * 0.8], PETAL, { shine: 0.5 });
   }
-  spot(ctx, [cx, cy], [size * 0.8, size * 0.8], '#ffd3da');
-  spot(ctx, [cx, cy], [size * 0.42, size * 0.42], '#f7c14f');
+  spot(ctx, [cx, cy], [size * 0.5, size * 0.5], '#f7c14f');
 }
 
 const SHEET = { width: 48, height: 56, x: 24, y: 48 };

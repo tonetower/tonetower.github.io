@@ -439,7 +439,7 @@ export function drawSkyrail(ctx: Context, s: WorldFrame) {
   drawTowerHearts(
     ctx,
     s.phase === 'landing' ? { ...s, restTime: Math.max(0, s.elapsed - 0.9) } : s,
-    { x: s.practice ? 12 : HEARTS_BESIDE_SIGN.bridge, y: top + 5, dropSource },
+    { x: s.practice ? 12 : HEARTS_BESIDE_SIGN, y: top + 5, dropSource },
   );
 }
 

@@ -2,6 +2,7 @@ import { bindGameSetup } from './ui/game-setup.ts';
 import { homeMarkup, practiceResultsMarkup } from './ui/home-markup.ts';
 import { bindToneAudio } from './ui/guide-audio.ts';
 import { bindKeyboardViewport } from './ui/keyboard-viewport.ts';
+import { guardTyping } from './ui/typing-guard.ts';
 import { createRunRecovery } from './ui/run-recovery.ts';
 import { query, queryAll, required, escape, errorMessage } from './ui/dom.ts';
 import type { Challenge, ExerciseConfig, Point, RunInput, Run, RunCheckpoint } from './types.ts';
@@ -34,8 +35,9 @@ import { bindMapNavigation } from './ui/map-navigation.ts';
 import { bindHeaderMenu } from './ui/site-controls.ts';
 import { textLanguage } from './languages/text-language.ts';
 import { newYearGuests } from './game/new-year.ts';
-import { FRIEND_LINES, hostLine, isHomeFriend } from './ui/home-friends.ts';
-import { bindStory, rememberStory } from './ui/home-story.ts';
+import { FRIEND_LINES, hostLine, isHomeFriend, sproutLine } from './ui/home-friends.ts';
+import { nextPrize, winsOf } from './game/homecoming.ts';
+import { bindStory } from './ui/home-story.ts';
 import { homeNews, homeRewards } from './ui/home-rewards.ts';
 
 const profile = requireProfile(languages[document.documentElement.dataset.language ?? '']);
@@ -116,7 +118,7 @@ function victoryMessage(run: Run): string {
   if (runSaveStatus === 'stale') return '';
   const cached = rewardMessages.get(run);
   if (cached !== undefined) return cached;
-  const message = homeNews(progress, run, newYearGuests(profile));
+  const message = homeNews(progress, run, profile);
   rewardMessages.set(run, message);
   return message;
 }
@@ -175,7 +177,7 @@ function home(world?: Challenge, initialPractice = false) {
     mapDestination = world === 'tide' ? 'rail' : 'tone';
   }
   resetView('home', initialPractice ? 'practice' : 'home');
-  const rewards = homeRewards(progress, newYearGuests(profile));
+  const rewards = homeRewards(progress, profile);
   app.innerHTML = homeMarkup(profile, rewards, siteURL(pages.sounds.path).href);
   const rewardStatus = required(app, '#home-reward-status');
   rewardStatus.textContent = homecoming.join(' ');
@@ -219,10 +221,11 @@ function home(world?: Challenge, initialPractice = false) {
       const friend = button.dataset.homeFriend ?? '';
       if (!isHomeFriend(friend)) return;
       worldAnimation?.update({ rewardInteraction: friend });
-      const lines =
-        friend === rewards.host
-          ? [hostLine(friend), ...FRIEND_LINES[friend]]
-          : FRIEND_LINES[friend];
+      const first =
+        friend === 'sprout'
+          ? sproutLine(nextPrize(winsOf(progress), profile))
+          : friend === rewards.host && hostLine(friend);
+      const lines = first ? [first, ...FRIEND_LINES[friend]] : FRIEND_LINES[friend];
       const visit = visits.get(friend) ?? 0;
       rewardStatus.textContent = lines[visit % lines.length];
       visits.set(friend, visit + 1);
@@ -262,7 +265,7 @@ function home(world?: Challenge, initialPractice = false) {
         select(value);
       });
     } else {
-      bindGameSetup(variants, challenge, profile, progress.settings, () => {
+      bindGameSetup(variants, { challenge, profile, progress }, () => {
         persist();
         select(value);
       });
@@ -364,7 +367,6 @@ const { showRunRecovery, restoreReload } = createRunRecovery({
 });
 
 function begin(config: RunInput, approvedId?: string) {
-  rememberStory();
   if (libraryUnavailable()) {
     screenError(
       'There are not enough recordings for this collection yet. Please explore the guide for now.',
@@ -718,3 +720,4 @@ if (reloadId) void restoreReload(reloadId);
 else navigate(initialPage, { replace: true, focus: false });
 
 bindKeyboardViewport(app);
+guardTyping(document);

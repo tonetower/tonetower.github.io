@@ -366,7 +366,7 @@ export interface ChallengeRecord {
   best: number;
   fewest: number | null;
 }
-// Who has moved in at home, the animal of the year last, and how festive it looks there
+// Who has moved in at home, whose year it is, and how festive it looks there
 export interface HomeRewards {
   guests: readonly GuestName[];
   host: GuestName;

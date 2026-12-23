@@ -41,18 +41,18 @@ test.each([2, 3, 4, 5, 6])('a heart waits in a %i-door room before filling the m
   const source: [number, number] = [Math.round(x + w / 2), Math.round(y + h * 0.36)];
   drawWorld(ctx, { ...state, elapsed: 0.29 });
   assert.notEqual(pixel(...source), heartColor);
-  const empty = pixel(132, 9);
+  const empty = pixel(104, 9);
   for (const elapsed of [0.3, 0.7, 1.09]) {
     drawWorld(ctx, { ...state, elapsed });
     assert.equal(pixel(...source), heartColor);
-    assert.equal(pixel(132, 9), empty);
+    assert.equal(pixel(104, 9), empty);
   }
   drawWorld(ctx, { ...state, elapsed: 1.45 });
   assert.notEqual(pixel(...source), heartColor);
-  assert.notEqual(pixel(132, 9), empty);
+  assert.notEqual(pixel(104, 9), empty);
   drawWorld(ctx, { ...state, elapsed: 0, reduced: true });
   assert.equal(pixel(...source), heartColor);
-  assert.equal(pixel(132, 9), heartColor);
+  assert.equal(pixel(104, 9), heartColor);
 });
 
 test('on a landing the heart moves with the lantern that carries it', () => {

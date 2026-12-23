@@ -21,6 +21,7 @@ import { brush, cached, disc, glow, stamp, type Context } from './paint.ts';
 type Place = readonly [x: number, y: number];
 type Gift = (ctx: Context, look: Look) => void;
 interface Look extends Face {
+  running: boolean;
   step: number;
   bob: number;
 }
@@ -764,10 +765,13 @@ function drawCoils(ctx: Context, { sway }: Look) {
   );
 }
 
+// Whoever runs leans forward.
+const LEAN = 0.13;
 function paintGuest(ctx: Context, name: GuestName, look: Look) {
   const outfit = OUTFITS[name];
   const { size, tail, gift, hand, fur, shoes = '#a5694f' } = outfit;
   ctx.scale(size, size);
+  if (look.running) ctx.rotate(LEAN);
   const body = () => ctx.translate(0, look.bob);
   ctx.save();
   body();
@@ -785,7 +789,7 @@ function paintGuest(ctx: Context, name: GuestName, look: Look) {
     drawJacket(ctx, outfit.jacket);
   }
   ctx.save();
-  ctx.translate(0, -26);
+  ctx.translate(look.running ? 1.6 : 0, -26);
   HEADS[name](ctx, look);
   ctx.restore();
   gift(ctx, look);
@@ -826,6 +830,7 @@ export function drawGuest(
     happy,
     blink: asleep || t % 3.9 > 3.74,
     sway: Math.round(Math.sin(t * (walking || happy ? 7 : 1.9)) * 1.2),
+    running: walking,
     step: [0, 2, 0, 0, -2, 0][beat],
     bob: walking ? [0, -0.67, -1.33, 0, -0.67, -1.33][beat] : Math.sin(t * 2) > 0.3 ? -0.67 : 0,
   };

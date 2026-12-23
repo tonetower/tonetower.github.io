@@ -12,7 +12,6 @@ import {
   planks,
 } from './architecture.ts';
 import { drawBigLantern } from './big-lantern.ts';
-import { drawDragon } from './dragon.ts';
 import {
   beatAt,
   drawDancer,
@@ -28,7 +27,6 @@ import { ACCENTS, M, materialsOf } from './palette.ts';
 import {
   HEIGHT,
   WIDTH,
-  along,
   between,
   brush,
   cached,
@@ -42,8 +40,9 @@ import {
   thread,
   type Context,
 } from './paint.ts';
-import { drawCloud, drawHeaven, drawSkyLantern, paintRock, viewOf } from './sky.ts';
+import { drawCloud, drawHeaven, paintRock, viewOf } from './sky.ts';
 import { drawSprout } from './sprout.ts';
+import { drawSpringSign } from './spring-sign.ts';
 // The top of the tower. The last lantern flies up the outside, through all five skies, to somebody
 // who has been afraid of the dark all year: the Nian. With a light of its own the New Year begins.
 
@@ -116,10 +115,7 @@ function drawCelebration(
   drawHeaven(ctx, { district: DAWN, time, moon: MOON, isles: summitIsles(0) });
   if (!reduced && party > 0) drawFireworks(ctx, party, MOON);
   drawRelease(ctx, party, MOON, reduced);
-  const grown = during(party, 1.4, 1.5);
-  const head = party * 0.6 + 1.14;
-  drawMoonDragon(ctx, { time: at, head, grown });
-  if (!reduced) drawGathering(ctx, { at, party, head, grown });
+  drawSpringSign(ctx, party - 0.4, { moon: MOON, reduced });
   drawSummit(ctx, reduced ? 100 : 80 + Math.round(clamp((at - HANDED) / 0.8) * 20));
   if (!reduced && at > HANDED && at < HANDED + 1.6)
     drawFlash(ctx, NIAN_X, TERRACE - 24, (at - HANDED) / 1.6);
@@ -337,72 +333,4 @@ function drawHandover(ctx: Context, at: number, lift: number) {
     basket: at < 0.7,
     district: DAWN,
   });
-}
-
-// --- A hundred lanterns make the dragon of the New Year dance. It winds around the moon: behind it,
-// and in front again.
-const orbit = ([x, y]: Moon, turn: number, time: number): readonly [number, number] => {
-  const wave = Math.sin(turn * 7 - time * 1.3) * 6;
-  return [
-    x - 24 + Math.cos(turn) * (172 + wave * 0.4),
-    y + 6 + Math.sin(turn) * (46 + wave) - Math.cos(turn) * 9,
-  ];
-};
-interface MoonDragon {
-  time: number;
-  // How far around the moon its head has come
-  head: number;
-  // It takes shape from the head to the tail.
-  grown: number;
-}
-const turnBehind = (head: number, share: number) => head - (1 - share) * 2.3;
-function drawMoonDragon(ctx: Context, { time, head, grown }: MoonDragon) {
-  if (grown <= 0) return;
-  const turns = along(72, (share) => turnBehind(head, share));
-  const dragon = {
-    spine: turns.map((turn) => orbit(MOON, turn, time)),
-    size: 7,
-    time,
-    colors: 'gold' as const,
-    glowing: true,
-  };
-  const [x, y, radius] = MOON;
-  const there = (joint: number) => joint >= (turns.length - 1) * (1 - grown);
-  // It arrives in front of everything, and only then flies its first round.
-  const inFront = (joint: number) => turns[joint] < 1.9 || Math.sin(turns[joint]) > -0.6;
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(-40, -40, WIDTH + 80, HEIGHT + 80);
-  ctx.arc(x, y + 0.5, radius, 0, Math.PI * 2);
-  ctx.clip('evenodd');
-  drawDragon(ctx, {
-    ...dragon,
-    // One joint more than its share closes the seam where the body passes the edge.
-    shown: (joint) =>
-      there(joint) && !(inFront(joint) && inFront(Math.min(joint + 1, turns.length - 1))),
-  });
-  ctx.restore();
-  drawDragon(ctx, { ...dragon, shown: (joint) => there(joint) && inFront(joint) });
-}
-// Lanterns leave their places and line up. Where they meet, scales appear.
-function drawGathering(
-  ctx: Context,
-  { at, party, head, grown }: { at: number; party: number; head: number; grown: number },
-) {
-  if (grown >= 1) return;
-  for (let k = 0; k < 40; k++) {
-    const share = k / 39;
-    const start = (1 - share) * 0.9 - 0.5;
-    const come = during(party, start, 1.5);
-    const seen = clamp((party - start) * 4) * clamp((1 - grown - share) * 8 + 1);
-    if (seen <= 0) continue;
-    const [x, y] = orbit(MOON, turnBehind(head, share), at);
-    drawSkyLantern(
-      ctx,
-      between(30 + scatter(k * 5) * 380, x, come),
-      between(236, y, come) - Math.sin(come * Math.PI) * 20,
-      2,
-      seen,
-    );
-  }
 }

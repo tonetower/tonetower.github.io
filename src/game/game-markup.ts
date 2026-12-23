@@ -6,7 +6,7 @@ import { answerObject, doorSlots, progressUnit, worldScene } from '../world/worl
 import { textLanguage } from '../languages/text-language.ts';
 import { toneDefinition, toneLabel, toneSymbolMarkup } from '../ui/tone-presentation.ts';
 import { challenges } from './game-core.ts';
-import { endingOf } from './story.ts';
+import { ENDINGS } from './story.ts';
 
 const pauseButtonMarkup =
   '<button class="quiet" id="pause-run" type="button" aria-label="Pause game" aria-keyshortcuts="Escape" title="Pause game"></button>';
@@ -49,7 +49,7 @@ export function createGameMarkup(state: () => Presentation) {
       finite = drill && run.goal !== 'endless';
     const label = drill
       ? run.attempts + (finite ? ' / ' + run.goal : '')
-      : run.opened + (isTide() ? ' ' : ' / 100 ') + progressUnit(run.world, run.opened);
+      : run.opened + ' ' + progressUnit(run.world, run.opened);
     return '<span class="game-progress-label" role="status">' + label + '</span>';
   }
   function lifeLabel() {
@@ -324,7 +324,7 @@ export function createGameMarkup(state: () => Presentation) {
       </div>
       ${isTide() ? /* HTML */ `<div class="typing-slot">${typedForm(actions)}</div>` : ''}
       <div class="game-panel">
-        ${terminal ? runConclusionMarkup(snapshot, towerReady, victoryMessage(run), recordingReport()) : ''}
+        ${terminal ? runConclusionMarkup(run, towerReady, victoryMessage(run), recordingReport()) : ''}
         <div class="game-actions">
           ${run.config.practice ? progressMarkup() : ''}
           ${run.config.practice && run.status === 'playing' ? '<button class="quiet" id="finish-practice" type="button">Finish practice</button>' : ''}
@@ -351,15 +351,10 @@ export function endingWord(run: Run) {
     .join(' · ');
 }
 
-function runConclusionMarkup(
-  { run, guests }: Pick<Presentation, 'run' | 'guests'>,
-  ready: boolean,
-  reward: string,
-  report: string,
-) {
+function runConclusionMarkup(run: Run, ready: boolean, reward: string, report: string) {
   const won = run.status === 'won';
   const rail = run.world === 'tide';
-  const ending = endingOf(run.world, guests[guests.length - 1]);
+  const ending = ENDINGS[run.world];
   const title = won ? ending.title : rail ? 'Skyrail run ended.' : 'Tower run ended.';
   const disabled = ready ? '' : 'disabled';
   const home = /* HTML */ `<button

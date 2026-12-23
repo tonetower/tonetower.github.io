@@ -5,11 +5,11 @@ import { along, brush, glow, scatter, thread, wrap, type Brush, type Context } f
 // The home grows with the tower: every landing reached leaves something that stays.
 
 export const GIFTS = { tree: 20, garland: 40, kite: 60, umbrellas: 80 };
-export const giftNews: Record<number, string> = {
-  [GIFTS.tree]: 'A plum tree blooms at home.',
-  [GIFTS.garland]: 'Lanterns hang over the bridge at home.',
-  [GIFTS.kite]: 'A swallow kite flies from the tower at home.',
-  [GIFTS.umbrellas]: 'Paper umbrellas drift around the tower at home.',
+export const GIFT_NAMES: Record<number, string> = {
+  [GIFTS.tree]: 'a plum tree',
+  [GIFTS.garland]: 'a string of lanterns',
+  [GIFTS.kite]: 'a swallow kite',
+  [GIFTS.umbrellas]: 'paper umbrellas',
 };
 
 const PETALS = ['#ffb7bd', '#ffd3d3', '#f58f9f'];

@@ -49,7 +49,7 @@ export function drawLabel(
 }
 
 // Where the run stands, in the top corner of both games. The hearts follow beside it.
-export const HEARTS_BESIDE_SIGN = { floor: 101, bridge: 73 };
+export const HEARTS_BESIDE_SIGN = 73;
 export function drawStepSign(ctx: Context, text: string, top = 0) {
   const r = brush(ctx);
   const width = text.length * 5.45 + 4.5;
@@ -97,14 +97,14 @@ export function drawFloorGauge(ctx: Context, s: WorldFrame) {
         }
         r(x, y, 2, 3, index < cleared ? ACCENTS[4 - tier][1] : P.shade);
       }
-  drawStepSign(ctx, 'FLOOR ' + String(floor).padStart(2, '0') + ' / 100');
+  drawStepSign(ctx, 'FLOOR ' + String(floor).padStart(2, '0'));
 }
 
 export function drawTowerHearts(
   ctx: Context,
   s: WorldFrame,
   {
-    x = HEARTS_BESIDE_SIGN.floor,
+    x = HEARTS_BESIDE_SIGN,
     y = 5,
     scale = 2,
     dropSource,

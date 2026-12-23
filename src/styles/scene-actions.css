@@ -90,28 +90,22 @@
   box-shadow: 0 4px 20px #172b3855;
   animation: station-copy-in 0.6s 1s both;
 }
-.rail-interlude .eyebrow {
-  font-size: 9px;
-  color: var(--gold);
-  letter-spacing: 1px;
-}
 .rail-interlude h2 {
-  font-size: 24px;
-  line-height: 1.2;
-  margin: 8px 0;
+  font:
+    600 18px/1.4 DM,
+    system-ui;
+  margin: 0 0 6px;
 }
-.rail-interlude p {
-  font-size: 11px;
-  color: var(--edge);
-  line-height: 1.65;
-  margin: 7px 0 12px;
+/* These titles take the focus so that they are read aloud. They are no controls. */
+#landing-title,
+#run-end-title {
+  letter-spacing: 0;
+  outline: none;
 }
-/* What the stop tells comes first; the rules for the next stretch stay smaller. */
-.rail-interlude .stop-story,
-.tower-interlude .stop-story {
+.stop-speaker {
   font-size: 13px;
-  line-height: 1.5;
-  color: var(--cream, #ffe3ac);
+  color: var(--gold);
+  margin: 0 0 12px;
 }
 .rail-interlude .primary {
   font-size: 11px;
@@ -121,12 +115,16 @@
   max-height: none;
   aspect-ratio: 2/1;
 }
+/* The sky above the train fills what the question and the answer leave of the window. */
 #app[data-world='tide'] .scene-frame {
-  max-height: 290px;
+  --beside-scene: 410px;
   overflow: hidden;
 }
+#app[data-world='tide'] .scene-frame:has(~ .typing-slot .typing-tools:not([hidden])) {
+  --beside-scene: 460px;
+}
 #app[data-world='tide'] .world-scene {
-  max-height: 290px;
+  max-height: max(290px, calc(100dvh - var(--beside-scene)));
 }
 .run-conclusion {
   padding: 23px 26px 27px;
@@ -258,19 +256,6 @@ body.keyboard-open #app[data-world] .game-layout[data-terminal='true'] .world-ca
     top: 10%;
     width: 45%;
     padding: 9px;
-  }
-  .rail-interlude .eyebrow {
-    font-size: 7px;
-    letter-spacing: 0;
-  }
-  .rail-interlude h2 {
-    font-size: 16px;
-    margin: 5px 0;
-  }
-  .rail-interlude p {
-    font-size: 8px;
-    line-height: 1.5;
-    margin: 4px 0 6px;
   }
   .rail-interlude .primary {
     min-height: 33px;

@@ -1,24 +1,6 @@
 import { OPENING } from '../game/story.ts';
 import { required } from './dom.ts';
-// Three pictures tell the story in the frame of the home screen. They open by themselves once in
-// every browser, never block the games below, and stay available behind a small button.
-
-const SEEN = 'tone-tower-story';
-function alreadyTold() {
-  try {
-    return localStorage.getItem(SEEN) !== null;
-  } catch {
-    return true;
-  }
-}
-// Whoever starts a game has seen enough, and wants to come back to the home screen.
-export function rememberStory() {
-  try {
-    localStorage.setItem(SEEN, '1');
-  } catch {
-    // Without storage the story simply waits behind its button.
-  }
-}
+// Three pictures tell the story in the frame of the home screen, for whoever presses the button.
 
 export const storyMarkup = /* HTML */ `<button
     type="button"
@@ -46,7 +28,6 @@ export function bindStory(container: HTMLElement, show: (picture: number | undef
   function tell(at: number) {
     picture = at;
     const telling = at < OPENING.length;
-    if (!telling) rememberStory();
     stage?.toggleAttribute('data-story', telling);
     caption.hidden = !telling;
     open.hidden = telling;
@@ -66,5 +47,4 @@ export function bindStory(container: HTMLElement, show: (picture: number | undef
     tell(OPENING.length);
     open.focus({ preventScroll: true });
   };
-  if (!alreadyTold()) tell(0);
 }

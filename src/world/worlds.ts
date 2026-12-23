@@ -8,23 +8,6 @@ export const answerObject = (floor: number) => (stageOf(floor) === 'landing' ? '
  * All artwork is drawn locally on one shared stage, 480 units wide. The game owns controls, timing and progression;
  * these renderers only turn a snapshot into a scene.
  */
-export const districts = {
-  tone: [
-    { id: 'root-court', name: 'Root Court', color: '#79a68a' },
-    { id: 'rain-gallery', name: 'Rain Gallery', color: '#89b9c1' },
-    { id: 'lantern-workshop', name: 'Lantern Workshop', color: '#e4b46e' },
-    { id: 'sky-conservatory', name: 'Sky Conservatory', color: '#a9c89a' },
-    { id: 'observatory', name: 'Observatory', color: '#b4b2dc' },
-  ],
-  tide: [
-    { id: 'intake-gardens', name: 'Cliffside Station', color: '#8ab99b' },
-    { id: 'glass-stacks', name: 'Hanging Gardens', color: '#94c4cb' },
-    { id: 'copper-channels', name: 'Copper Viaduct', color: '#d8a072' },
-    { id: 'deep-cistern', name: 'Cloudline Pass', color: '#969bc5' },
-    { id: 'grand-reservoir', name: 'Sunrise Terrace', color: '#dfc983' },
-    { id: 'star-river', name: 'Heavenly River', color: '#b3b1f2' },
-  ],
-};
 
 export function progressUnit(world: import('../types.ts').Challenge, count: number) {
   return world === 'tide'

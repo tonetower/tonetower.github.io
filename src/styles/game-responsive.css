@@ -248,7 +248,6 @@ body.keyboard-open #app[data-world='tide'] .world-canvas {
   }
   .game-layout {
     margin-top: 14px;
-    max-width: 740px;
   }
   .game-panel {
     padding-top: 9px;
@@ -285,9 +284,6 @@ body.keyboard-open #app[data-world='tide'] .world-canvas {
 }
 #app[data-world='tide'] .game-actions:empty {
   display: none;
-}
-#app[data-world='tide'] .world-scene {
-  max-height: 220px;
 }
 #app[data-world='tide'] .typing-slot {
   padding-top: 8px;

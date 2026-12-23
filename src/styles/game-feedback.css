@@ -27,20 +27,14 @@ html {
   gap: 8px 16px;
   padding-block: 8px;
 }
-.tower-interlude .eyebrow {
-  color: var(--gold);
-}
 .tower-interlude h2 {
   font:
-    700 clamp(20px, 4vw, 26px)/1.2 DM,
+    600 clamp(17px, 3vw, 21px)/1.35 DM,
     system-ui;
-  margin: 5px 0;
+  margin: 0 0 4px;
 }
-.tower-interlude p {
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--edge);
-  margin: 4px 0;
+.tower-interlude .stop-speaker {
+  margin: 0;
 }
 .tower-interlude .primary {
   min-height: 44px;
@@ -101,13 +95,13 @@ html {
   padding-top: 1%;
 }
 .world-scene[data-phase='review'] .tone-door.is-wrong .tone-symbol {
-  --symbol-size: clamp(16px, min(48cqw, 36cqh), 48px);
+  --symbol-size: clamp(16px, min(48cqw, 36cqh), 64px);
 }
 .world-scene[data-stage='landing'][data-phase='review'] .tone-door.is-wrong {
   padding-top: 2.4%;
 }
 .world-scene[data-stage='landing'][data-phase='review'] .tone-door.is-wrong .tone-symbol {
-  --symbol-size: clamp(18px, min(60cqw, 50cqh), 64px);
+  --symbol-size: clamp(18px, min(60cqw, 50cqh), 84px);
 }
 
 /* A door has a paper strip above and a board at its foot. The tone is written on the plain part between them. */
@@ -121,16 +115,16 @@ html {
   grid-template-rows: 17% minmax(0, 1fr) auto 20%;
 }
 .world-scene[data-stage='room'] .tone-door:not(.is-wrong) .tone-symbol {
-  --symbol-size: clamp(16px, min(62cqw, 57cqh), 68px);
+  --symbol-size: clamp(16px, min(62cqw, 57cqh), 100px);
   grid-row: 2;
 }
 .world-scene[data-stage='room']:is([data-count='2'], [data-count='3'])
   .tone-door:not(.is-wrong)
   .tone-symbol {
-  --symbol-size: clamp(16px, min(62cqw, 52cqh), 68px);
+  --symbol-size: clamp(16px, min(62cqw, 46cqh), 100px);
 }
 .world-scene[data-stage='room'] .tone-door:not(.is-wrong) .tone-name {
-  font-size: clamp(7px, 15cqw, 13px);
+  font-size: clamp(7px, 15cqw, 16px);
   grid-row: 3;
 }
 .world-scene[data-stage='room'] .tone-door .door-key {
@@ -155,7 +149,7 @@ html {
 }
 .world-scene[data-stage='landing'] .tone-door .tone-name {
   color: inherit;
-  font-size: clamp(7px, 14.5cqw, 13px);
+  font-size: clamp(7px, 14.5cqw, 16px);
   text-shadow: none;
 }
 .world-scene[data-stage='landing'] .tone-door.is-wrong {

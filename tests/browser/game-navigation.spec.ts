@@ -191,13 +191,13 @@ test('a finished Skyrail run keeps its end screen when hidden and returns Home o
   await page.locator('.mode-card[data-destination="rail"]').click();
   await page.locator('[data-difficulty="extreme"]').click();
   await page.locator('#start-adventure').click();
-  await page.clock.runFor(16000);
+  await page.clock.runFor(12000);
   await page.locator('#continue-game').click();
   await page.clock.runFor(150);
   await page.getByRole('button', { name: 'Pause game' }).click();
   const pause = page.locator('.pause-overlay');
   await expect(pause).toBeVisible();
-  await page.clock.runFor(16000);
+  await page.clock.runFor(12000);
   const endTitle = page.locator('#run-end-title');
   await expect(pause).toHaveCount(0);
   await expect(endTitle).toBeVisible();

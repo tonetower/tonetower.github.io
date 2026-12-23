@@ -24,7 +24,6 @@ import { drawCloud } from './sky.ts';
 import { drawSprout, type SproutPose } from './sprout.ts';
 // The last train home before New Year. It gains something at every landing and never loses it again.
 
-export const RAIL_TRAINS = ['First', 'Lantern', 'Plum Blossom', 'Cloud', 'Golden', 'Reunion'];
 const LACQUER = { base: '#c14e42', light: '#ee8d6b', shade: '#a03f3e', dark: '#7d2f3a' };
 const HEAVEN = materialsOf(4);
 const BODY = 86;

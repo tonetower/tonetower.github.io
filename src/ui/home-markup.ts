@@ -70,7 +70,7 @@ export function homeMarkup(profile: LanguageProfile, rewards: HomeRewards, guide
             aria-label="${hasGameChoice ? 'Tone Tower and Skyrail above the clouds' : 'Tone Tower above the clouds'}"
           ></canvas>
           <div class="home-reward-interactions" aria-label="Friends at home">
-            ${[...rewards.guests, ...(rewards.nian ? ['Nian'] : [])]
+            ${['sprout', ...rewards.guests, ...(rewards.nian ? ['Nian'] : [])]
               .map((name) => {
                 const label = 'Visit the ' + name;
                 return `<button type="button" class="home-friend" data-home-friend="${name.toLowerCase()}" aria-label="${label}" title="${label}"></button>`;

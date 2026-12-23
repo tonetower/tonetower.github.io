@@ -30,17 +30,34 @@ function inOldOrder(guests: readonly GuestName[]) {
   const first = guests.indexOf('rat');
   return [...guests.slice(first), ...guests.slice(0, first)];
 }
+const APART = 37;
+const SPEED = 26;
+const START = 352;
 function drawRace(ctx: Context, guests: readonly GuestName[], time: number, reduced: boolean) {
   const heaven: Heaven = { district: 5, time, height, moon: [126, 112, 54], seaTop: SEA };
   drawHeaven(ctx, heaven);
   drawGate(ctx, true);
   for (let k = 0; k < 13; k++) {
-    const x = 296 - wrap(k * 26 + time * 16, 338);
+    const x = 296 - k * 26;
     drawCloud(ctx, { x: x - 26, y: road(x) + 9, width: 52, seed: k, district: 5 });
   }
+  // They run in from the left and disappear in the light of the gate, one after the other.
   inOldOrder(guests).forEach((guest, k) => {
-    const x = 304 - k * 26 + Math.sin(time * 0.6 + k * 1.9) * 2;
-    drawGuest(ctx, guest, { x, y: road(x) + 2, time: time + k * 0.17, walking: true, reduced });
+    const x = wrap(START - k * APART + time * SPEED, guests.length * APART) - APART;
+    const near = clamp((x - 330) / (GATE.x - 330));
+    ctx.save();
+    ctx.globalAlpha = 1 - near ** 2;
+    ctx.translate(x, road(x) + 2 - near * 3);
+    ctx.scale(1 - near * 0.2, 1 - near * 0.2);
+    drawGuest(ctx, guest, {
+      x: 0,
+      y: 0,
+      time: time + k * 0.17,
+      walking: true,
+      reduced,
+      lift: reduced ? 0 : Math.abs(Math.sin(time * 7 + k * 1.3)) * 5,
+    });
+    ctx.restore();
   });
   drawCloudSea(ctx, { district: 5, time, top: 368, rows: 3, height });
 }

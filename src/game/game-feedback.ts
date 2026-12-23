@@ -1,12 +1,10 @@
 import type { Run, LanguageProfile, ControllerPhase, GuestName } from '../types.ts';
 import { toneLabel } from '../ui/tone-presentation.ts';
 import { recordingIssueUrl } from '../ui/recording-report.ts';
-import { giftNews } from '../world/home-gifts.ts';
 import { guestsAfter } from './new-year.ts';
-import { STOPS, guestList } from './story.ts';
-import { RAIL_TRAINS } from '../world/skyrail-tram.ts';
+import { STOPS } from './story.ts';
 import { escape } from '../ui/dom.ts';
-import { answerObject, districts, progressUnit } from '../world/worlds.ts';
+import { progressUnit } from '../world/worlds.ts';
 
 export interface FeedbackState {
   audioFailed: boolean;
@@ -73,29 +71,20 @@ export function gameFeedback(
         ${label} <kbd>Enter</kbd> →
       </button>`;
   }
-  function railInterlude() {
-    if (!isTide || phase !== 'landing' || terminal) return '';
-    const boarded = guests.slice(guestsAfter(run.opened) - 1, guestsAfter(run.opened));
-    return (
-      '<section class="rail-interlude"><span class="eyebrow">' +
-      escape(districts.tide[run.stage].name) +
-      '</span><h2>' +
-      guestList(boarded) +
-      ' is aboard.</h2><p class="stop-story">' +
-      STOPS.tide[run.opened] +
-      '</p><p>' +
-      RAIL_TRAINS[run.stage] +
-      ' train · ' +
-      (run.timeLimit() ? Math.round(run.timeLimit() / 1000) + 's per word' : 'untimed') +
-      '<br>Next: type ' +
-      (run.wholeWords ? 'the whole word' : 'the highlighted syllable') +
-      '.' +
-      (run.lives === null ? '' : ' All lives restored.') +
-      '</p>' +
-      towerContinue('Depart when ready') +
-      '</section>'
-    );
+  // The picture shows what is new. Only the guest who has just arrived says something.
+  function stop(className: string, action: string) {
+    const speaker = guests[guestsAfter(run.opened) - 1];
+    return /* HTML */ `<section class="${className}" aria-labelledby="landing-title">
+      <div>
+        <h2 id="landing-title" tabindex="-1">${STOPS[run.world][run.opened]}</h2>
+        <p class="stop-speaker">The ${speaker}</p>
+      </div>
+      ${towerContinue(action)}
+    </section>`;
   }
+  const railInterlude = () =>
+    isTide && phase === 'landing' && !terminal ? stop('rail-interlude', 'All aboard') : '';
+  const towerInterlude = () => stop('tower-interlude', 'Keep climbing');
   function towerContinue(label: string) {
     return (
       '<button class="primary" id="continue-game" type="button" ' +
@@ -104,30 +93,6 @@ export function gameFeedback(
       label +
       ' →</button>'
     );
-  }
-  function towerInterlude() {
-    const available =
-        run.config.practice && run.config.format === 'drill'
-          ? run.config.choices
-          : Math.min(run.config.tones.length, profile.stageChoices[run.stage]),
-      nextChoices = profile.choiceCounts.filter((n) => n <= available).at(-1),
-      answers = `${nextChoices} ${answerObject(run.opened)}s`;
-    return /* HTML */ `<section class="tower-interlude" aria-labelledby="landing-title">
-      <div>
-        <span class="eyebrow">LANDING ${run.opened}</span>
-        <h2 id="landing-title" tabindex="-1">
-          ${guestList(guests.slice(guestsAfter(run.opened) - 2, guestsAfter(run.opened)))} saw your
-          light.
-        </h2>
-        <p class="stop-story">${STOPS.tone[run.opened]}</p>
-        <p>
-          ${run.lives === null ? '' : 'All lives restored.'} Next:
-          ${escape(districts.tone[run.stage].name)}, ${answers}.
-          ${run.config.practice ? '' : giftNews[run.opened]}
-        </p>
-      </div>
-      ${towerContinue('Continue when ready')}
-    </section>`;
   }
   function towerEnding() {
     if (!towerTerminal || terminal) return '';

@@ -112,7 +112,7 @@ test('the selector centers the title and fits all three language cards in the vi
   const header = required(await page.locator('.site-header').boundingBox());
   expect(brand.x + brand.width / 2).toBeCloseTo(header.x + header.width / 2, 1);
   await expect(page.locator('.brand-wordmark')).toHaveText('Tone Tower');
-  await expect(page.locator('.brand svg')).toBeVisible();
+  await expect(page.locator('.brand img')).toBeVisible();
   const cards = page.locator('.language-card');
   await expect(cards).toHaveCount(3);
   for (const card of await cards.all()) {

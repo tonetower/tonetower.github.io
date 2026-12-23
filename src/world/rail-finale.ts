@@ -178,9 +178,17 @@ function drawHero(ctx: Context, t: number, reduced: boolean) {
   );
 }
 
-// The koi that has carried the tram so often may leap over the gate as well.
+// The koi that has carried the train so often leaps over the gate as well. Afterwards it has the
+// whole sky for a pond.
+const LAP = 24;
 function drawLeap(ctx: Context, t: number, reduced: boolean) {
-  if (reduced || t < LEAP || t > LANDED) return;
+  if (reduced || t > LANDED) {
+    const swim = reduced ? 0.8 : ((t - LANDED) / LAP) % 1;
+    const [x, y] = [WIDTH + 50 - swim * (WIDTH + 180), 40 + Math.sin(swim * 9) * 12];
+    drawKoi(ctx, { x, y, time: reduced ? 0 : t, facing: -1 });
+    return;
+  }
+  if (t < LEAP) return;
   const share = (t - LEAP) / (LANDED - LEAP);
   const place = (at: number) =>
     [between(250, 520, at), 236 - Math.sin(at * Math.PI) * 196] as const;
