@@ -1,4 +1,5 @@
-/* At a stop the two newest guests talk in the box of the word. The window stays as it is. */
+/* At a stop the two newest guests talk in the box of the word, and the sprout answers with the
+   button that leads on. The window stays as it is. */
 .scene-question:has(.stop-talk) > :is(.round-prompt, .stop-talk) {
   grid-area: 1/1;
 }
@@ -17,7 +18,7 @@
   align-items: center;
   gap: 12px;
 }
-.stop-line:last-child {
+.stop-talk .stop-line:last-child {
   flex-direction: row-reverse;
 }
 .stop-line .guest-portrait {
@@ -27,19 +28,21 @@
   height: 50px;
   margin: 0;
 }
-.stop-line > :is(h2, p) {
+.stop-line > :is(h2, p, button) {
   --tail: polygon(100% 0, 100% 100%, 0 60%);
   position: relative;
+  border-radius: 0.9em;
+}
+.stop-line > :is(h2, p) {
   margin: 0;
   padding: 0.5em 0.9em;
-  border-radius: 0.9em;
   background: #fdf0cf;
   color: #2b2340;
   font: inherit;
   text-wrap: balance;
 }
 /* The tail of a bubble points at the head beside it. */
-.stop-line > :is(h2, p)::before {
+.stop-line > :is(h2, p, button)::before {
   content: '';
   position: absolute;
   right: calc(100% - 1px);
@@ -49,7 +52,7 @@
   background: inherit;
   clip-path: var(--tail);
 }
-.stop-line:last-child > p::before {
+.stop-talk .stop-line:last-child > p::before {
   right: auto;
   left: calc(100% - 1px);
   scale: -1 1;
@@ -62,18 +65,41 @@ body.keyboard-room .stop-line .guest-portrait {
   width: 42px;
   height: 42px;
 }
-/* First the word and its tone, then the two who have just arrived */
-.game-layout:not(:has([data-arrived])) .stop-line {
+/* First the word and its tone, then the two who have just arrived, then the sprout. The first line
+   has the focus from the start, so it is only transparent. */
+.stop-line > #continue-game {
+  min-height: 46px;
+  padding: 0.5em 1.1em;
+  border: 0;
+  font-size: 15px;
+}
+.scene-review-action:has(.stop-line) {
+  justify-content: center;
+}
+.stop-talk .stop-line:last-child {
+  --wait: 1s;
+}
+.rail-review-actions .stop-line {
+  --wait: 2.2s;
+}
+/* The button of the tower wakes up a second after the first line. */
+.scene-review-action .stop-line {
+  --wait: 1.2s;
+}
+.game-layout:not(:has([data-arrived])) .stop-line,
+.stop-line:has(> :disabled) {
   opacity: 0;
 }
+.game-layout:not(:has([data-arrived])) .stop-line > #continue-game,
 .game-layout:has([data-arrived]) .scene-question:has(.stop-talk) .round-prompt {
   visibility: hidden;
 }
 .game-layout:has([data-arrived]) .stop-line {
-  animation: stop-line-in 0.35s both cubic-bezier(0.3, 1.4, 0.6, 1);
+  animation: stop-line-in 0.35s var(--wait, 0s) both cubic-bezier(0.3, 1.4, 0.6, 1);
 }
-.game-layout:has([data-arrived]) .stop-line:last-child {
-  animation-delay: 0.9s;
+/* Nobody presses a button that cannot be seen yet. */
+.game-layout:has([data-arrived]) .stop-line > #continue-game {
+  animation: stop-button-waits 0.1s var(--wait) backwards;
 }
 @keyframes stop-line-in {
   from {
@@ -81,16 +107,13 @@ body.keyboard-room .stop-line .guest-portrait {
     translate: 0 8px;
   }
 }
-.scene-review-action:not(:has(.recording-report)) {
-  justify-content: center;
-}
-.game-layout[data-landing='true'] #continue-game {
-  min-width: 11.5rem;
-  min-height: 46px;
-  font-size: 15px;
+@keyframes stop-button-waits {
+  from {
+    visibility: hidden;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .game-layout:has([data-arrived]) .stop-line {
+  .game-layout:has([data-arrived]) :is(.stop-line, .stop-line > #continue-game) {
     animation: none;
   }
 }

@@ -1,7 +1,7 @@
 import type { Run, LanguageProfile, ControllerPhase } from '../types.ts';
 import { toneLabel } from '../ui/tone-presentation.ts';
 import { recordingIssueUrl } from '../ui/recording-report.ts';
-import { GO_ON, STOPS } from './story.ts';
+import type { StopTalk } from './new-year.ts';
 import { escape } from '../ui/dom.ts';
 import { progressUnit } from '../world/worlds.ts';
 
@@ -11,6 +11,8 @@ export interface FeedbackState {
   terminal: boolean;
   towerReady: boolean;
   exitConfirmation: { title: string; message: string; action: string } | null;
+  // What is said at a stop
+  talk: StopTalk | null;
 }
 export function gameFeedback(
   {
@@ -24,11 +26,10 @@ export function gameFeedback(
     phase: ControllerPhase;
     paused: boolean;
   },
-  { audioFailed, timedPrompt, terminal, towerReady, exitConfirmation }: FeedbackState,
+  { audioFailed, timedPrompt, terminal, towerReady, exitConfirmation, talk }: FeedbackState,
 ) {
   const isTide = run.config.challenge === 'tide';
   const towerTerminal = !isTide && run.status !== 'playing';
-  const atStop = phase === 'landing' && !terminal;
   const said = (value: unknown) => {
     const tone = profile.tones.find((tone) => tone === value);
     return tone === undefined ? String(value) : toneLabel(profile, tone);
@@ -56,7 +57,7 @@ export function gameFeedback(
     >`;
   }
   function continueActions() {
-    if (atStop) return towerContinue(GO_ON[run.world]);
+    if (talk) return '<div class="stop-line">' + towerContinue(talk.lines[2]) + '</div>';
     const practiceComplete = isTide && run.config.practice && run.status !== 'playing';
     if (!practiceComplete && (phase !== 'review' || run.status !== 'playing')) return '';
     const label = practiceComplete
@@ -70,11 +71,11 @@ export function gameFeedback(
         ${label} <kbd>Enter</kbd> →
       </button>`;
   }
-  // At a stop the two newest guests talk in the box of the word, and the button that leads on is
-  // where it always is after an answer.
+  // At a stop the two newest guests talk in the box of the word. The sprout answers with the button
+  // that leads on, where it always is after an answer.
   function stopTalk() {
-    if (!atStop) return '';
-    const [first, second] = STOPS[run.world][run.opened];
+    if (!talk) return '';
+    const [first, second] = talk.lines;
     return /* HTML */ `<section class="stop-talk" aria-labelledby="landing-title">
       <div class="stop-line"><h2 id="landing-title" tabindex="-1">${first}</h2></div>
       <div class="stop-line"><p>${second}</p></div>

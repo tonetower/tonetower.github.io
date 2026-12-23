@@ -1,4 +1,4 @@
-import type { Challenge } from '../types.ts';
+import type { Challenge, ZodiacAnimal } from '../types.ts';
 // Everything the games say about the New Year that is late. The pictures tell the rest.
 
 const SHOWN = 3;
@@ -10,24 +10,40 @@ export function listed(things: readonly string[]) {
   return shown.join(', ') + (last && ' and ' + last);
 }
 
-// At every stop the two newest guests exchange a few words, and the sprout calls to go on.
-// The animals change with the year, so the lines suit all of them.
-export const STOPS: Record<Challenge, Record<number, readonly [string, string]>> = {
+// At every stop the two newest guests talk, and what the sprout says to that is the button that
+// leads on. Two animals that follow each other in the zodiac always arrive together, so there is
+// one talk for each animal and the one after it. The years take turns in who comes when.
+export type Talk = readonly [first: string, second: string, sprout: string];
+export const TALKS: Record<Challenge, Record<ZodiacAnimal, Talk>> = {
   tone: {
-    20: ['We could see your light!', 'Go on, light the way!'],
-    40: ['Did you hear humming?', 'It came from the doors…'],
-    60: ['No more stairs? Now what?', 'Now we go by lantern!'],
-    80: ['Is the Nian angry with us?', 'It’s afraid of the dark.'],
+    rat: ['I was here first.', 'You were on my head.', 'No riding the guests!'],
+    ox: ['Are you scared of the Nian?', 'Me? No. Hold my paw.', 'I’ll hold the other one!'],
+    tiger: ['You look tasty. I mean, nice.', 'I heard that.', 'Dinner is at the top!'],
+    rabbit: ['You’re a dragon. Fly us up!', 'I’m scared of heights.', 'The long way, then!'],
+    dragon: ['Is my beard on fire?', 'Only a little.', 'Now we can see better!'],
+    snake: ['How do you climb with hooves?', 'How do you climb at all?', 'Very slowly, I see!'],
+    horse: ['Who ate my lantern?', 'It needed salt.', 'Hide the other lanterns!'],
+    goat: ['Are we there yet?', 'You ask that on every floor.', 'Almost there! Sort of.'],
+    monkey: ['Do those wings work?', 'They’re decorative.', 'So are my leaves!'],
+    rooster: ['COCK-A-DOODLE-DOO!', 'It’s the middle of the night.', 'Well, now we’re all up!'],
+    dog: ['Someone dug up a flowerpot.', 'Your nose is dirty.', 'That was my cousin!'],
+    pig: ['Do I smell dumplings?', 'No. Stop sniffing my bag.', 'We share at the top!'],
   },
   tide: {
-    20: ['Is this the last train home?', 'It is! Quick, sit next to me.'],
-    40: ['Twelve of us were invited.', 'So who is still missing?'],
-    60: ['There’s a koi following us.', 'It catches us when we fall!'],
-    80: ['I can hear the Heavenly River!', 'Sorry, that was my stomach.'],
-    100: ['The magpies are building bridges!', 'They learned it from the sprout.'],
+    rat: ['Can I ride on your back?', 'Not again.', 'We have seats, you know!'],
+    ox: ['The rat still owes me a ride.', 'Shall I have a word?', 'No eating the guests!'],
+    tiger: ['This is the quiet car.', 'You roared that.', 'Shh… off we go!'],
+    rabbit: ['Why the train? You can fly.', 'I get airsick.', 'Window seat, coming up!'],
+    dragon: ['Sorry about my long tail.', 'I am only tail.', 'Mind the tails!'],
+    snake: ['I can’t find my shoes.', 'You have no feet.', 'Case closed. All aboard!'],
+    horse: ['I’m faster than this train.', 'Then why are you on it?', 'For the snacks! Let’s go!'],
+    goat: ['I ate my ticket.', 'That was my ticket.', 'Nobody eats the train!'],
+    monkey: ['Can I drive?', 'Can I honk?', 'You can both sit down!'],
+    rooster: ['I overslept. Tell no one.', 'I told everyone.', 'Next stop: alarm clocks!'],
+    dog: ['I saved you a seat.', 'I need two.', 'Everybody squeeze in!'],
+    pig: ['Is there a dinner wagon?', 'There was.', 'That was for twelve!'],
   },
 };
-export const GO_ON: Record<Challenge, string> = { tone: 'Up we go!', tide: 'All aboard!' };
 
 export const ENDINGS: Record<Challenge, { title: string; text: string }> = {
   tone: { title: 'The New Year has begun.', text: 'It was only afraid of the dark.' },

@@ -61,7 +61,9 @@ export function renderGameView(
   const scene = query(app, '.world-scene');
   const next = app.ownerDocument.createElement('div');
   next.innerHTML = markup;
-  queryAll(next, '.stop-line').forEach((line, i) => line.prepend(speakerPortrait(speakers[i])));
+  queryAll(next, '.stop-line').forEach((line, i) =>
+    line.prepend(speakerPortrait(speakers[i] ?? 'sprout')),
+  );
   if (scene?.dataset.world === world) updateScene(app, scene, next, world);
   else app.replaceChildren(...Array.from(next.childNodes));
   app.dataset.outcome = required(app, '.game-layout').dataset.outcome;

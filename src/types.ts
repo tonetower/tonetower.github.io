@@ -160,13 +160,11 @@ export interface Transcription {
     alternatives?: string[][],
   ) => boolean | null;
 }
-export type GuestName =
+export type ZodiacAnimal =
   | 'rat'
   | 'ox'
-  | 'buffalo'
   | 'tiger'
   | 'rabbit'
-  | 'cat'
   | 'dragon'
   | 'snake'
   | 'horse'
@@ -175,6 +173,7 @@ export type GuestName =
   | 'rooster'
   | 'dog'
   | 'pig';
+export type GuestName = ZodiacAnimal | 'buffalo' | 'cat';
 export interface LanguageProfile extends Transcription {
   id: string;
   slug: string;
@@ -204,7 +203,7 @@ export interface LanguageProfile extends Transcription {
   // Set when the written word is itself the Skyrail answer: the prompt leaves a gap for it.
   concealWord?: (text: string, word: string) => string;
   // Animals that stand in for others where the language is spoken
-  zodiac?: Readonly<Partial<Record<GuestName, GuestName>>>;
+  zodiac?: Readonly<Partial<Record<ZodiacAnimal, GuestName>>>;
   // Skyrail asks only words of this many syllables, starting with one syllable of a word.
   railSyllables?: number;
   // Games whose Easy and Normal runs keep to more common words.

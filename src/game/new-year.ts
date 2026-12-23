@@ -1,7 +1,8 @@
-import type { GuestName, LanguageProfile } from '../types.ts';
+import type { Challenge, GuestName, LanguageProfile, ZodiacAnimal } from '../types.ts';
+import { TALKS, type Talk } from './story.ts';
 // The New Year begins when all twelve animals have arrived. The last one brings it.
 
-const RACE: readonly GuestName[] = [
+const RACE: readonly ZodiacAnimal[] = [
   'rat',
   'ox',
   'tiger',
@@ -27,18 +28,30 @@ function lunarYear(now: Date) {
   }).formatToParts(now.getTime() + DAY);
   return Number(parts.find(({ type }) => type === 'relatedYear')?.value ?? now.getFullYear());
 }
+type Zodiac = Pick<LanguageProfile, 'zodiac'>;
+const named = (animals: readonly ZodiacAnimal[], { zodiac }: Zodiac): GuestName[] =>
+  animals.map((animal) => zodiac?.[animal] ?? animal);
+
 // The animals of the last twelve years in their old order, so the animal of this year comes last.
-export function newYearGuests(
-  { zodiac }: Pick<LanguageProfile, 'zodiac'>,
-  now = new Date(),
-): GuestName[] {
+function lastTwelve(now: Date) {
   const next = (lunarYear(now) + 9) % RACE.length;
-  return RACE.map((_, i) => {
-    const guest = RACE[(next + i) % RACE.length];
-    return zodiac?.[guest] ?? guest;
-  });
+  return [...RACE.slice(next), ...RACE.slice(0, next)];
 }
+export const newYearGuests = (profile: Zodiac, now = new Date()) => named(lastTwelve(now), profile);
 export const guestsAfter = (steps: number) => Math.floor(steps / GUEST_EVERY);
-// The two who have just arrived talk at a stop.
-export const speakersAt = (guests: readonly GuestName[], steps: number) =>
-  guests.slice(0, guestsAfter(steps)).slice(-2);
+
+// The two who have just arrived at a stop, and what they talk about
+export interface StopTalk {
+  speakers: readonly GuestName[];
+  lines: Talk;
+}
+export function talkAt(
+  world: Challenge,
+  steps: number,
+  profile: Zodiac,
+  now = new Date(),
+): StopTalk {
+  const last = guestsAfter(steps);
+  const pair = lastTwelve(now).slice(last - 2, last);
+  return { speakers: named(pair, profile), lines: TALKS[world][pair[0]] };
+}

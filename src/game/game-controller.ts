@@ -26,7 +26,7 @@ import type {
 import { createCountdown, type CountdownOptions, type Timer } from './countdown.ts';
 import { requireProfile } from '../languages/profile.ts';
 import { challenges, createRun } from './game-core.ts';
-import { newYearGuests, speakersAt } from './new-year.ts';
+import { newYearGuests, talkAt } from './new-year.ts';
 import { animateWorld } from '../world/world-runtime.ts';
 
 interface ExitConfirmation {
@@ -328,12 +328,14 @@ export function createGameController({
           : phase === 'correct' || phase === 'landing'
             ? success
             : '';
+    const talk = phase === 'landing' && !terminal() ? talkAt(run.world, run.opened, profile) : null;
     const markup = layout({
       audioFailed,
       timedPrompt: timedPrompt(),
       terminal: terminal(),
       towerReady,
       exitConfirmation,
+      talk,
       manualPause: manualPause(),
       position: position(),
       presentation: presentation(),
@@ -344,7 +346,7 @@ export function createGameController({
       world: run.config.challenge,
       practice: run.config.practice,
       statusText,
-      speakers: speakersAt(guests, run.opened),
+      speakers: talk?.speakers ?? [],
     });
     bind();
     updateClock(clock.remaining, clock.total);
