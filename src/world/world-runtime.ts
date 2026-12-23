@@ -1,7 +1,7 @@
-import type { WorldState, Point } from '../types.ts';
+import type { WorldFrame, WorldState, Point } from '../types.ts';
 import { homePlaces } from './home-rewards.ts';
 import { drawFinale } from './world-finale.ts';
-import { createRailJourney } from './rail-journey.ts';
+import { RAIL_SPAN, createRailJourney } from './rail-journey.ts';
 import {
   CLIMB_SECONDS,
   createTowerJourney,
@@ -10,7 +10,7 @@ import {
 } from './tower-journey.ts';
 import { HEART_PREVIEW_SECONDS, REST_AFTER_SECONDS, sceneMotion } from './world-motion.ts';
 import { drawCloudCurtain } from './finale-parts.ts';
-import { FINE, districtOf, ease, regionOf } from './paint.ts';
+import { FINE, districtOf, ease, fineFor, paintAt, regionOf, rehearse } from './paint.ts';
 import { drawWorld, destinations } from './pixel-world.ts';
 // Preserve scene dimensions when a run restarts on the same mounted canvas.
 const canvasSizes = new WeakMap<HTMLCanvasElement, { width: number; height: number }>();
@@ -18,6 +18,26 @@ const canvasSizes = new WeakMap<HTMLCanvasElement, { width: number; height: numb
 const ENTRY_SECONDS = 1.8;
 // When the clouds close at the end of a run, and how long they take to come and to go
 const CURTAIN = { closed: 1.5, travel: 0.9 };
+
+// The picture that follows a right answer: the next stretch of rail or the next storey
+function nextStep(s: WorldFrame): WorldFrame {
+  const progress = s.progress + 1;
+  const rests = s.scene === 'tone' && progress % 20 === 0;
+  return {
+    ...s,
+    progress,
+    floor: progress,
+    ...(rests && { scene: 'tower-rest', restTime: 0 }),
+    journey: s.journey && {
+      ...s.journey,
+      progress,
+      segment: s.journey.segment + 1,
+      camera: s.journey.camera + RAIL_SPAN,
+      region: regionOf(progress),
+      moving: true,
+    },
+  };
+}
 
 export function animateWorld(canvas: HTMLCanvasElement, initial: Partial<WorldState> = {}) {
   if (
@@ -35,9 +55,14 @@ export function animateWorld(canvas: HTMLCanvasElement, initial: Partial<WorldSt
     height: canvas.height,
   };
   canvasSizes.set(canvas, { width: logicalWidth, height: logicalHeight });
-  canvas.width = logicalWidth * FINE;
-  canvas.height = logicalHeight * FINE;
-  ctx.setTransform(FINE, 0, 0, FINE, 0, 0);
+  const fit = () => {
+    paintAt(fineFor(canvas.clientWidth));
+    if (canvas.width === logicalWidth * FINE) return;
+    canvas.width = logicalWidth * FINE;
+    canvas.height = logicalHeight * FINE;
+    ctx.setTransform(FINE, 0, 0, FINE, 0, 0);
+  };
+  fit();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let state: WorldState = {
       scene: 'hub',
@@ -57,12 +82,15 @@ export function animateWorld(canvas: HTMLCanvasElement, initial: Partial<WorldSt
     direction = 1,
     target: Point | null = null,
     waypoints: Point[] = [],
+    ahead: WorldFrame | null = null,
+    prepared = false,
     journey: ReturnType<typeof createRailJourney> | null = null;
   let tower: ReturnType<typeof createTowerJourney> | null = null;
   // Skyrail keeps the lower part of its picture when the page is short, so signs follow the crop.
   let top = 0;
   const crop = new ResizeObserver(() => {
     if (!scene || !canvas.clientWidth) return;
+    fit();
     top = Math.max(0, logicalHeight - (scene.clientHeight / canvas.clientWidth) * logicalWidth);
   });
   if (scene) crop.observe(scene);
@@ -75,6 +103,10 @@ export function animateWorld(canvas: HTMLCanvasElement, initial: Partial<WorldSt
     if (tower && next.scene === 'tone') tower.update({ ...state, ...next });
     if (next.phase !== undefined && next.phase !== state.phase) {
       effect = 0;
+      if (next.phase === 'listening') {
+        ahead = null;
+        prepared = false;
+      }
       if (state.heartDrop) scene?.style.removeProperty('--heart-door-label-opacity');
     }
     if (next.scene !== undefined && next.scene !== state.scene) {
@@ -106,8 +138,9 @@ export function animateWorld(canvas: HTMLCanvasElement, initial: Partial<WorldSt
       dispose();
       return;
     }
-    // Home only drifts along, so while nobody walks every second picture is enough.
-    if (state.scene === 'hub' && !target && last && now - last < 30) {
+    // Fast screens would ask for 120 pictures a second. Home only drifts along, so while nobody
+    // walks half as many are enough.
+    if (last && now - last < (state.scene === 'hub' && !target ? 30 : 10)) {
       id = requestAnimationFrame(frame);
       return;
     }
@@ -157,7 +190,8 @@ export function animateWorld(canvas: HTMLCanvasElement, initial: Partial<WorldSt
           })
         : null;
     const entering = state.entry && entry < ENTRY_SECONDS && !reduced.matches;
-    if (canvas.parentElement) canvas.parentElement.dataset.entering = String(entering);
+    if (scene && scene.dataset.entering !== String(Boolean(entering)))
+      scene.dataset.entering = String(Boolean(entering));
     const climb =
       state.scene === 'tone'
         ? tower?.tick(dt, { paused: state.paused, reduced: reduced.matches })
@@ -171,7 +205,7 @@ export function animateWorld(canvas: HTMLCanvasElement, initial: Partial<WorldSt
         sceneContent?.toggleAttribute('inert', moving);
       }
     }
-    const snapshot: import('../types.ts').WorldFrame = {
+    const snapshot: WorldFrame = {
       ...state,
       scene: entering ? 'tower-entry' : state.scene,
       entry: Math.min(1, entry / 1.65),
@@ -197,10 +231,9 @@ export function animateWorld(canvas: HTMLCanvasElement, initial: Partial<WorldSt
       state.phase === 'landing' &&
       (reduced.matches || effect >= REST_AFTER_SECONDS);
     // The controls ride the same storey as the artwork, including across new door counts.
-    canvas.parentElement?.style.setProperty(
-      '--tower-offset',
-      (climb && !resting && !entering ? climb.offset / 2.4 : 0) + '%',
-    );
+    const offset = (climb && !resting && !entering ? climb.offset / 2.4 : 0) + '%';
+    if (scene?.style.getPropertyValue('--tower-offset') !== offset)
+      scene?.style.setProperty('--tower-offset', offset);
     const ended = state.ending === 'won';
     if (ended && (effect > CURTAIN.closed || reduced.matches)) {
       const elapsed = Math.max(0, effect - CURTAIN.closed);
@@ -221,6 +254,12 @@ export function animateWorld(canvas: HTMLCanvasElement, initial: Partial<WorldSt
         district: state.scene === 'rail' ? regionOf(state.progress) : districtOf(state.progress),
         rising: state.scene === 'tone',
       });
+    // While the player listens and types, the way ahead is painted piece by piece.
+    const waits = state.phase === 'listening' || state.phase === 'answering';
+    if (waits && !prepared && !entering && !climb?.offset && !rail?.moving) {
+      const next = (ahead ??= nextStep(snapshot));
+      prepared = rehearse((unseen) => drawWorld(unseen, next));
+    }
     if (state.entry && !reduced.matches) {
       // The light behind the door fills the view, and the first room appears out of it.
       const light = entering ? (entry - 1.45) / 0.35 : 1 - (entry - ENTRY_SECONDS) / 0.4;

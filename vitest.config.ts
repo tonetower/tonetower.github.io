@@ -8,6 +8,7 @@ const browserTests = [
   'tower-details',
   'world-artwork',
   'world-motion',
+  'world-paint',
   'world-runtime',
 ].map((name) => 'tests/game/' + name + '.test.ts');
 export default defineConfig({

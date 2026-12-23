@@ -118,21 +118,33 @@ for (const world of ['tone', 'tide']) {
     const boxes = await layoutBoxes(page, selectors);
     const [syllables, meaningBox, actions, prompt] = boxes;
     const gloss = page.locator('.prompt-gloss > span');
-    const lineCount = phone ? 4 : 3;
+    // The tower stacks word, meaning and Replay on a tall phone. Skyrail keeps them side by side.
+    const stacked = phone && world === 'tone';
+    const lineCount = stacked ? 2 : phone ? 4 : 3;
     await expect(gloss).toHaveCSS('-webkit-line-clamp', String(lineCount));
     const lineHeight = parseFloat(
       await gloss.evaluate((node) => getComputedStyle(node).lineHeight),
     );
     expect(meaningBox.height).toBeCloseTo(lineHeight * lineCount, 1);
     expect(syllables.x + syllables.width / 2).toBeCloseTo(prompt.x + prompt.width / 2, 1);
-    expect(meaningBox.x + meaningBox.width).toBeLessThan(syllables.x);
-    expect(syllables.x + syllables.width).toBeLessThan(actions.x);
-    expect(meaningBox.y + meaningBox.height / 2).toBeCloseTo(syllables.y + syllables.height / 2, 1);
-    expect(actions.y + actions.height / 2).toBeCloseTo(syllables.y + syllables.height / 2, 1);
-    await expect(page.locator('.word-prompt')).toHaveCSS('min-height', '120px');
+    if (stacked) {
+      expect(syllables.y + syllables.height).toBeLessThanOrEqual(meaningBox.y);
+      expect(meaningBox.y + meaningBox.height).toBeLessThanOrEqual(actions.y);
+      const scene = required(await page.locator('.world-scene').boundingBox());
+      expect(actions.y + actions.height).toBeLessThanOrEqual(scene.y);
+      await expect(page.locator('.world-scene')).toBeInViewport({ ratio: 1 });
+    } else {
+      const middle = syllables.y + syllables.height / 2;
+      expect(meaningBox.x + meaningBox.width).toBeLessThan(syllables.x);
+      expect(syllables.x + syllables.width).toBeLessThan(actions.x);
+      expect(meaningBox.y + meaningBox.height / 2).toBeCloseTo(middle, 1);
+      expect(actions.y + actions.height / 2).toBeCloseTo(middle, 1);
+    }
+    const wordHeight = stacked ? '169.6px' : '120px';
+    await expect(page.locator('.word-prompt')).toHaveCSS('min-height', wordHeight);
     await expect(page.locator('.prompt-character').first()).toHaveCSS(
       'font-size',
-      phone ? '48px' : '50px',
+      stacked ? '88px' : phone ? '48px' : '50px',
     );
     if (world === 'tide') {
       const replay = required(await page.locator('#replay-word').boundingBox());
@@ -162,7 +174,7 @@ for (const world of ['tone', 'tide']) {
   });
 }
 
-test('a long Tower word fits beside Replay and leaves space for Listen here @fixed-mobile', async ({
+test('a long Tower word fits with Replay and leaves space for Listen here @fixed-mobile', async ({
   page,
 }) => {
   const phone = required(page.viewportSize()).width <= 600;
@@ -208,7 +220,8 @@ test('a long Tower word fits beside Replay and leaves space for Listen here @fix
   expect(text.left).toBeGreaterThanOrEqual(target.x);
   expect(text.right).toBeLessThanOrEqual(target.x + target.width);
   expect(label.y + label.height).toBeLessThan(character.y);
-  expect(word.x + word.width).toBeLessThan(replay.x);
+  if (phone) expect(word.y + word.height).toBeLessThan(replay.y);
+  else expect(word.x + word.width).toBeLessThan(replay.x);
   expect(replay.y + replay.height / 2).toBeGreaterThan(word.y);
   const characters = await page.locator('.prompt-character').evaluateAll((nodes) =>
     nodes.map((node) => {
@@ -297,28 +310,27 @@ test('Skyrail retry, crossing, pause and timeout keep the input usable', async (
   await expectNoOverflow(page);
 });
 
-test('phone keyboard keeps the rail journey visible above the typing field @touch', async ({
+test('phone keyboard leaves its room to the word, the rail journey and the answer @touch', async ({
   page,
 }) => {
   await start(page, 'tide');
   await page.clock.runFor(150);
   const size = required(page.viewportSize());
-  const prompt = page.locator('.scene-question');
-  const restingHeight = required(await prompt.boundingBox()).height;
-  await page.setViewportSize({ width: size.width, height: size.width === 360 ? 380 : 450 });
+  const visibleHeight = size.width === 360 ? 380 : 450;
+  await page.setViewportSize({ width: size.width, height: visibleHeight });
   await page.getByRole('textbox').focus();
   await expect(page.locator('body')).toHaveClass(/keyboard-open/);
-  expect(required(await prompt.boundingBox()).height).toBeLessThan(restingHeight);
   const scene = page.locator('.world-scene');
   await expect(scene).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole('textbox')).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole('button', { name: 'Pause game' })).toBeInViewport({ ratio: 1 });
   await expect(page.locator('.game-readout')).toHaveCSS('clip-path', 'inset(50%)');
-  await expect(page.locator('.site-header')).toBeVisible();
+  await expect(page.locator('.site-header')).toBeHidden();
   const rail = required(await scene.boundingBox());
   const field = required(await page.getByRole('textbox').boundingBox());
   const before = await layoutBoxes(page, skyrailLayout);
-  expect(rail.height).toBeGreaterThanOrEqual(88);
+  // The whole picture is twice as wide as it is high, and nearly all of it stays in view.
+  expect(rail.height).toBeGreaterThan(size.width * 0.44);
   expect(rail.y + rail.height).toBeLessThanOrEqual(field.y);
   await page.getByRole('textbox').fill('si');
   await expect(scene).toBeInViewport({ ratio: 1 });
@@ -333,6 +345,7 @@ test('phone keyboard keeps the rail journey visible above the typing field @touc
   await expectNoOverflow(page);
   await page.setViewportSize(size);
   await expect(page.locator('body')).not.toHaveClass(/keyboard-open/);
+  await expect(page.locator('.site-header')).toBeVisible();
 });
 
 for (const { text, parts, gloss } of [

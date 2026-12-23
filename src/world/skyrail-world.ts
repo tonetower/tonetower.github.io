@@ -15,14 +15,17 @@ import { drawMagpieBridge } from './magpies.ts';
 import { ACCENTS, M, P, materialsOf, type Materials } from './palette.ts';
 import {
   HEIGHT,
+  WIDTH,
   along,
   between,
   brush,
   cached,
   clamp,
   disc,
+  drifting,
   during,
   glow,
+  hold,
   regionOf,
   scatter,
   settleDusk,
@@ -38,11 +41,13 @@ import {
 import { RAIL_SPAN } from './rail-journey.ts';
 import { drawTram, seatAt } from './skyrail-tram.ts';
 import {
+  RAIN,
   drawCloudSea,
-  drawHeaven,
   drawIsle,
   drawKoi,
+  drawRain,
   drawSkyLantern,
+  paintHeaven,
   paintRock,
   viewOf,
   type LanternPlace,
@@ -138,6 +143,8 @@ function drawPlankBridge(ctx: Context, x: number, built: number) {
   drawBuilt(ctx, whole, x, built);
 }
 
+// The near clouds, from their highest crest down
+const FRONT = { top: 196, height: HEIGHT - 196 };
 const LAND = { width: RAIL_SPAN - GAP, room: 46, top: 70 };
 function lampPost(r: Brush, x: number, lamps: Lamp[]) {
   r(x - 1, RAIL - 40, 4, 40, M.ink);
@@ -292,8 +299,9 @@ export function drawSkyrail(ctx: Context, s: WorldFrame) {
     rescue: 0,
     halls: new Set<number>(),
     region: regionOf(s.progress),
+    moving: false,
   };
-  const { camera, segment, repaired, failed, halls, region } = journey;
+  const { camera, segment, repaired, failed, halls, region, moving } = journey;
   const low = Math.floor(region),
     share = region - low;
   const districts = share > 0.01 ? [low, low + 1] : [low];
@@ -314,22 +322,24 @@ export function drawSkyrail(ctx: Context, s: WorldFrame) {
   }));
 
   const rescuing = journey.rescue > 0 || (s.phase === 'review' && s.reason === 'timeout');
-  fade((district) => {
-    const lit = clamp(s.progress - district * 20 - (celebrating && age < 1.6 ? 1 : 0), 0, 20);
-    drawHeaven(ctx, {
+  const lit = (district: number) =>
+    clamp(s.progress - district * 20 - (celebrating && age < 1.6 ? 1 : 0), 0, 20);
+  const paintFar = (on: Context, district: number, at: number) => {
+    paintHeaven(on, {
       district,
-      time,
+      time: at,
       camera,
       moon: [392 - Math.min(4, district) * 4, 98],
-      lanterns: lit,
+      lanterns: lit(district),
       place: lanternPlace,
       // There is only one koi, and sometimes it is needed further down.
       koi: district >= 2 && !rescuing,
+      moving,
     });
     const farthest = Math.floor((camera * 0.3) / 236) - 1;
     for (let k = farthest; k < farthest + 4; k++)
       drawIsle(
-        ctx,
+        on,
         {
           x: k * 236 - camera * 0.3 + 30,
           y: 132 + scatter(k) * 26,
@@ -338,13 +348,31 @@ export function drawSkyrail(ctx: Context, s: WorldFrame) {
           far: 0.34 + scatter(k + 2) * 0.2,
         },
         district,
-        time,
+        at,
       );
-    drawCloudSea(ctx, { district, time, camera: camera * 1.6, top: 186, rows: 1, alpha: 0.92 });
+    const clouds = { district, time: at, camera: camera * 1.6, top: 186, rows: 1, alpha: 0.92 };
+    drawCloudSea(on, clouds);
+  };
+  const paintLand = (on: Context, district: number) => {
     for (const { index, x } of near) {
+      if (x + GAP - LAND.room > WIDTH) continue;
       const look = index === -1 || halls.has(index) ? 'station' : LOOKS[wrap(index, 4)];
-      stamp(ctx, landSprite(look, wrap(index, 8), district), x + GAP - LAND.room, LAND.top);
+      stamp(on, landSprite(look, wrap(index, 8), district), x + GAP - LAND.room, LAND.top);
     }
+  };
+  // At a standstill everything behind the tram is one picture. On the way only the sky is.
+  // Two skies that fade into each other keep a sheet each.
+  const stands = near.map(({ index }) => halls.has(index));
+  fade((district) => {
+    const side = district % 2;
+    const now = drifting(time, { rate: moving ? 30 : undefined, turn: side / 2 });
+    const state = [district, now, camera, moving, stands, lit(district), rescuing];
+    hold(ctx, 'rail' + side, state, (sheet) => {
+      paintFar(sheet, district, now);
+      if (!moving) paintLand(sheet, district);
+    });
+    if (moving) paintLand(ctx, district);
+    if (district === RAIN) drawRain(ctx, time, camera);
   });
 
   // The edge turns red in the last four seconds, or in the last half where there are fewer.
@@ -430,9 +458,13 @@ export function drawSkyrail(ctx: Context, s: WorldFrame) {
       fly > 0.95 ? home.size : 3,
     );
   }
-  fade((district) =>
-    drawCloudSea(ctx, { district, time, camera: camera * 2.4, top: 230, rows: 1 }),
-  );
+  fade((district) => {
+    const front = { district, camera: camera * 2.4, top: 230, rows: 1 };
+    if (moving) return drawCloudSea(ctx, { ...front, time });
+    const now = drifting(time, { turn: 0.25 + (district % 2) / 2 });
+    const paint = (sheet: Context) => drawCloudSea(sheet, { ...front, time: now });
+    hold(ctx, 'rail-front' + (district % 2), [district, now, camera], paint, FRONT);
+  });
   const top = s.top ?? 0;
   // Nobody knows how long the line is. The train shows who has come along so far.
   if (!s.practice) drawStepSign(ctx, 'BRIDGE ' + ((s.floor ?? s.progress) + 1), top);

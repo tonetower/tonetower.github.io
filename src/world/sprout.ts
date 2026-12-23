@@ -272,16 +272,17 @@ export function drawSprout(
   const t = reduced ? 0 : time;
   const strides = walking && !reduced;
   const beat = strides ? Math.floor(t * 10) % 6 : 0;
-  const wind = strides ? 9 : 2.2;
+  // Coat, scarf and leaves move in one round, so that a few drawings are enough for all of it.
+  const turn = ((strides ? beat / 6 : Math.floor(t * 8) / 24) % 1) * Math.PI * 2;
   const frame: Frame = {
     mood,
     walking: strides,
     seated,
     step: strides ? [-3, -1, 1, 3, 1, -1][beat] : 0,
-    bob: strides ? [0, -1, -2, 0, -1, -2][beat] : Math.sin(t * 2) > 0.3 ? -1 : 0,
-    scarf: Math.round(Math.sin(t * wind)),
-    scarfEnd: Math.round(Math.sin(t * wind - 1.1) * 1.6),
-    sway: strides ? Math.round(Math.sin(t * wind)) : Math.round(Math.sin(t * 1.6) * 0.9),
+    bob: strides ? [0, -1, -2, 0, -1, -2][beat] : Math.sin(turn) > 0.3 ? -1 : 0,
+    scarf: Math.round(Math.sin(turn)),
+    scarfEnd: Math.round(Math.sin(turn - 1.1) * 1.6),
+    sway: Math.round(Math.sin(turn + 0.8) * 0.9),
     blink: t % 4.3 > 4.14,
     bloom: Math.round(bloom * 6) / 6,
   };

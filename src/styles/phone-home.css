@@ -1,0 +1,111 @@
+/* On a phone the picture leads, and each of its two buildings stands above the game it opens.
+   Everything up to the start button fits on the first screen. */
+@media (max-width: 700px) {
+  #app[data-view='home'] {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 14px;
+  }
+  .home-welcome {
+    flex-wrap: nowrap;
+    gap: 14px;
+    margin: 9px 0;
+  }
+  .home-welcome h1 {
+    font-size: 20px;
+  }
+  .home-guide-card {
+    flex-shrink: 0;
+    gap: 9px;
+    min-height: 44px;
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+  .home-guide-card strong {
+    font-size: 13px;
+    line-height: 17px;
+  }
+
+  .home-world,
+  .home-world .home-map-layout {
+    display: contents;
+  }
+  .home-world .home-map-layout > .stage {
+    order: 1;
+    height: auto;
+    width: auto;
+    margin-inline: -13px;
+    border-block: 1px solid #647b7c;
+  }
+  /* The highest sky and the deepest clouds are left out, except while the story is told. */
+  .home-world .home-map-layout > .stage:not([data-story]) {
+    aspect-ratio: 3/2;
+  }
+  .stage:not([data-story]) :is(.map-canvas, .home-reward-interactions) {
+    position: absolute;
+    inset: -14% 0 auto;
+    height: 125%;
+  }
+
+  .mode-picker {
+    order: 2;
+    margin: 0;
+  }
+  .mode-picker-heading {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .mode-cards {
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .mode-card {
+    justify-content: flex-start;
+    gap: 3px;
+    padding: 9px 11px;
+    line-height: 1.4;
+  }
+  .mode-card > strong {
+    font-size: 17px;
+  }
+
+  .home-world .home-map-layout > .dock {
+    order: 3;
+    margin: 0;
+    padding: 12px 0 0;
+    border: 0;
+    background: none;
+  }
+  /* The chosen card already names the game. */
+  .mode-picker ~ .home-world #destination-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .setup-tabs {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .home-world .home-map-layout #start-adventure {
+    min-height: 52px;
+    font-size: 15px;
+  }
+  .guest-portrait {
+    width: 28px;
+    height: 28px;
+  }
+  .difficulty-hearts {
+    gap: 2px;
+    margin-top: 4px;
+  }
+  .difficulty-hearts svg {
+    width: 9px;
+    height: 10px;
+  }
+}

@@ -36,7 +36,7 @@ for (const height of [240, 400]) {
     ctx.setTransform = (...values: unknown[]) => {
       transforms.push(values.filter((v) => typeof v === 'number'));
     };
-    ctx.fillRect = () => {
+    ctx.fillRect = ctx.drawImage = () => {
       draws++;
     };
     for (let restart = 0; restart < 4; restart++) {

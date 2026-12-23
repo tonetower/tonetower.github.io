@@ -29,7 +29,9 @@ import {
   cached,
   clamp,
   disc,
+  drifting,
   glow,
+  hold,
   regionOf,
   scatter,
   settleDusk,
@@ -187,25 +189,23 @@ export function drawHome(ctx: Context, s: WorldFrame) {
   });
   if (festival >= FESTIVAL.fireworks) drawHomeFireworks(ctx, time);
   const land: Homestead = { lit, festival, goat: guests.includes('goat') };
-  stamp(
+  const now = drifting(time, { turn: 0.35 });
+  const level = regionOf(s.railProgress ?? 0);
+  hold(
     ctx,
-    cached(['home', ...Object.values(land)].join(), WIDTH, HOME.height, (layer) =>
-      paintIsles(layer, land),
-    ),
-    0,
-    0,
+    'home',
+    [now, land, level],
+    (sheet) => {
+      const isles = cached(['home', ...Object.values(land)].join(), WIDTH, HOME.height, (layer) =>
+        paintIsles(layer, land),
+      );
+      stamp(sheet, isles, 0, 0);
+      drawHomeGifts(sheet, lit, now);
+      if (festival >= FESTIVAL.lanterns) drawFestoons(sheet, now);
+      drawTram(sheet, { x: 424, y: DECK - 1, level, turn: 0, speed: 0, time: now, district: DUSK });
+    },
+    { height: HOME.height },
   );
-  drawHomeGifts(ctx, lit, time);
-  if (festival >= FESTIVAL.lanterns) drawFestoons(ctx, time);
-  drawTram(ctx, {
-    x: 424,
-    y: DECK - 1,
-    level: regionOf(s.railProgress ?? 0),
-    turn: 0,
-    speed: 0,
-    time,
-    district: DUSK,
-  });
   drawHomeRewards(ctx, s);
   const greeting = isGreeting(s, 'sprout');
   drawSprout(ctx, s.actor.x, s.actor.y + 2, {
@@ -218,5 +218,13 @@ export function drawHome(ctx: Context, s: WorldFrame) {
   });
   if (greeting) drawGreeting(ctx, s.actor, s.reduced ? 0 : s.elapsed);
   // The isles stand in cloud up to their knees.
-  drawCloudSea(ctx, { district: DUSK, time, top: 364, rows: 5, height: HOME.height });
+  const later = drifting(time, { turn: 0.7 });
+  hold(
+    ctx,
+    'home-front',
+    [later],
+    (sheet) =>
+      drawCloudSea(sheet, { district: DUSK, time: later, top: 364, rows: 5, height: HOME.height }),
+    { top: 330, height: HOME.height - 330 },
+  );
 }

@@ -136,15 +136,6 @@
     grid-row: 4;
   }
 }
-body.keyboard-open .game-layout {
-  margin-top: 5px;
-}
-body.keyboard-open .game-panel {
-  padding: 7px 10px;
-}
-body.keyboard-open .form-controls .small {
-  display: none;
-}
 @media (max-width: 700px) and (max-height: 540px) {
   .game-layout {
     margin-top: 5px;
@@ -152,26 +143,8 @@ body.keyboard-open .form-controls .small {
   .scene-question {
     padding-block: 7px;
   }
-  #app[data-world='tide'] .scene-question {
-    padding-inline: 10px;
-  }
-  #app[data-world='tide'] .word-prompt {
-    --max-character-size: 32px;
-    min-height: 84px;
-  }
   .game-panel {
     padding: 7px 10px;
-  }
-  #app[data-world='tide'] .scene-frame {
-    max-height: 68px;
-    overflow: hidden;
-  }
-  #app[data-world='tide'] .world-scene {
-    height: 68px;
-    aspect-ratio: auto;
-  }
-  .form-controls .small {
-    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -208,14 +181,6 @@ body.keyboard-open .form-controls .small {
     grid-row: 5;
   }
 }
-body.keyboard-open .typing-slot {
-  padding: 7px 10px;
-}
-@media (max-width: 700px) and (max-height: 540px) {
-  .typing-slot {
-    padding: 7px 10px;
-  }
-}
 
 /* Skyrail puts spelling before scenery at every size; crop sky, never the train. */
 #app[data-world='tide'] .typing-slot {
@@ -230,16 +195,6 @@ body.keyboard-open .typing-slot {
   height: auto;
   aspect-ratio: 2/1;
   transform: none;
-}
-body.keyboard-open #app[data-world='tide'] .world-canvas {
-  transform: none;
-  bottom: 0;
-}
-@media (max-width: 700px) and (max-height: 540px) {
-  #app[data-world='tide'] .world-canvas {
-    transform: none;
-    bottom: 0;
-  }
 }
 @media (min-width: 701px) and (max-height: 850px) {
   .site-header {

@@ -186,6 +186,7 @@ function home(world?: Challenge, initialPractice = false) {
     mapDestination = profile.challenges[0] === 'tide' ? 'rail' : 'tone';
   bindInfoActions(app);
   const canvas = required(app, '.map-canvas');
+  const friendButtons = queryAll(app, '[data-home-friend]');
   worldAnimation = animateWorld(canvas, {
     scene: 'hub',
     progress: best('tone'),
@@ -196,12 +197,14 @@ function home(world?: Challenge, initialPractice = false) {
     count: 2,
     actor: mapActor,
     onHomeFriends: (positions: Record<string, Point>) => {
-      queryAll(app, '[data-home-friend]').forEach((button) => {
+      friendButtons.forEach((button) => {
         const key = button.dataset.homeFriend ?? '';
         const position = positions[key];
         if (!position) return;
-        button.style.left = (position.x / 480) * 100 + '%';
-        button.style.top = (position.y / 400) * 100 + '%';
+        const place = [(position.x / 480) * 100 + '%', (position.y / 400) * 100 + '%'].join(' ');
+        if (button.dataset.place === place) return;
+        button.dataset.place = place;
+        [button.style.left, button.style.top] = place.split(' ');
       });
     },
   });
@@ -216,7 +219,7 @@ function home(world?: Challenge, initialPractice = false) {
   friends.addEventListener('pointerleave', pauseFriends);
   friends.addEventListener('focusin', pauseFriends);
   friends.addEventListener('focusout', () => queueMicrotask(pauseFriends));
-  queryAll(app, '[data-home-friend]').forEach((button) => {
+  friendButtons.forEach((button) => {
     button.onclick = () => {
       const friend = button.dataset.homeFriend ?? '';
       if (!isHomeFriend(friend)) return;

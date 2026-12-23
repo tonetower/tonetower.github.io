@@ -2,6 +2,7 @@ import logoURL from '../../assets/brand/favicon.svg';
 import type { Point, Run, Tone, ToneDefinition } from '../types.ts';
 import { languagePages, site } from '../site.ts';
 import { P } from '../world/palette.ts';
+import { paintFinest } from '../world/paint.ts';
 import { drawWorld } from '../world/pixel-world.ts';
 import { skyColor } from '../world/sky.ts';
 import { drawFirework } from '../world/fireworks.ts';
@@ -447,7 +448,7 @@ async function cardImage(details: ScoreDetails, textLanguage: string) {
   document.body.append(canvas);
   return new Promise<Blob>((resolve, reject) => {
     const fail = () => reject(new Error('No score card image'));
-    const drawn = drawCard(canvas, logo, details);
+    const drawn = paintFinest(() => drawCard(canvas, logo, details));
     canvas.remove();
     if (!drawn) return fail();
     canvas.toBlob((blob) => (blob ? resolve(blob) : fail()), IMAGE_TYPE);

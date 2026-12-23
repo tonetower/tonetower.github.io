@@ -54,6 +54,7 @@ export function createRailJourney(start = 0) {
       approach = next.approach ?? 0;
     },
     tick(dt: number, { paused = false, reduced = false } = {}) {
+      const before = camera;
       if (!paused) {
         dt = Math.max(0, dt);
         elapsed += dt;
@@ -79,9 +80,10 @@ export function createRailJourney(start = 0) {
           else if (crossing || missed) camera = Math.max(camera, from + (target - from) * travel);
           else camera += Math.max(0, target - camera) * (1 - Math.exp(-14 * dt));
         }
-        region = reduced
-          ? regionOf(progress)
-          : region + (regionOf(progress) - region) * (1 - Math.exp(-2 * dt));
+        // The next sky fades in and then is there, instead of coming ever closer.
+        const ahead = regionOf(progress);
+        const nearly = reduced || Math.abs(ahead - region) < 0.02;
+        region = nearly ? ahead : region + (ahead - region) * (1 - Math.exp(-2 * dt));
         celebration = Math.max(0, celebration - dt);
         rescue = Math.max(0, rescue - dt);
       }
@@ -96,6 +98,7 @@ export function createRailJourney(start = 0) {
         rescue,
         halls,
         region,
+        moving: Math.abs(camera - before) > 0.01,
         elapsed,
         fall:
           phase === 'review' && reason === 'timeout'

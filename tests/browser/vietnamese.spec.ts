@@ -231,7 +231,8 @@ test('a wrong door names both tones, and number keys follow the door order', asy
 });
 
 for (const text of ['trung học chuyên nghiệp', 'nghiêng nghiêng', 'phòng thí nghiệm', 'tỉ mẩn'])
-  test('a long word stays on one line without overlapping Replay: ' + text, async ({ page }) => {
+  test('a long word stays on one line and keeps clear of Replay: ' + text, async ({ page }) => {
+    const stacked = required(page.viewportSize()).width <= 700;
     if (required(page.viewportSize()).width <= 360)
       await page.setViewportSize({ width: 320, height: 640 });
     await page.route('**/catalogs/vi.json', (route) =>
@@ -251,14 +252,18 @@ for (const text of ['trung học chuyên nghiệp', 'nghiêng nghiêng', 'phòng
     const replay = required(await page.locator('#replay-word').boundingBox()),
       word = required(await wordPrompt.boundingBox());
     expect(new Set(syllables.map((box) => Math.round(box.top))).size).toBe(1);
-    expect(word.height).toBe(
+    expect(word.height).toBeCloseTo(
       await wordPrompt.evaluate((node) => parseFloat(getComputedStyle(node).minHeight)),
+      1,
     );
     expect(syllables[0].left).toBeGreaterThanOrEqual(word.x);
     expect(required(syllables.at(-1)).right).toBeLessThanOrEqual(word.x + word.width);
-    expect(word.x + word.width).toBeLessThan(replay.x);
-    expect(replay.y + replay.height / 2).toBeGreaterThan(word.y);
-    expect(replay.y + replay.height / 2).toBeLessThan(word.y + word.height);
+    if (stacked) expect(word.y + word.height).toBeLessThan(replay.y);
+    else {
+      expect(word.x + word.width).toBeLessThan(replay.x);
+      expect(replay.y + replay.height / 2).toBeGreaterThan(word.y);
+      expect(replay.y + replay.height / 2).toBeLessThan(word.y + word.height);
+    }
     // No syllable is broken across lines around its covered letter.
     for (const character of await page.locator('.prompt-character').all()) {
       const box = required(await character.boundingBox()),

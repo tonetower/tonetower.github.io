@@ -826,13 +826,14 @@ export function drawGuest(
 ) {
   const t = reduced ? 0 : time;
   const beat = walking && !reduced ? Math.floor(t * 10) % 6 : 0;
+  const turn = ((walking ? beat / 6 : happy ? t : Math.floor(t * 8) / 24) % 1) * Math.PI * 2;
   const look: Look = {
     happy,
     blink: asleep || t % 3.9 > 3.74,
-    sway: Math.round(Math.sin(t * (walking || happy ? 7 : 1.9)) * 1.2),
+    sway: Math.round(Math.sin(turn) * 1.2),
     running: walking,
     step: [0, 2, 0, 0, -2, 0][beat],
-    bob: walking ? [0, -0.67, -1.33, 0, -0.67, -1.33][beat] : Math.sin(t * 2) > 0.3 ? -0.67 : 0,
+    bob: walking ? [0, -0.67, -1.33, 0, -0.67, -1.33][beat] : Math.sin(turn) > 0.3 ? -0.67 : 0,
   };
   disc(brush(ctx), x, y, 11 * OUTFITS[name].size, 1.7, 'rgba(10,17,34,.35)');
   const side = direction < 0 ? -1 : 1;

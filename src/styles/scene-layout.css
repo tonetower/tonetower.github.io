@@ -111,62 +111,6 @@
   padding: 10px 15px;
   border-top: 1px solid #526e76;
 }
-/* Keep the spelling task and a window onto the journey above a phone keyboard. */
-@media (max-width: 700px) {
-  body.keyboard-open #app {
-    min-height: 0;
-    padding-bottom: 8px;
-  }
-  body.keyboard-open #app[data-world='tide'] .game-layout {
-    margin-block: 5px;
-  }
-  body.keyboard-open #app[data-world='tide'] .typing-slot .small {
-    display: none;
-  }
-  body.keyboard-open #app[data-world='tide'] .scene-question {
-    padding: 6px 10px;
-    gap: 4px 8px;
-  }
-  body.keyboard-open #app[data-world='tide'] .word-prompt {
-    --max-character-size: 28px;
-    --max-romanization-size: 15px;
-    --syllable-gap: 3px;
-    --syllable-padding: 5px;
-    min-height: 0;
-  }
-  body.keyboard-open #app[data-world='tide'] .word-prompt[data-long] {
-    --syllable-padding: 2px;
-  }
-  body.keyboard-open #app[data-world='tide'] .prompt-syllable {
-    padding-block: var(--target-label-space, 13px) 2px;
-  }
-  body.keyboard-open #app[data-world='tide'] .game-layout:not([data-landing='true']) .scene-frame {
-    grid-row: 3;
-    max-height: none;
-  }
-  body.keyboard-open
-    #app[data-world='tide']
-    .game-layout[data-landing='false'][data-terminal='false']
-    .world-scene {
-    height: max(25vw, clamp(88px, calc(var(--visual-height, 450px) * 0.24), 120px));
-    aspect-ratio: auto;
-  }
-  body.keyboard-open #app[data-world='tide'] .world-canvas {
-    object-fit: cover;
-    object-position: center bottom;
-  }
-  body.keyboard-open #app[data-world='tide'] .typing-slot {
-    grid-row: 4;
-    padding: 7px 10px;
-  }
-  body.keyboard-open
-    #app[data-world='tide']
-    .game-layout[data-terminal='false']
-    .game-panel:has(.game-actions:empty) {
-    display: none;
-  }
-}
-
 .world-scene .tone-door.is-answer {
   gap: 1px;
 }

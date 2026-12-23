@@ -10,10 +10,12 @@ import {
   cached,
   clamp,
   disc,
+  drifting,
   ease,
   glow,
   gradient,
   grain,
+  hold,
   mix,
   outline,
   scatter,
@@ -96,7 +98,7 @@ const VIEWS: readonly View[] = [
 ];
 export const viewOf = (district: number) => VIEWS[clamp(Math.floor(district), 0, VIEWS.length - 1)];
 export const skyColor = (district: number, y: number) => gradient(viewOf(district).sky, y / 176);
-const RAIN = 1;
+export const RAIN = 1;
 const RIVER = 5;
 const SEA_TOP = 188;
 
@@ -959,6 +961,8 @@ export type LanternPlace = (index: number, time: number) => { x: number; y: numb
 export interface Heaven {
   district: number;
   time: number;
+  // Two skies in one picture need names of their own.
+  view?: string;
   camera?: number;
   height?: number;
   moon?: Moon;
@@ -968,6 +972,8 @@ export interface Heaven {
   seaTop?: number;
   koi?: boolean;
   river?: boolean;
+  // While the camera travels, nothing far away stays as it is.
+  moving?: boolean;
 }
 const openSky: LanternPlace = (index, time) => ({
   x: 40 + ((index * 0.618034 + 0.13) % 1) * 400 + Math.sin(time * 0.16 + index * 2.1) * 6,
@@ -988,7 +994,21 @@ function drawLanterns(
   }
 }
 
-export function drawHeaven(
+// The sky as a whole changes slowly. Only rain falls too fast for that.
+export function drawHeaven(ctx: Context, heaven: Heaven) {
+  const { district, time, camera = 0, height = HEIGHT, view = '', place = openSky } = heaven;
+  const { isles, lanterns, moon, seaTop, koi, river } = heaven;
+  const now = drifting(time);
+  hold(
+    ctx,
+    ['sky', district, view].join(),
+    [now, camera, isles, lanterns, moon, seaTop, koi, river, place(1, 0), place(3, 0)],
+    (layer) => paintHeaven(layer, { ...heaven, time: now }),
+    { height },
+  );
+  if (district === RAIN) drawRain(ctx, time, camera, height);
+}
+export function paintHeaven(
   ctx: Context,
   {
     district,
@@ -1002,10 +1022,16 @@ export function drawHeaven(
     seaTop = SEA_TOP,
     koi = false,
     river = district === RIVER,
+    view = '',
+    moving = false,
   }: Heaven,
 ) {
-  drawBackdrop(ctx, { district, moon, height, horizon: seaTop, river });
-  drawRidges(ctx, district, camera, seaTop - SEA_TOP);
+  const far = (layer: Context) => {
+    drawBackdrop(layer, { district, moon, height, horizon: seaTop, river });
+    drawRidges(layer, district, camera, seaTop - SEA_TOP);
+  };
+  if (moving) far(ctx);
+  else hold(ctx, ['far', district, view].join(), [camera, moon, seaTop, river], far, { height });
   drawTwinkles(ctx, district, time);
   for (const isle of isles) drawIsle(ctx, isle, district, time);
   const swim = wrap(time / 90, 1) / 0.3;
@@ -1029,11 +1055,10 @@ export function drawHeaven(
     moon: [moon[0], moon[1], moon[2] ?? moonSize(district)],
   });
   drawCloudSea(ctx, { district, time, camera, top: seaTop, height });
-  if (district === RAIN) drawRain(ctx, time, camera, height);
   if (district === RIVER) drawStarWater(ctx, time, camera, seaTop);
 }
 
-function drawRain(ctx: Context, time: number, camera: number, height: number) {
+export function drawRain(ctx: Context, time: number, camera: number, height = HEIGHT) {
   const r = brush(ctx);
   for (let k = 0; k < 80; k++) {
     const speed = 150 + scatter(k) * 90;

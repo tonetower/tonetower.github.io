@@ -7,8 +7,24 @@ export interface Brush {
 
 export const WIDTH = 480;
 export const HEIGHT = 240;
-// The stage is 480 units wide, and every unit is drawn this many times finer.
-export const FINE = 3;
+// The stage is 480 units wide, and every unit is drawn this many times finer. A small screen
+// cannot show the finest strokes, so there every picture costs less than half as many pixels.
+const FINEST = 3;
+export let FINE = FINEST;
+export const fineFor = (cssWidth: number) => (cssWidth > 0 && cssWidth < 600 ? 2 : FINEST);
+export function paintAt(fine: number) {
+  FINE = fine;
+}
+// A picture that leaves the screen, such as a score card, is always painted in full.
+export function paintFinest<T>(draw: () => T): T {
+  const before = FINE;
+  FINE = FINEST;
+  try {
+    return draw();
+  } finally {
+    FINE = before;
+  }
+}
 export const snap = (n: number) => Math.round(n * FINE) / FINE;
 
 const brushes = new WeakMap<Context, Brush>();
@@ -141,22 +157,43 @@ export function cached(
   height: number,
   paint: (ctx: Context) => void,
 ): HTMLCanvasElement {
-  const known = layers.get(key);
+  const name = FINE + ' ' + key;
+  const known = layers.get(name);
   if (known) {
-    layers.delete(key);
-    layers.set(key, known);
+    layers.delete(name);
+    layers.set(name, known);
     return known;
   }
+  const left = allowance;
+  if (left < 1) {
+    allowance--;
+    return createLayer(1, 1).canvas;
+  }
   const { canvas, ctx } = createLayer(width, height);
+  // A layer that is made of other layers is made in one go.
+  allowance = Infinity;
   paint(ctx);
-  layers.set(key, canvas);
+  allowance = left - 1;
+  layers.set(name, canvas);
   pixels += canvas.width * canvas.height;
   for (const [oldKey, old] of layers) {
-    if (pixels <= LAYER_BUDGET || oldKey === key) break;
+    if (pixels <= LAYER_BUDGET || oldKey === name) break;
     layers.delete(oldKey);
     pixels -= old.width * old.height;
   }
   return canvas;
+}
+// Painting the layers of a new place takes longer than one picture may. A rehearsal goes through
+// that picture unseen and makes one missing layer, until it returns true: nothing is missing.
+let allowance = Infinity;
+export function rehearse(draw: (ctx: Context) => void) {
+  allowance = 1;
+  try {
+    draw(createLayer(1, 1).ctx);
+    return allowance >= 0;
+  } finally {
+    allowance = Infinity;
+  }
 }
 function createLayer(width: number, height: number) {
   const canvas = document.createElement('canvas');
@@ -172,6 +209,47 @@ export function stamp(ctx: Context, image: HTMLCanvasElement, x: number, y: numb
   ctx.globalAlpha = before * Math.min(1, alpha);
   ctx.drawImage(image, snap(x), snap(y), image.width / FINE, image.height / FINE);
   ctx.globalAlpha = before;
+}
+
+// Scenery only drifts. It is painted on a sheet of its own a few times a second, or when its state
+// changes, and copied in between.
+const DRIFT = 12;
+interface Drift {
+  rate?: number | undefined;
+  turn?: number;
+}
+// Sheets that lie above each other take turns, so that no single picture has to paint them all.
+export const drifting = (time: number, { rate = DRIFT, turn = 0 }: Drift = {}) =>
+  Math.floor(time * rate + turn) / rate;
+interface Strip {
+  top?: number;
+  height?: number;
+}
+const SHEETS = 8;
+const sheets = new Map<string, ReturnType<typeof createLayer> & { state: string }>();
+export function hold(
+  ctx: Context,
+  name: string,
+  state: readonly unknown[],
+  paint: (ctx: Context) => void,
+  { top = 0, height = HEIGHT }: Strip = {},
+) {
+  if (allowance < Infinity) return paint(ctx);
+  const key = [FINE, name, height].join();
+  const sheet = sheets.get(key) ?? { ...createLayer(WIDTH, height), state: '' };
+  sheets.delete(key);
+  sheets.set(key, sheet);
+  for (const old of sheets.keys()) if (sheets.size > SHEETS) sheets.delete(old);
+  const wanted = JSON.stringify(state);
+  if (sheet.state !== wanted) {
+    sheet.state = wanted;
+    sheet.ctx.clearRect(0, 0, WIDTH, height);
+    sheet.ctx.save();
+    sheet.ctx.translate(0, -top);
+    paint(sheet.ctx);
+    sheet.ctx.restore();
+  }
+  stamp(ctx, sheet.canvas, 0, top);
 }
 
 const LIGHT_SIZE = 64;

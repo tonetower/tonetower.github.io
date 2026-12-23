@@ -168,12 +168,6 @@
   }
 }
 @media (max-width: 700px) {
-  .home-world .home-map-layout > .dock {
-    min-height: 620px;
-  }
-  .home-world .home-map-layout .title-variants {
-    min-height: 275px;
-  }
   .setup-tabs button {
     min-height: 40px;
   }
@@ -319,9 +313,6 @@
   color: var(--teal);
 }
 @media (max-width: 700px) {
-  .home-world .home-map-layout > .dock {
-    min-height: 530px;
-  }
   .practice-spelling-options {
     gap: 5px;
   }

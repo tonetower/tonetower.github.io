@@ -51,7 +51,7 @@ export function drawTower(ctx: Context, s: WorldFrame) {
     // While the camera climbs, the view behind the storeys changes without a seam.
     const share = clamp(1 + offset / HEIGHT);
     const before = ctx.globalAlpha;
-    drawHeaven(ctx, skyOf({ ...frame, ...previous }));
+    drawHeaven(ctx, { ...skyOf({ ...frame, ...previous }), view: 'below' });
     ctx.globalAlpha = before * share;
     drawHeaven(ctx, sky);
     ctx.globalAlpha = before;

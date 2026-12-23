@@ -472,15 +472,6 @@ html[data-language='vi'] .primary {
 .home-welcome + .mode-picker {
   margin-top: 0;
 }
-@media (max-width: 600px) {
-  .home-welcome {
-    margin: 15px 0;
-    gap: 9px;
-  }
-  .home-guide-card {
-    width: 100%;
-  }
-}
 
 .language-chooser .site-footer {
   justify-content: flex-end;

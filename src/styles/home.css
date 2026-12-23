@@ -138,60 +138,6 @@
     aspect-ratio: 5/3;
   }
 }
-@media (max-width: 620px) {
-  .mode-picker {
-    margin: 22px 0;
-  }
-  .mode-picker-heading {
-    align-items: flex-start;
-    gap: 8px;
-    flex-direction: column;
-  }
-  .mode-picker-heading h2 {
-    font-size: 15px;
-  }
-  .mode-picker-heading p {
-    font-size: 10px;
-  }
-  .mode-cards {
-    grid-template-columns: 1fr;
-    gap: 9px;
-  }
-  .mode-card {
-    padding: 10px 15px;
-    gap: 5px;
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: center;
-  }
-  .mode-card > strong {
-    grid-column: 1;
-    grid-row: 1;
-    font-size: 17px;
-  }
-  .mode-cards .mode-card > span {
-    grid-column: 1/-1;
-    font-size: 12px;
-  }
-  .home-world .home-map-layout > .dock {
-    display: flex;
-    padding: 20px 17px;
-    gap: 17px;
-  }
-  .home-world .home-map-layout .stage {
-    max-height: none;
-  }
-  .home-world .home-map-layout #destination-title {
-    font-size: 25px;
-  }
-  .home-world .home-map-layout #start-adventure {
-    min-height: 48px;
-  }
-  .home-world .home-map-layout .title-variants button {
-    min-height: 44px;
-  }
-}
-
 /* Games lead; direct, endless practice stays secondary. */
 .mode-cards {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -204,14 +150,6 @@
   align-content: flex-start;
 }
 @media (max-width: 900px) and (min-width: 701px) {
-  .home-world .home-map-layout > .dock {
-    min-height: 430px;
-  }
-}
-@media (max-width: 700px) {
-  .mode-cards {
-    grid-template-columns: 1fr;
-  }
   .home-world .home-map-layout > .dock {
     min-height: 430px;
   }
