@@ -5,7 +5,15 @@ import { bindKeyboardViewport } from './ui/keyboard-viewport.ts';
 import { guardTyping } from './ui/typing-guard.ts';
 import { createRunRecovery } from './ui/run-recovery.ts';
 import { query, queryAll, required, escape, errorMessage } from './ui/dom.ts';
-import type { Challenge, ExerciseConfig, Point, RunInput, Run, RunCheckpoint } from './types.ts';
+import type {
+  Challenge,
+  ExerciseConfig,
+  Point,
+  RunInput,
+  Run,
+  RunCheckpoint,
+  Tone,
+} from './types.ts';
 import { createAnalytics, gameAnalytics } from './analytics.ts';
 import { siteRoot, siteURL, localizeAssets } from './site-root.ts';
 import { languages } from './languages/profiles.ts';
@@ -14,11 +22,12 @@ import { site, languagePages, pageFromLocation, structuredData } from './site.ts
 import { linkedPractice, practiceSearch } from './practice-link.ts';
 import { practiceConfigsFor, bindPracticeSetup, practiceDrill } from './ui/practice-setup.ts';
 import { createCreditsDialog } from './ui/credits-dialog.ts';
+import { bindStats, statsMarkup } from './ui/stats-dialog.ts';
 import { shareScoreCard } from './ui/score-card.ts';
 import { createLibrary } from './content/library.ts';
 import { rowsFromValidatedCatalog, referenceRows, validateCatalog } from './content/catalog.ts';
 import { Player } from './audio/audio.ts';
-import { challenges, practiceForRun } from './game/game-core.ts';
+import { challenges, defaultPractice, practiceForRun } from './game/game-core.ts';
 import {
   loadProgress,
   saveProgress,
@@ -27,6 +36,7 @@ import {
   updateRunCheckpoint,
   completeSavedRun,
 } from './persistence/progress.ts';
+import { loadStats, recordQuestion } from './persistence/stats.ts';
 import { createGameController } from './game/game-controller.ts';
 import { animateWorld } from './world/world-runtime.ts';
 import { destinations } from './world/pixel-world.ts';
@@ -208,6 +218,7 @@ function home(world?: Challenge, initialPractice = false) {
       });
     },
   });
+  required(app, '#open-stats').onclick = showStats;
   bindStory(app, (story) => worldAnimation?.update({ story }));
   const visits = new Map<string, number>();
   const friends = required(app, '.home-reward-interactions');
@@ -350,6 +361,29 @@ function prepare(world: Challenge) {
   focusTitle();
 }
 
+function showStats() {
+  openDialog(statsMarkup(profile, progress, loadStats(profile, progress)));
+  bindStats(dialogBody, profile, (tones) => {
+    dialog.close();
+    void practiceTones(tones);
+  });
+}
+async function practiceTones(tones: Tone[]) {
+  const status = required(app, '#setup-status');
+  try {
+    if (!library.catalog) status.textContent = 'Loading the recording library…';
+    await loadLibrary();
+  } catch {
+    if (status.isConnected) screenError('Couldn’t load the recording library. Try again.');
+    return;
+  } finally {
+    status.textContent = '';
+  }
+  // The player may have started something else while the recordings were loading.
+  if (status.isConnected && !dialog.open)
+    begin(practiceDrill({ ...defaultPractice('tone', profile), tones, choices: tones.length }));
+}
+
 function showWorkshop() {
   home(undefined, true);
   query(app, '#setup-game')?.focus();
@@ -423,6 +457,7 @@ function enterGame(
       onShare: shareScore,
       onCheckpoint: saveCheckpoint,
       onAnswer: metrics.answer,
+      onScored: (run) => recordQuestion(profile, progress, run),
       onAudioError: metrics.audioError,
       onDiscard: (run) => {
         metrics.abandon(run);

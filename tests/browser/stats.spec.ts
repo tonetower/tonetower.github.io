@@ -1,0 +1,145 @@
+import { test, expect, type Page } from '@playwright/test';
+
+const ALL = 0b111111;
+const pack = (picked: number, doors = ALL) => doors * 8 + picked;
+const times = (n: number, value: number) => Array.from({ length: n }, () => value);
+const stats = {
+  version: 1,
+  answers: [
+    times(100, pack(0)),
+    [...times(60, pack(1)), ...times(40, pack(4)), ...times(90, pack(1)), ...times(10, pack(4))],
+    times(8, pack(2)),
+    [],
+    [...times(60, pack(4)), ...times(30, pack(1)), ...times(10, pack(2))],
+    times(20, pack(5)),
+  ],
+  startedFromRecords: true,
+  floors: 1480,
+  bridges: 1,
+  words: ['a', 'b'],
+};
+const progress = {
+  version: 3,
+  records: {
+    tone: {
+      easy: { runs: 9, wins: 1, best: 100, fewest: 2 },
+      hard: { runs: 1, wins: 0, best: 47, fewest: null },
+    },
+  },
+};
+async function openStats(page: Page, saved = true) {
+  await page.goto('/cantonese/');
+  if (saved) {
+    await page.evaluate(
+      ([first, second]) => {
+        localStorage.setItem('soundbound-cantonese-v1', JSON.stringify(first));
+        localStorage.setItem('soundbound-cantonese-v1:stats', JSON.stringify(second));
+      },
+      [progress, stats],
+    );
+    await page.reload();
+  }
+  await page.locator('#open-stats').click();
+  await expect(page.getByRole('dialog', { name: 'Your stats' })).toBeVisible();
+}
+
+test('a new player sees what to do, and nothing that looks like a result', async ({ page }) => {
+  await openStats(page, false);
+  await expect(page.getByText('Play more to see your score')).toHaveCount(6);
+  await expect(page.locator('.stats-row[aria-expanded]')).toHaveCount(0);
+  await expect(page.locator('.stats-note')).toHaveCount(0);
+  await expect(page.locator('.stats-journey')).toHaveText(/0\s*floors climbed/);
+  await expect(page.locator('.stats-journey')).not.toContainText('heard');
+  await page.locator('#close-dialog').click();
+  await expect(page.locator('#open-stats')).toBeFocused();
+});
+
+test('scores, changes, best runs and totals come from the saves', async ({ page }) => {
+  await openStats(page);
+  const rows = page.locator('.stats-tones > li');
+  await expect(rows.nth(0)).toContainText('Tone 1');
+  await expect(rows.nth(0).locator('strong')).toHaveText('100');
+  await expect(rows.nth(0)).not.toContainText('±');
+  await expect(rows.nth(1).locator('.stats-change')).toContainText(/up\s*(2|3)\d/);
+  await expect(rows.nth(2)).toContainText('Play more to see your score');
+  await expect(rows.nth(4).locator('small').first()).toHaveText(/^±\d+$/);
+  await expect(page.locator('.stats-note')).toContainText('older runs don’t count here');
+  const tower = page.getByRole('row', { name: /^Tone Tower/ });
+  await expect(tower).toContainText('9 runs');
+  await expect(tower).toContainText('1 run');
+  await expect(page.locator('.stats-journey')).toContainText('1,480floors climbed');
+  await expect(page.locator('.stats-journey')).toContainText('1bridge built');
+  await expect(page.locator('.stats-journey')).toContainText('2different words heard');
+  // Nothing sticks out of the popup or the page.
+  expect(
+    await page.evaluate(() => {
+      const dialog = document.querySelector('dialog')!;
+      return [dialog, document.documentElement].every((e) => e.scrollWidth <= e.clientWidth);
+    }),
+  ).toBe(true);
+
+  const explanation = page.locator('#score-explanation');
+  await expect(explanation).toBeHidden();
+  await page.locator('#explain-score').click();
+  await expect(explanation).toContainText('all six doors');
+  await page.locator('#explain-score').click();
+  await expect(explanation).toBeHidden();
+});
+
+test('a tone opens its breakdown and starts practice with the tone it is mixed up with', async ({
+  page,
+}) => {
+  await openStats(page);
+  const rows = page.locator('.stats-row[aria-expanded]');
+  await rows.nth(1).click();
+  await expect(page.locator('#stats-tone-1')).toBeVisible();
+  await rows.nth(2).click();
+  await expect(page.locator('#stats-tone-1')).toBeHidden();
+  const breakdown = page.locator('#stats-tone-4');
+  await expect(breakdown).toContainText('When the tone is 5, you answer');
+  const shares = await breakdown.locator('li > span:last-child').allTextContents();
+  expect(shares.map((share) => parseInt(share)).reduce((a, b) => a + b, 0)).toBe(100);
+  await breakdown.getByRole('button', { name: 'Practice 5 and 2' }).click();
+  await expect(page.locator('#app')).toHaveAttribute('data-practice', 'true');
+  await expect(page.locator('[data-tone]')).toHaveCount(2);
+  expect(
+    await page
+      .locator('[data-tone]')
+      .evaluateAll((doors) => doors.map((door) => (door as HTMLElement).dataset.tone).toSorted()),
+  ).toEqual(['2', '5']);
+});
+
+test('playing the tower fills the statistics', async ({ page }) => {
+  await page.goto('/cantonese/');
+  await page.locator('#start-adventure').click();
+  const door = page.locator('[data-tone]:enabled').first();
+  await door.click({ timeout: 15_000 });
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const saved = JSON.parse(localStorage.getItem('soundbound-cantonese-v1:stats') ?? '{}');
+        return [saved.answers?.flat().length, saved.words?.length];
+      }),
+    )
+    .toEqual([1, 1]);
+});
+
+for (const [language, tones, second] of [
+  ['mandarin', 5, 'Tone 2'],
+  ['vietnamese', 6, 'huyền'],
+] as const)
+  test(`the popup fits the tones of ${language}`, async ({ page }) => {
+    await page.goto(`/${language}/`);
+    await page.locator('#open-stats').click();
+    await expect(page.locator('.stats-tones > li')).toHaveCount(tones);
+    await expect(page.locator('.stats-tones > li').nth(1)).toContainText(second);
+    await expect(page.locator('.stats-tones .tone-mark')).toHaveCount(
+      language === 'mandarin' ? tones : 0,
+    );
+    expect(
+      await page.evaluate(() => {
+        const dialog = document.querySelector('dialog')!;
+        return dialog.scrollWidth <= dialog.clientWidth;
+      }),
+    ).toBe(true);
+  });
