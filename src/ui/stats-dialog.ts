@@ -232,8 +232,9 @@ export function statsMarkup(profile: LanguageProfile, progress: Progress, stats:
             Tower answers for the tone. Practice does not count.
           </p>
           <p>
-            ${playLink('tone', 'Play Tone Tower')} to get your scores. A tone needs at least 10
-            answers, so all ${doors} tones take at least ${10 * profile.tones.length}.
+            ${playLink('tone', 'Play Tone Tower')} to get your scores. A tone needs 10 answers, and
+            every other tone must have been one of the other doors at least once. All ${doors} tones
+            together take at least ${10 * profile.tones.length} answers.
           </p>
           <p>
             <b>The range</b> after the score is a 95%
