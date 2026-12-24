@@ -760,6 +760,38 @@
     "commons-157480788": {
       "reason": "Automatic check: -eng sounds like -en, as in four clips by this speaker that a listener rejected.",
       "excluded": true
+    },
+    "shtooka-tan-cdf1212b": {
+      "reason": "Listener: the r sounds like zh.",
+      "excluded": true
+    },
+    "shtooka-tan-d56558e8": {
+      "reason": "Listener: the r sounds like zh.",
+      "excluded": true
+    },
+    "shtooka-tan-fdcf0073": {
+      "reason": "Listener: the r sounds like zh.",
+      "excluded": true
+    },
+    "shtooka-tan-08833dd5": {
+      "reason": "Listener: the r sounds wrong.",
+      "excluded": true
+    },
+    "shtooka-tan-d088472b": {
+      "reason": "Listener: the r sounds wrong.",
+      "excluded": true
+    },
+    "shtooka-tan-57221a0f": {
+      "reason": "Listener: the r sounds wrong.",
+      "excluded": true
+    },
+    "commons-157481076": {
+      "reason": "Listener: -eng sounds like -en.",
+      "excluded": true
+    },
+    "commons-157434929": {
+      "reason": "Listener: -eng sounds like -en.",
+      "excluded": true
     }
   }
 }
