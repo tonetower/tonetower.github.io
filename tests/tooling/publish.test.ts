@@ -101,6 +101,14 @@ test('publication follows runtime dependencies, includes credits, and excludes l
   assert.ok(!(await readdir(path.join(root, 'dist'))).includes('stale-file.txt'));
   const catalog = JSON.parse(await readFile(path.join(root, 'dist/catalogs/yue.json'), 'utf8'));
   assert.equal(catalog.recordings.length, 6);
+  // The game never reads the evidence behind a catalog, but every recording keeps its credits.
+  assert.ok(catalog.recordings.every((row: object) => !('toneEvidence' in row)));
+  assert.ok(catalog.pronunciations.every((row: object) => !('phonetics' in row)));
+  for (const key of ['author', 'source', 'license', 'licenseUrl', 'conversion'])
+    assert.ok(
+      catalog.recordings.every((row: object) => key in row),
+      key,
+    );
   assert.equal((await readFile(path.join(root, 'dist/audio/fu1.mp3'))).length, 1200);
   assert.ok(!files.includes('audio/cmn/unreviewed.mp3'));
   assert.ok(!files.includes('src/shell.html'));

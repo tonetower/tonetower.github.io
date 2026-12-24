@@ -74,6 +74,10 @@ The main menu is a pair of floating islands at dusk: the ten-storey tower on one
 
 The word, highlighted syllable and Replay are always on an opaque panel. Skyrail places the input above the scenery on computers and below it on phones, right above the keys. On phones the games reach from edge to edge. Tone Tower shows only the part of its picture where the answers are (`towerView` in `src/world/tower-layout.ts`), so that the doors are larger than the word. With a phone keyboard open, the page moves up so that Skyrail fills the visible part of the screen, and scrolling up shows the site header with the character switch: the picture takes as much height as it can use and the word grows into the rest. The game keeps this room while the keyboard is closed for a moment, after a mistake or at a stop, so nothing changes its place (`src/ui/keyboard-viewport.ts`). Short viewports crop the sky, never the train. Skyrail feedback has a fixed slot above the word. Review Continue appears in the scene. Reveal and the bottom Jyutping guide have been removed. Reduced motion settles animation immediately. There is one fixed palette and no theme selector.
 
+A phone held sideways has no room for a game, least of all with its keyboard open. The run pauses and asks the player to turn the phone upright, then goes on by itself. Play sideways goes on without turning it. Tablets are never asked. A run has a history entry of its own, so the browser’s Back button asks before it ends the run, like the links in the header. Text on phones is 11 pixels or larger, except for the tones on narrow doors (`src/styles/phone-text.css`).
+
+While a word is played, the next one is already drawn and its recording loads (`upcomingAudio` in `src/game/game-core.ts`). Saved runs do not contain it. Home loads the word list in advance unless the browser saves data. A paused picture stands still, apart from its clock, which is brought up to date once a second.
+
 Skyrail uses the internal challenge key `tide`. Progress supports only the current save format; older formats start fresh.
 
 ## Statistics

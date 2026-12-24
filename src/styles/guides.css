@@ -281,9 +281,6 @@
   .lesson-equation b {
     font-size: 29px;
   }
-  .lesson-equation small {
-    font-size: 10px;
-  }
   .spelling-notes > div {
     grid-template-columns: 68px minmax(0, 1fr);
     gap: 12px;
@@ -310,7 +307,7 @@
   margin: 20px 0;
 }
 /* Stacked setup panels size to their content; the desktop map keeps its proportions. */
-@media (max-width: 850px) {
+@media (max-width: 960px) {
   .home-world .home-map-layout > .dock,
   .home-world .home-map-layout .title-variants {
     min-height: 0;

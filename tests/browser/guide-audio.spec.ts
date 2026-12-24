@@ -5,7 +5,11 @@ import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
 import { openHeaderMenu } from '../helpers/header-menu.ts';
 
-test('the four ma buttons play real audio through to completion', async ({ page }) => {
+test('the four ma buttons play real audio through to completion @engines', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName === 'firefox', 'Recordings do not finish here without a sound device.');
   // Observe the native elements; do not replace play(), loading or media events.
   await page.addInitScript(() => {
     const NativeAudio = window.Audio;

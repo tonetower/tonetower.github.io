@@ -240,7 +240,9 @@ test('a long Tower word fits with Replay and leaves space for Listen here @fixed
   await expectNoOverflow(page);
 });
 
-test('Skyrail retry, crossing, pause and timeout keep the input usable', async ({ page }) => {
+test('Skyrail retry, crossing, pause and timeout keep the input usable @engines', async ({
+  page,
+}) => {
   await start(page, 'tide');
   await page.clock.runFor(150);
   await expect(page.locator('.rail-feedback')).toBeHidden();

@@ -43,7 +43,7 @@ Configure a branch ruleset for `main`: require pull requests and the **Test and 
 
 ## Local release checks
 
-Use Node.js 22.12 or later. Run `npm ci` to install the locked development tools. Install Chromium with `npx playwright install chromium`. The game has no runtime npm dependencies.
+Use Node.js 22.12 or later. Run `npm ci` to install the locked development tools. Install the test browsers with `npx playwright install chromium firefox webkit`. The game has no runtime npm dependencies.
 The full test suite also needs FFmpeg and FFprobe on PATH for importer checks;
 the GitHub workflow installs these tools when needed.
 
@@ -69,7 +69,7 @@ http://127.0.0.1:4174/preview/nested/.
 CI checks types and formatting, runs Vitest Node/browser and Node tooling tests, enforces Mandarin readiness, and builds without updating versioned metadata, checks that source data stays unchanged,
 then checks every built file under both `/` and a different nested repository
 path. Pull requests can run checks but cannot deploy. Only successful `main`
-builds deploy. Vite processes application assets; publication copies only selected recordings and required notices. Distribution checks verify an output manifest and content hashes, and Playwright verifies generated pages under root and nested paths. Official actions are pinned to release commits; Dependabot opens
+builds deploy. Vite processes application assets; publication copies only selected recordings and required notices, and writes the catalogs without the dictionary evidence and review notes that the game never reads (`tools/publishing/published-catalog.ts`). Distribution checks verify an output manifest and content hashes, and Playwright verifies generated pages under root and nested paths. Official actions are pinned to release commits; Dependabot opens
 monthly update PRs for them. The npm download cache speeds up installation of development tools.
 
 An optional deeper audio check is `npm run audio:verify` after building. It

@@ -99,9 +99,9 @@
     /* Keep tone names readable below narrow syllables without widening those syllables. */
     inline-size: 2rem;
     margin-inline: -1rem;
-    min-height: 2.3em;
-    font-size: 10px;
-    line-height: 1.15;
+    min-height: 2.1em;
+    font-size: 11px;
+    line-height: 1.05;
     text-align: center;
     white-space: normal;
   }

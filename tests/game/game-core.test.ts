@@ -930,3 +930,51 @@ test('Skyrail accepts only reviewed full readings, preserving target positions a
     false,
   );
 });
+
+test.each(['tone', 'tide'] as const)(
+  'the %s recording named ahead is the one that comes next',
+  (challenge) => {
+    const run = createRun({ challenge }, words, { profile: cantonese });
+    for (let i = 0; i < 60; i++) {
+      const upcoming = run.upcomingAudio();
+      assert.ok(upcoming);
+      assert.equal(run.upcomingAudio(), upcoming, 'asking twice changes nothing');
+      clear(run);
+      run.next();
+      assert.equal(run.word.audio, upcoming);
+    }
+  },
+);
+
+test('looking ahead leaves the saved run alone and gives way when a mistake keeps the stage', () => {
+  const run = createRun({ challenge: 'tide' }, words, { profile: cantonese });
+  while (run.opened < 19) {
+    clear(run);
+    run.next();
+  }
+  const before = run.snapshot();
+  const longer = run.upcomingAudio();
+  assert.deepEqual(run.snapshot(), before);
+  assert.equal(words.find(({ audio }) => audio === longer)?.syllables.length, 2);
+  run.fail('timeout');
+  const again = run.upcomingAudio();
+  run.next();
+  assert.equal(run.word.syllables.length, 1, 'the first stage asks single syllables');
+  assert.equal(run.word.audio, again);
+});
+
+test('nothing is loaded ahead of the last question, and a review names its own next word', () => {
+  const settings = { ...defaultPractice('tone', cantonese), length: 10 as const };
+  const run = createRun(settings, words, { profile: cantonese });
+  for (let i = 0; i < 9; i++) {
+    assert.ok(run.upcomingAudio());
+    run.fail('tone');
+    run.next();
+  }
+  assert.equal(run.upcomingAudio(), null);
+  const review = createRun(practiceForRun(run, 'mistakes'), words, { profile: cantonese });
+  const upcoming = review.upcomingAudio();
+  clear(review);
+  review.next();
+  assert.equal(review.word.audio, upcoming);
+});

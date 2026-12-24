@@ -135,9 +135,7 @@ test('Start is fully in view before scrolling on all language homes', async ({ p
   }
 });
 
-test('guide playback works before the game library is requested, and Start can retry', async ({
-  page,
-}) => {
+test('guide playback works while the game library loads, and Start can retry', async ({ page }) => {
   let requests = 0;
   const firstResponse = Promise.withResolvers<void>();
   await page.route('**/catalogs/cmn.json', async (route) => {
@@ -153,7 +151,8 @@ test('guide playback works before the game library is requested, and Start can r
   await page.clock.runFor(150);
   await expect(page.locator('#guide-status')).toContainText('mǎ');
   await page.locator('.brand').click();
-  expect(requests).toBe(0);
+  // Home has asked for the library in advance, and Start waits for the same answer.
+  expect(requests).toBe(1);
 
   const start = page.locator('#start-adventure');
   await page.locator('#setup-practice').click();
@@ -193,7 +192,8 @@ test('chooser loads no catalog and language navigation stays in Mandarin', async
   await credits.getByText('Data and software credits').click();
   await expect(credits.getByRole('link', { name: 'CC-CEDICT' })).toBeVisible();
   await expect(credits).not.toContainText('CC-Canto');
-  expect(requests).toEqual([]);
+  // Only Home loads the word list in advance, and no recording.
+  expect(requests.every((url) => url.endsWith('/catalogs/cmn.json'))).toBe(true);
   const browse = credits.getByRole('button', { name: 'Browse recordings' });
   await browse.click();
   await expect(page.getByRole('heading', { name: 'Recording directory' })).toBeVisible();
@@ -447,7 +447,7 @@ test('unavailable collection keeps the guide usable and games closed', async ({ 
     }),
   );
   await loaded(page);
-  await page.locator('#start-adventure').click();
+  // The library loads in advance, so the games close without a press of Start.
   await expect(page.locator('.content-preview')).toBeVisible();
   await expect(page.locator('.content-preview')).toContainText('gathering enough recordings');
   await expect(page.locator('#start-adventure')).toBeDisabled();
@@ -457,7 +457,9 @@ test('unavailable collection keeps the guide usable and games closed', async ({ 
   await expectNoOverflow(page);
 });
 
-test('reduced motion and blocked local storage still allow a language game', async ({ page }) => {
+test('reduced motion and blocked local storage still allow a language game @engines', async ({
+  page,
+}) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => {
     Object.defineProperty(window, 'localStorage', {

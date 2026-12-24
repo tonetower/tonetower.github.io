@@ -326,6 +326,15 @@ function spokenAnswers(written: string[], spoken: string[] = []) {
   return answers.slice(1);
 }
 
+// A word chosen for a question, and what the choice does to the run
+interface Draw {
+  word: ExerciseRow;
+  // Every recording had been used, so that all of them may come again
+  restarted: boolean;
+  tone?: Tone;
+  bag?: Tone[];
+}
+
 export function createRun(
   input: RunInput = {},
   words: ExerciseRow[] = [],
@@ -394,12 +403,16 @@ export function createRun(
     const errors = stageCoverageErrors(config, pool, profile);
     if (errors.length) throw Error(errors.join(' '));
   }
+  const oneSyllable = pool.filter((w) => w.syllables.length === 1);
+  const longer = pool.filter((w) => w.syllables.length > 1);
   let used = new Set<string>(),
     usedWords = new Set<string>(),
     toneBag: Tone[] = [];
   const reviewPrompts = config.reviewPrompts;
   const reviewRecordings = reviewPrompts && new Map(pool.map((word) => [word.id, word]));
   let skippedReviews = 0;
+  // The word drawn ahead of its question, so that its recording can load in time
+  let drawn: { pool: ExerciseRow[]; draw: Draw } | null = null;
   const start = config.practice && config.format === 'rehearsal' ? config.start - 1 : 0;
   const { length, stages } = challenges[config.challenge];
   const maxLives =
@@ -411,6 +424,46 @@ export function createRun(
   function rollHeart(lives: number) {
     const chance = heartDropChance(lives, maxLives ?? 0, lastHeartChances[difficulty]);
     return chance > 0 && heartRandom() < chance;
+  }
+  function eligibleAt(opened: number) {
+    if (
+      config.challenge !== 'tide' ||
+      config.target !== 'stage' ||
+      config.content !== 'mixed' ||
+      profile?.railSyllables
+    )
+      return pool;
+    return startsSmall(config) && opened < STAGE_LENGTH ? oneSyllable : longer;
+  }
+  // Choosing a word changes nothing yet: next() takes over what was drawn.
+  function drawWord(eligible: ExerciseRow[], currentId: string): Draw {
+    if (!eligible.length) throw Error('No recordings match the next stage.');
+    let fresh = eligible.filter((w) => !used.has(w.id));
+    const restarted = !fresh.length;
+    if (restarted) {
+      if (!config.practice)
+        throw Error(
+          'No unused recordings remain for this stage. Try practice with this recording set.',
+        );
+      fresh = eligible.filter((w) => eligible.length === 1 || w.id !== currentId);
+    }
+    const heard = restarted ? new Set<string>() : usedWords;
+    const pick = (options: ExerciseRow[]) => {
+      const unheard = options.filter((w) => !heard.has(wordIdentity(w)));
+      return chooseWordRecording(unheard.length ? unheard : options, random);
+    };
+    if (config.challenge === 'tide') return { word: pick(fresh), restarted };
+    const asksFor = (tone: Tone) => (w: ExerciseRow) =>
+      w.syllables.some((s) => s.toneEligible !== false && s.tone === tone);
+    const available = config.tones.filter((tone) => fresh.some(asksFor(tone)));
+    const bag = toneBag.some((t) => available.includes(t))
+      ? [...toneBag]
+      : shuffle(config.tones, random);
+    const tone = bag.splice(
+      bag.findIndex((t) => available.includes(t)),
+      1,
+    )[0];
+    return { word: pick(fresh.filter(asksFor(tone))), restarted, tone, bag };
   }
   const typedPart = (transcription: string) =>
     config.practice && config.challenge === 'tide'
@@ -521,46 +574,24 @@ export function createRun(
         this.lastResult = null;
         return this.word;
       }
-      let eligible = pool;
-      if (
-        config.challenge === 'tide' &&
-        config.target === 'stage' &&
-        config.content === 'mixed' &&
-        !profile.railSyllables
-      )
-        eligible = eligible.filter((w) =>
-          startsSmall(config) && this.opened < STAGE_LENGTH
-            ? w.syllables.length === 1
-            : w.syllables.length > 1,
-        );
-      if (!eligible.length) throw Error('No recordings match the next stage.');
-      let fresh = eligible.filter((w) => !used.has(w.id));
-      if (!fresh.length) {
-        if (!config.practice)
-          throw Error(
-            'No unused recordings remain for this stage. Try practice with this recording set.',
-          );
+      const eligible = eligibleAt(this.opened);
+      const {
+        word: selected,
+        restarted,
+        tone,
+        bag,
+      } = drawn?.pool === eligible ? drawn.draw : drawWord(eligible, this.word.id);
+      drawn = null;
+      if (restarted) {
         used = new Set();
         usedWords = new Set();
-        fresh = eligible.filter((w) => eligible.length === 1 || w.id !== this.word?.id);
       }
-      let selected, targetIndex;
-      if (config.challenge === 'tone') {
-        const available = config.tones.filter((t) =>
-          fresh.some((w) => w.syllables.some((s) => s.toneEligible !== false && s.tone === t)),
-        );
-        if (!toneBag.some((t) => available.includes(t))) toneBag = shuffle(config.tones, random);
-        const index = toneBag.findIndex((t) => available.includes(t));
-        const tone = toneBag.splice(index, 1)[0];
-        const options = fresh.filter((w) =>
-          w.syllables.some((s) => s.toneEligible !== false && s.tone === tone),
-        );
-        const unheard = options.filter((w) => !usedWords.has(wordIdentity(w)));
-        selected = chooseWordRecording(unheard.length ? unheard : options, random);
+      if (tone !== undefined && bag) {
+        toneBag = bag;
         const indices = selected.syllables.flatMap((s, i) =>
           s.toneEligible !== false && s.tone === tone ? [i] : [],
         );
-        targetIndex = indices[Math.floor(random() * indices.length)];
+        const targetIndex = indices[Math.floor(random() * indices.length)];
         this.word = {
           ...selected,
           syllables: selected.syllables.map((s) => ({ ...s })),
@@ -575,8 +606,6 @@ export function createRun(
         const supported = profile.choiceCounts.filter((n) => n <= count).at(-1);
         this.choices = buildChoices(tone, supported ?? 2, config.tones, random, profile.tones);
       } else {
-        const unheard = fresh.filter((w) => !usedWords.has(wordIdentity(w)));
-        selected = chooseWordRecording(unheard.length ? unheard : fresh, random);
         this.targets = this.wholeWords
           ? selected.syllables.map((_, i) => i)
           : [Math.floor(random() * selected.syllables.length)];
@@ -599,6 +628,28 @@ export function createRun(
       this.lastFailure = null;
       this.lastResult = null;
       return this.word;
+    },
+    upcomingAudio() {
+      if (this.status !== 'playing' || !this.word.id) return null;
+      const ready = this.promptState === 'ready';
+      if (reviewPrompts && reviewRecordings) {
+        const next = reviewPrompts[this.attempts + skippedReviews + (ready ? 1 : 0)];
+        return next ? (reviewRecordings.get(next.id)?.audio ?? null) : null;
+      }
+      const { goal } = this;
+      const done = config.practice && config.format === 'drill' ? this.attempts : this.cleared;
+      if (ready && goal !== 'endless' && done + 1 >= goal) return null;
+      // Most questions are answered correctly. next() draws again if a mistake changes the pool.
+      const eligible = eligibleAt(this.opened + (ready ? 1 : 0));
+      if (drawn?.pool !== eligible) {
+        try {
+          drawn = { pool: eligible, draw: drawWord(eligible, this.word.id) };
+        } catch {
+          // next() reports a pool that has run out.
+          return null;
+        }
+      }
+      return drawn.draw.word.audio;
     },
     replace() {
       if (reviewPrompts && this.status === 'playing' && this.promptState === 'ready')

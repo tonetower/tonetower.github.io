@@ -16,7 +16,7 @@
 
 ## Tooling and checks
 
-- Use Node 22.12 or later and npm ci. Install Chromium with npx playwright install chromium; tooling tests also require FFmpeg and FFprobe.
+- Use Node 22.12 or later and npm ci. Install the test browsers with npx playwright install chromium firefox webkit; tooling tests also require FFmpeg and FFprobe.
 - npm start builds catalogs and runs Vite. npm run build generates language HTML in temporary staging, bundles source with Vite and copies only selected public content.
 - During routine edits, run focused tests or npm run test:quick for game and controller coverage. For UI edits, run relevant specs with npm run test:ui -- <spec> using existing catalogs. Run npm run catalog first if catalogs are missing or content changed. For importer or tooling edits, include the relevant tooling tests.
 - For substantial changes, run npm run typecheck, npm run format:check, npm run test:all, npm run build and npm run check:dist. For substantial UI changes, publishing changes or releases, include the full browser suite. Use npx playwright test after a current build, or npm run test:browser to build and test in one step. Build only once per revision.

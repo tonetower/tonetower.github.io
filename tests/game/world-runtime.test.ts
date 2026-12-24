@@ -1,4 +1,4 @@
-import { test } from 'vitest';
+import { test, vi } from 'vitest';
 import { assert } from 'vitest';
 import { FINE } from '../../src/world/paint.ts';
 import { animateWorld } from '../../src/world/world-runtime.ts';
@@ -58,3 +58,53 @@ for (const height of [240, 400]) {
     }
   });
 }
+
+test('a paused picture stands still until something but its clock changes', (t) => {
+  let frame: FrameRequestCallback | null = null;
+  let now = 1000;
+  t.onTestFinished(() => {
+    vi.restoreAllMocks();
+  });
+  vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((next) => {
+    frame = next;
+    return 1;
+  });
+  vi.spyOn(globalThis, 'cancelAnimationFrame').mockImplementation(() => {
+    frame = null;
+  });
+  vi.spyOn(performance, 'now').mockImplementation(() => now);
+  const draw = () => {
+    const next = frame;
+    frame = null;
+    next?.(now);
+    return next !== null;
+  };
+  const canvas = document.createElement('canvas');
+  canvas.width = 480;
+  canvas.height = 240;
+  const parent = document.createElement('div');
+  parent.append(canvas);
+  document.body.append(parent);
+  t.onTestFinished(() => parent.remove());
+  const state = { scene: 'rail', phase: 'answering', progress: 0, count: 0 } as const;
+  const scene = animateWorld(canvas, { ...state, paused: false, remaining: 9 });
+  t.onTestFinished(() => scene.dispose());
+  assert.ok(draw());
+  assert.ok(frame, 'a running picture asks for the next one');
+
+  now += 20;
+  scene.update({ ...state, paused: true, remaining: 8.9 });
+  assert.ok(draw(), 'the pause itself is drawn');
+  assert.equal(frame, null);
+  now += 50;
+  scene.update({ ...state, paused: true, remaining: 8.8 });
+  assert.equal(frame, null, 'a tick of the clock draws nothing');
+  now += 1000;
+  scene.update({ ...state, paused: true, remaining: 7.8 });
+  assert.ok(draw(), 'the clock on the picture is kept up to the second');
+  assert.equal(frame, null);
+  scene.update({ ...state, paused: false, remaining: 7.8 });
+  now += 20;
+  assert.ok(draw());
+  assert.ok(frame, 'the journey goes on after the pause');
+});

@@ -11,6 +11,7 @@ export interface FeedbackState {
   terminal: boolean;
   towerReady: boolean;
   exitConfirmation: { title: string; message: string; action: string } | null;
+  sideways: boolean;
   // What is said at a stop
   talk: StopTalk | null;
 }
@@ -26,7 +27,15 @@ export function gameFeedback(
     phase: ControllerPhase;
     paused: boolean;
   },
-  { audioFailed, timedPrompt, terminal, towerReady, exitConfirmation, talk }: FeedbackState,
+  {
+    audioFailed,
+    timedPrompt,
+    terminal,
+    towerReady,
+    exitConfirmation,
+    sideways,
+    talk,
+  }: FeedbackState,
 ) {
   const isTide = run.config.challenge === 'tide';
   const towerTerminal = !isTide && run.status !== 'playing';
@@ -158,6 +167,13 @@ export function gameFeedback(
   }
   function pauseMarkup() {
     if (!paused) return '';
+    const notice =
+      exitConfirmation ??
+      (sideways && {
+        title: 'Turn your phone upright',
+        message: 'The games need the height of your screen.',
+        action: null,
+      });
     return /* HTML */ `<section
       class="pause-overlay"
       role="dialog"
@@ -166,14 +182,15 @@ export function gameFeedback(
     >
       <div class="pause-card">
         <p class="eyebrow">Paused</p>
-        <h2 id="pause-title">${escape(exitConfirmation?.title ?? 'Run paused.')}</h2>
+        <h2 id="pause-title">${escape((notice && notice.title) || 'Run paused.')}</h2>
         <p>
-          ${escape(exitConfirmation?.message ?? (timedPrompt ? 'The clock is still running.' : 'Resume when you’re ready.'))}
+          ${escape((notice && notice.message) || (timedPrompt ? 'The clock is still running.' : 'Resume when you’re ready.'))}
         </p>
-        ${exitConfirmation && timedPrompt ? '<p>The clock is still running.</p>' : ''}
+        ${notice && timedPrompt ? '<p>The clock is still running.</p>' : ''}
         <div class="game-actions">
           <button class="primary" id="resume-game" type="button">
-            Resume <span aria-hidden="true">→</span></button
+            ${sideways && !exitConfirmation ? 'Play sideways' : 'Resume'}
+            <span aria-hidden="true">→</span></button
           >${run.config.practice && !exitConfirmation ? '<button class="secondary" id="finish-paused-practice" type="button">Finish practice</button>' : ''}<button
             class="quiet"
             id="end-run"

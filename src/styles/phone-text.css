@@ -1,0 +1,74 @@
+/* Text on a phone is 11 pixels or larger. Only the tones on narrow doors may shrink to fit. */
+@media (max-width: 700px) {
+  .brand-wordmark .site-language,
+  .eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+  }
+  .brand-wordmark {
+    gap: 4px;
+  }
+
+  /* Home and practice settings */
+  .home-world .home-map-layout .title-variants button {
+    font-size: 12px;
+  }
+  .home-world .home-map-layout .title-variants small {
+    font-size: 11px;
+  }
+  .practice-setup label,
+  .practice-setup p {
+    font-size: 12px;
+  }
+  .practice-tone-options .practice-tone-label {
+    font-size: 11px;
+  }
+
+  /* The word and what is asked of it */
+  .target-label {
+    font-size: 11px;
+    line-height: 1.15;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .word-prompt:has(.prompt-syllable > .target-label) {
+    --target-label-space: 28px;
+  }
+  .prompt-gloss {
+    font-size: 12px;
+  }
+  .word-prompt:not([data-letters]) .prompt-romanization {
+    font-size: clamp(
+      11px,
+      calc((100cqw / var(--syllables) - var(--syllable-gap)) / 4),
+      var(--max-romanization-size, 17px)
+    );
+  }
+  .tone-door.is-wrong .tone-name {
+    font-size: clamp(10px, 13cqw, 13px) !important;
+  }
+  .world-scene .tone-door.is-answer .tone-name {
+    font-size: clamp(10px, 16cqw, 13px);
+  }
+
+  /* What follows an answer, and the way on */
+  .game-message,
+  .form-controls .small,
+  .game-actions .quiet,
+  .recording-report,
+  .scene-review-action .primary,
+  .rail-review-actions .primary {
+    font-size: 12px;
+  }
+  .game-actions .quiet {
+    min-height: 44px;
+    padding: 6px 10px;
+  }
+
+  /* Guides */
+  .guide-tone :is(span, small),
+  .syllable-lesson :is(span, small),
+  .guide-word-audio span {
+    font-size: 11px;
+  }
+}

@@ -346,6 +346,8 @@ export interface Run {
   timeLimit(): number;
   markAssisted(): void;
   next(): ExerciseRow | false;
+  // The recording that most likely comes next, to load it ahead of its question
+  upcomingAudio(): string | null;
   replace(): ExerciseRow | false;
   answer(value: unknown): RunResult;
   fail(reason?: FailureReason): RunResult;

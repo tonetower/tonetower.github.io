@@ -120,7 +120,9 @@
     grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr);
   }
 }
-@media (max-width: 850px) {
+/* The widest phones held sideways are 956 pixels wide. practice.css and guides.css change at the
+   same width. */
+@media (max-width: 960px) {
   .home-map-layout {
     grid-template-columns: 1fr;
   }
@@ -148,9 +150,4 @@
 .home-world .home-map-layout .title-variants {
   min-height: 150px;
   align-content: flex-start;
-}
-@media (max-width: 900px) and (min-width: 701px) {
-  .home-world .home-map-layout > .dock {
-    min-height: 430px;
-  }
 }

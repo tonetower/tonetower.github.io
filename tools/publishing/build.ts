@@ -5,12 +5,18 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { publicationManifest, safePublicationPath } from './manifest.ts';
 import { buildCatalogs } from '../catalog/catalog.ts';
+import { publishedCatalog } from './published-catalog.ts';
 import { prepareSite, buildSite } from './vite.ts';
 import { languages } from '../../src/languages/profiles.ts';
 import { robots, sitemap, shareImagePath } from './pages.ts';
 export async function publish(root = process.cwd()) {
   root = await realpath(root);
-  const catalogs: Record<string, import('../../src/types.ts').Catalog> = await buildCatalogs(root);
+  const catalogs = Object.fromEntries(
+    Object.entries(await buildCatalogs(root)).map(([id, catalog]) => [
+      id,
+      publishedCatalog(catalog),
+    ]),
+  );
   const destination = path.resolve(root, 'dist');
   await removeOutput(root, 'dist');
   await mkdir(destination, { recursive: true });
@@ -27,7 +33,6 @@ export async function publish(root = process.cwd()) {
       '.nojekyll',
       shareImagePath(),
       ...Object.values(languages).map((profile) => shareImagePath(profile.slug)),
-      ...Object.keys(catalogs).map((id) => 'catalogs/' + id + '.json'),
       ...Object.values(catalogs).flatMap((c) => c.recordings.map((r) => r.audio)),
     ];
     for (const name of await readdir(path.join(root, 'assets/fonts')))
@@ -48,9 +53,18 @@ export async function publish(root = process.cwd()) {
         }),
       );
     }
+    const catalogFiles = Object.keys(catalogs).map((id) => 'catalogs/' + id + '.json');
+    await mkdir(path.join(destination, 'catalogs'), { recursive: true });
+    for (const [id, catalog] of Object.entries(catalogs))
+      await writeFile(
+        path.join(destination, 'catalogs', id + '.json'),
+        JSON.stringify(catalog) + '\n',
+      );
     await writeFile(path.join(destination, 'sitemap.xml'), sitemap());
     await writeFile(path.join(destination, 'robots.txt'), robots());
-    const names = [...new Set([...outputs, ...staticFiles, 'sitemap.xml', 'robots.txt'])].sort();
+    const names = [
+      ...new Set([...outputs, ...staticFiles, ...catalogFiles, 'sitemap.xml', 'robots.txt']),
+    ].sort();
     const files = [];
     for (let start = 0; start < names.length; start += 32) {
       files.push(

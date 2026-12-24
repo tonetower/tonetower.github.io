@@ -41,6 +41,20 @@ const config = defineConfig({
       testIgnore: '**/publication.spec.ts',
       use: { ...devices['Pixel 7'], viewport: { width: 360, height: 640 } },
     },
+    // The engines of Safari and Firefox run the tests that depend on the browser.
+    {
+      name: 'safari-phone',
+      grep: /@engines\b/,
+      testIgnore: '**/publication.spec.ts',
+      use: { ...devices['iPhone 15'] },
+    },
+    {
+      name: 'firefox-phone',
+      grep: /@engines\b/,
+      testIgnore: '**/publication.spec.ts',
+      // Playwright cannot emulate a mobile Firefox, so this is a window of the same size.
+      use: { browserName: 'firefox', viewport: { width: 390, height: 844 }, hasTouch: true },
+    },
     {
       name: 'production',
       testMatch: '**/publication.spec.ts',
