@@ -10,7 +10,6 @@ import {
   pine,
   planks,
 } from './architecture.ts';
-import { GIFTS, drawHomeGifts, plumTree } from './home-gifts.ts';
 import { HOME, STATION, TOWER } from './home-layout.ts';
 import {
   FESTIVAL,
@@ -42,6 +41,7 @@ import {
   type Context,
   type Lamp,
 } from './paint.ts';
+import { drawFallingPetals, plumTree } from './plum-tree.ts';
 import { drawTram } from './skyrail-tram.ts';
 import { drawCloudSea, drawHeaven, paintRock, viewOf } from './sky.ts';
 import { drawSprout } from './sprout.ts';
@@ -130,10 +130,8 @@ function paintIsles(ctx: Context, { lit, festival, goat }: Homestead) {
     const { x, y } = GOAT_ISLE;
     paintRock(r, { x: x - 24, y, width: 48, depth: 30, seed: 3, district: DUSK });
   }
-  if (lit >= GIFTS.tree) {
-    plumTree(r, 70, GROUND + 1);
-    lamps.push({ x: 68, y: GROUND - 42, radius: 62 });
-  } else pine(r, 70, GROUND + 1, 1.9, -1);
+  plumTree(r, 70, GROUND + 1);
+  lamps.push({ x: 68, y: GROUND - 42, radius: 62 });
   pine(r, 206, GROUND + 1, 1.1, 1);
   const storeys = 10;
   for (let storey = 0; storey < storeys; storey++) {
@@ -200,7 +198,7 @@ export function drawHome(ctx: Context, s: WorldFrame) {
         paintIsles(layer, land),
       );
       stamp(sheet, isles, 0, 0);
-      drawHomeGifts(sheet, lit, now);
+      drawFallingPetals(sheet, now);
       if (festival >= FESTIVAL.lanterns) drawFestoons(sheet, now);
       drawTram(sheet, { x: 424, y: DECK - 1, level, turn: 0, speed: 0, time: now, district: DUSK });
     },

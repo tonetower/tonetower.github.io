@@ -1,6 +1,5 @@
 import type { GuestName } from '../types.ts';
 import { blossom, eave, hangingLantern, warmLight } from './architecture.ts';
-import { plumTree } from './home-gifts.ts';
 import { drawGuest, drawGuestHead } from './guests.ts';
 import { M, materialsOf } from './palette.ts';
 import {
@@ -20,6 +19,7 @@ import {
   type Brush,
   type Context,
 } from './paint.ts';
+import { plumTree } from './plum-tree.ts';
 import { drawCloud } from './sky.ts';
 import { drawSprout, type SproutPose } from './sprout.ts';
 // The last train home before New Year. It gains something at every landing and never loses it again.

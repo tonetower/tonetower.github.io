@@ -86,8 +86,8 @@ test('a list stays short', () => {
   expect(listed([])).toBe('');
   expect(listed(['the goat'])).toBe('the goat');
   expect(listed(['the goat', 'the monkey'])).toBe('the goat and the monkey');
-  expect(listed(['the goat', 'the monkey', 'a kite'])).toBe('the goat, the monkey and a kite');
-  expect(listed(['the goat', 'the monkey', 'a kite', 'the dog'])).toBe(
+  expect(listed(['the goat', 'the monkey', 'the pig'])).toBe('the goat, the monkey and the pig');
+  expect(listed(['the goat', 'the monkey', 'the pig', 'the dog'])).toBe(
     'the goat, the monkey and 2 more',
   );
 });

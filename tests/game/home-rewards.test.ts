@@ -98,9 +98,8 @@ test('the end of a run says once what is new at home', () => {
   const run = createRun({ challenge: 'tone', variant: 'normal' }, words, { profile: cantonese });
   const news = (change: Partial<Run>, before = progress) =>
     homeNews(before, Object.assign(run, change), cantonese);
-  expect(news({ status: 'lost', opened: 25 })).toBe('');
-  expect(news({ status: 'lost', opened: 44 })).toBe('New at home: a string of lanterns.');
-  expect(news({ status: 'won', opened: 100 })).toBe('New at home: the rabbit, the rat and 3 more.');
+  expect(news({ status: 'lost', opened: 99 })).toBe('');
+  expect(news({ status: 'won', opened: 100 })).toBe('New at home: the rabbit and the rat.');
   const won = progressWith(({ tone }) => (tone.easy = win()));
   expect(news({ status: 'won', opened: 100 }, won)).toBe('New at home: the rabbit.');
   const almost = progressWith(({ tone, tide }) => {
@@ -148,10 +147,4 @@ test('whoever stands on a cloud drifts with it, unless motion is reduced', () =>
   expect(homePlaces({ rewards, homeTime: 9, reduced: true })).toEqual(
     homePlaces({ rewards, homeTime: 30, reduced: true }),
   );
-});
-
-test('every landing of the tower leaves something new at home', async () => {
-  const { GIFTS, GIFT_NAMES } = await import('../../src/world/home-gifts.ts');
-  expect(Object.values(GIFTS)).toEqual([20, 40, 60, 80]);
-  for (const floor of Object.values(GIFTS)) expect(GIFT_NAMES[floor]).toBeTruthy();
 });

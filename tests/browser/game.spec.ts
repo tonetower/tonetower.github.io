@@ -323,7 +323,9 @@ test('first completion reveals a permanent friend at home @desktop', async ({ pa
       await page.clock.runFor(150);
     }
   }
-  await expect(page.locator('.homecoming-message')).toHaveText(/^New at home: the rabbit, the rat/);
+  await expect(page.locator('.homecoming-message')).toHaveText(
+    'New at home: the rabbit and the rat.',
+  );
   await page.locator('#ending-home').click();
   await expect(page.getByRole('button', { name: 'Visit the rabbit' })).toBeVisible();
   await expect(page.locator('#home-reward-status')).toContainText('New at home: the rabbit');
