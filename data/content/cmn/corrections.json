@@ -566,47 +566,35 @@
       "excluded": true
     },
     "commons-124578955": {
-      "reason": "Automatic check: the speaker uses another reading, pu4 guang1.",
+      "reason": "Listener: sounds like pu4 guang1.",
       "excluded": true
     },
     "shtooka-tan-fd2a257b": {
-      "reason": "Automatic check: the speaker uses another reading, lu4.",
-      "excluded": true
+      "reason": "Listener: sounds like lu4, the usual reading.",
+      "pronunciationId": "cedict-4b97b7e221354697696b8b18"
     },
     "commons-190674183": {
-      "reason": "Automatic check: the pitch fits e4 yu3, which conflicts with the exercise answer.",
+      "reason": "Listener: sounds like e4 yu3.",
       "excluded": true
     },
     "shtooka-tan-3818f03d": {
-      "reason": "Automatic check: the pitch fits shen1 pi1, which conflicts with the exercise answer.",
+      "reason": "Listener: sounds like shen1 pi1.",
       "excluded": true
     },
     "shtooka-tan-fa607a8d": {
-      "reason": "Automatic check: the pitch fits fen1 zi3, which conflicts with the exercise answer.",
-      "excluded": true
+      "reason": "Listener: sounds like fen1 zi3, the word for molecule.",
+      "pronunciationId": "cedict-efd3ad0e073e7193a76fe4d8"
     },
     "commons-190674146": {
       "reason": "Automatic check: the pitch fits bian4 fu2, which conflicts with the exercise answer.",
       "excluded": true
     },
-    "commons-147778687": {
-      "reason": "Automatic check: the pitch fits zhao4 pian1, which conflicts with the exercise answer.",
-      "excluded": true
-    },
-    "commons-165574929": {
-      "reason": "Automatic check: the pitch fits dong4 hua4 pian1, which conflicts with the exercise answer.",
-      "excluded": true
-    },
     "shtooka-tan-8a295e74": {
-      "reason": "Automatic check: the pitch fits tao2, which conflicts with the exercise answer.",
-      "excluded": true
-    },
-    "shtooka-tan-11194234": {
-      "reason": "Automatic check: the pitch fits fen4 liang4, which conflicts with the exercise answer.",
+      "reason": "Listener: sounds like tao2.",
       "excluded": true
     },
     "shtooka-tan-35f8f888": {
-      "reason": "Automatic check: the pitch fits wu2 chan3 jie1 ji1, which conflicts with the exercise answer.",
+      "reason": "Listener: sounds like jie1 ji1 at the end.",
       "excluded": true
     },
     "commons-165574967": {
@@ -703,6 +691,74 @@
     },
     "shtooka-tan-404ed624": {
       "reason": "Automatic check: r sounds like sh, as in three clips by this speaker that a listener rejected.",
+      "excluded": true
+    },
+    "shtooka-tan-3eae730b": {
+      "reason": "Listener: the r sounds like sh.",
+      "excluded": true
+    },
+    "shtooka-tan-5ee7f95d": {
+      "reason": "Listener: the r sounds like sh.",
+      "excluded": true
+    },
+    "shtooka-tan-d94a7dd9": {
+      "reason": "Listener: there is barely an r.",
+      "excluded": true
+    },
+    "shtooka-tan-8edb0dd9": {
+      "reason": "Listener: the r sounds like zh.",
+      "excluded": true
+    },
+    "shtooka-tan-cef6a29d": {
+      "reason": "Listener: the r sounds like sh.",
+      "excluded": true
+    },
+    "commons-157434788": {
+      "reason": "Listener: sounds like chen2.",
+      "excluded": true
+    },
+    "commons-157480781": {
+      "reason": "Listener: sounds like chen2 shi2.",
+      "excluded": true
+    },
+    "commons-157480774": {
+      "reason": "Listener: sounds like chu1 shen1.",
+      "excluded": true
+    },
+    "shtooka-tan-1ef46745": {
+      "reason": "Automatic check: r sounds like sh, as in eight clips by this speaker that a listener rejected.",
+      "excluded": true
+    },
+    "shtooka-tan-ef8891b7": {
+      "reason": "Automatic check: r sounds like sh, as in eight clips by this speaker that a listener rejected.",
+      "excluded": true
+    },
+    "commons-165575028": {
+      "reason": "Automatic check: -eng sounds like -en, as in four clips by this speaker that a listener rejected.",
+      "excluded": true
+    },
+    "commons-157480758": {
+      "reason": "Automatic check: -eng sounds like -en, as in four clips by this speaker that a listener rejected.",
+      "excluded": true
+    },
+    "commons-157508446": {
+      "reason": "Automatic check: -eng sounds like -en, as in four clips by this speaker that a listener rejected.",
+      "excluded": true
+    },
+    "commons-157480778": {
+      "reason": "Automatic check: -eng sounds like -en, as in four clips by this speaker that a listener rejected.",
+      "excluded": true
+    },
+    "commons-157480613": {
+      "reason": "Automatic check: -eng sounds like -en, as in four clips by this speaker that a listener rejected.",
+      "excluded": true
+    },
+    "commons-157434785": {
+      "reason": "Automatic check: -eng sounds like -en, as in four clips by this speaker that a listener rejected.",
+      "excluded": true
+    },
+    "commons-157480788": {
+      "reason": "Automatic check: -eng sounds like -en, as in four clips by this speaker that a listener rejected.",
       "excluded": true
     }
   }
