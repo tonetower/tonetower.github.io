@@ -48,8 +48,8 @@ interface ControllerOptions {
   onCheckpoint?: (checkpoint: RunCheckpoint) => void;
   onDiscard?: (run: Run) => void;
   onAnswer?: (run: Run) => void;
-  // A question has been decided: right, wrong or out of time
-  onScored?: (run: Run) => void;
+  // A question has been decided, after this many seconds on the clock, if there was one
+  onScored?: (run: Run, seconds: number | null) => void;
   onAudioError?: () => void;
   typingButtons?: boolean;
   onTypingButtons?: (visible: boolean) => void;
@@ -682,7 +682,7 @@ export function createGameController({
     stopPlayback();
     message = '';
     outcome = result;
-    onScored(run);
+    onScored(run, secondsUsed());
     audioFailed = false;
     phase = result.correct ? (result.landing ? 'landing' : 'correct') : 'review';
     if (phase === 'landing') lateUntil = now() + LATE_ENTER;
@@ -709,6 +709,8 @@ export function createGameController({
   // An Enter that was meant for the answer must not skip the review or a stop.
   const LATE_ENTER = 700;
   let lateUntil = 0;
+  // The clock of a decided question stands still.
+  const secondsUsed = () => (clock.total ? (clock.total - clock.remaining) / 1000 : null);
   function fail(reason: FailureReason) {
     if (reason === 'timeout') {
       if (!active || !timedPrompt() || run.promptState !== 'ready') return;
@@ -723,7 +725,7 @@ export function createGameController({
     stopPlayback();
     cancelAuto();
     outcome = run.fail(reason);
-    onScored(run);
+    onScored(run, secondsUsed());
     audioFailed = false;
     if (isTide()) run.lastAnswer = inputValue;
     message = '';

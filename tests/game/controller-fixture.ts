@@ -101,7 +101,8 @@ export function harness(
     },
   };
   const finished: import('../../src/types.ts').Run[] = [],
-    homes: boolean[] = [];
+    homes: boolean[] = [],
+    scored: (number | null)[] = [];
   const controller = createGameController({
     profile,
     app,
@@ -109,6 +110,7 @@ export function harness(
     words: recordings,
     onFinish: (run) => finished.push(run),
     onHome: () => homes.push(true),
+    onScored: (_run, seconds) => scored.push(seconds),
     environment: {
       ...time,
       document,
@@ -125,6 +127,7 @@ export function harness(
     controller,
     finished,
     homes,
+    scored,
     click(id: string) {
       required(app, id).click();
     },

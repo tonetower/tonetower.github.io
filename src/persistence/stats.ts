@@ -1,14 +1,24 @@
 import { KEPT_ANSWERS, type ToneAnswer } from '../game/tone-score.ts';
+import { KEPT_TIMES, type TimedAnswer } from '../game/median-time.ts';
 import { wordIdentity } from '../content/catalog.ts';
 import type { ChallengeRecord, LanguageProfile, Progress, Run } from '../types.ts';
 
 // Statistics have a save of their own. The progress save drops every field it does not know, so an
 // older version of the site, open in another tab or on the test site, would delete them.
 const STATS_VERSION = 1;
+/** The two Skyrail games, each with two tasks that take different time */
+export const RAIL_WAYS = ['spelling', 'full'] as const;
+export const RAIL_TASKS = ['syllable', 'word'] as const;
+type RailTimes = Record<
+  (typeof RAIL_WAYS)[number],
+  Record<(typeof RAIL_TASKS)[number], TimedAnswer[]>
+>;
 export interface Stats {
   version: typeof STATS_VERSION;
   /** Tone Tower answers for each tone of the profile, oldest first */
   answers: ToneAnswer[][];
+  /** How long Skyrail words took, oldest first */
+  times: RailTimes;
   /** The best runs from before there were statistics have been added to the totals */
   startedFromRecords: boolean;
   floors: number;
@@ -22,6 +32,7 @@ export const statsKey = (profile: Pick<LanguageProfile, 'storageKey'>) =>
 export const emptyStats = (profile: LanguageProfile): Stats => ({
   version: STATS_VERSION,
   answers: profile.tones.map(() => []),
+  times: { spelling: { syllable: [], word: [] }, full: { syllable: [], word: [] } },
   startedFromRecords: false,
   floors: 0,
   bridges: 0,
@@ -61,6 +72,18 @@ function startFromRecords(stats: Stats, { records }: Progress): Stats {
   };
 }
 
+// A time is saved as tenths of a second, and as a negative number when time ran out.
+const packTime = ({ seconds, right }: TimedAnswer) => Math.round(10 * seconds) * (right ? 1 : -1);
+const readTimes = (value: unknown): TimedAnswer[] =>
+  Array.isArray(value)
+    ? value
+        .filter((time): time is number => Number.isSafeInteger(time))
+        .slice(-KEPT_TIMES)
+        .map((time) => ({ seconds: Math.abs(time) / 10, right: time >= 0 }))
+    : [];
+const field = (value: unknown, key: string): unknown =>
+  value !== null && typeof value === 'object' ? (value as Record<string, unknown>)[key] : undefined;
+
 export const loadStats = (profile: LanguageProfile, progress: Progress, storage?: StorageLike) =>
   startFromRecords(readStats(profile, storage), progress);
 
@@ -71,7 +94,7 @@ function readStats(profile: LanguageProfile, storage?: StorageLike): Stats {
       (storage ?? globalThis.localStorage).getItem(statsKey(profile)) ?? 'null',
     );
     if (saved === null || typeof saved !== 'object') return stats;
-    const { version, answers, startedFromRecords, floors, bridges, words } = saved as Record<
+    const { version, answers, times, startedFromRecords, floors, bridges, words } = saved as Record<
       string,
       unknown
     >;
@@ -85,6 +108,9 @@ function readStats(profile: LanguageProfile, storage?: StorageLike): Stats {
               .flatMap((value: unknown) => unpack(value, asked, profile.tones.length))
           : [];
       });
+    for (const way of RAIL_WAYS)
+      for (const task of RAIL_TASKS)
+        stats.times[way][task] = readTimes(field(field(times, way), task));
     stats.startedFromRecords = startedFromRecords === true;
     stats.floors = count(floors);
     stats.bridges = count(bridges);
@@ -100,7 +126,18 @@ function saveStats(profile: LanguageProfile, stats: Stats, storage?: StorageLike
   try {
     (storage ?? globalThis.localStorage).setItem(
       statsKey(profile),
-      JSON.stringify({ ...stats, answers: stats.answers.map((list) => list.map(pack)) }),
+      JSON.stringify({
+        ...stats,
+        answers: stats.answers.map((list) => list.map(pack)),
+        times: Object.fromEntries(
+          RAIL_WAYS.map((way) => [
+            way,
+            Object.fromEntries(
+              RAIL_TASKS.map((task) => [task, stats.times[way][task].map(packTime)]),
+            ),
+          ]),
+        ),
+      }),
     );
   } catch {
     // The game goes on without statistics.
@@ -112,6 +149,7 @@ export function recordQuestion(
   profile: LanguageProfile,
   progress: Progress,
   run: Run,
+  seconds: number | null,
   storage?: StorageLike,
 ) {
   // Another tab may have saved something in the meantime.
@@ -120,6 +158,12 @@ export function recordQuestion(
   if (!stats.words.includes(word)) stats.words.push(word);
   if (!run.config.practice) {
     if (run.promptState === 'answered') stats[run.world === 'tone' ? 'floors' : 'bridges']++;
+    if (run.world === 'tide' && seconds !== null) {
+      const tasks = stats.times[run.config.variant === 'full' ? 'full' : 'spelling'];
+      const task = run.targets.length > 1 ? 'word' : 'syllable';
+      const answer = { seconds, right: run.promptState === 'answered' };
+      tasks[task] = [...tasks[task], answer].slice(-KEPT_TIMES);
+    }
     if (run.world === 'tone') {
       const place = (value: unknown) => profile.tones.findIndex((tone) => tone === value);
       const asked = place(run.word.tone);

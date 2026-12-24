@@ -13,6 +13,14 @@ const stats = {
     [...times(60, pack(4)), ...times(30, pack(1)), ...times(10, pack(2))],
     times(20, pack(5)),
   ],
+  times: {
+    // Tenths of a second; words that ran out of time are negative.
+    spelling: {
+      syllable: [...times(100, 52), ...times(70, 34), ...times(30, -80)],
+      word: times(9, 40),
+    },
+    full: { syllable: times(30, 46), word: [...times(10, 50), ...times(20, -60)] },
+  },
   startedFromRecords: true,
   floors: 1480,
   bridges: 1,
@@ -47,6 +55,7 @@ test('a new player sees what to do, and nothing that looks like a result', async
   await openStats(page, false);
   await expect(page.getByText('Play more to see your score')).toHaveCount(6);
   await expect(page.locator('.stats-row[aria-expanded]')).toHaveCount(0);
+  await expect(page.locator('.stats-times')).not.toContainText(/\d/);
   await expect(page.locator('.stats-note')).toHaveCount(0);
   await expect(page.locator('.stats-journey')).toHaveText(/0\s*floors climbed/);
   await expect(page.locator('.stats-journey')).not.toContainText('heard');
@@ -64,6 +73,13 @@ test('scores, changes, best runs and totals come from the saves', async ({ page 
   await expect(rows.nth(2)).toContainText('Play more to see your score');
   await expect(rows.nth(4).locator('small').first()).toHaveText(/^±\d+$/);
   await expect(page.locator('.stats-note')).toContainText('older runs don’t count here');
+  const speed = page.locator('.stats-times');
+  await expect(speed.getByRole('row', { name: /^One syllable/ })).toHaveText(
+    /3\.4 s▲ 1\.8 s faster\s*4\.6 s$/,
+  );
+  await expect(speed.getByRole('row', { name: /^Whole words/ })).toHaveText(
+    /–Play more\s*over 6\.0 s$/,
+  );
   const tower = page.getByRole('row', { name: /^Tone Tower/ });
   await expect(tower).toContainText('9 runs');
   await expect(tower).toContainText('1 run');
@@ -78,11 +94,11 @@ test('scores, changes, best runs and totals come from the saves', async ({ page 
     }),
   ).toBe(true);
 
-  const explanation = page.locator('#score-explanation');
+  const explanation = page.locator('#stats-score-explanation');
   await expect(explanation).toBeHidden();
-  await page.locator('#explain-score').click();
+  await page.getByRole('button', { name: 'How the tone score works' }).click();
   await expect(explanation).toContainText('all six doors');
-  await page.locator('#explain-score').click();
+  await page.getByRole('button', { name: 'How the tone score works' }).click();
   await expect(explanation).toBeHidden();
 });
 

@@ -327,3 +327,34 @@ test('Skyrail auto-accepts an approved variant and reveals the recorded syllable
   assert.equal(h.controller.phase, 'correct');
   assert.equal(required(h.app, '.prompt-romanization').textContent.trim(), 'ngon3');
 });
+
+test('the seconds of a question come from the clock, which starts when the recording ends', async () => {
+  const h = harness();
+  h.controller.start({ challenge: 'tide' });
+  const run = h.controller.state;
+  const type = (value: string) => {
+    const input = required(h.app, '#transcription-answer');
+    input.value = value;
+    fire(input, 'input');
+  };
+  h.audio();
+  await flush();
+  h.time.advance(3000);
+  type(run.expected());
+  assert.deepStrictEqual(h.scored, [3]);
+
+  // The next word is typed while it still plays, so it takes no time at all.
+  h.time.advance(900);
+  type(run.expected());
+  assert.strictEqual(h.scored.length, 1);
+  h.audio();
+  await flush();
+  assert.deepStrictEqual(h.scored, [3, 0]);
+
+  h.time.advance(900);
+  h.audio();
+  await flush();
+  const limit = run.timeLimit() / 1000;
+  h.time.advance(1000 * limit + 100);
+  assert.deepStrictEqual(h.scored, [3, 0, limit]);
+});

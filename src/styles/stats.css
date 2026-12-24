@@ -55,7 +55,7 @@
 .stats-heading h3 {
   margin: 0;
 }
-#explain-score {
+.stats-explain {
   display: grid;
   place-items: center;
   width: 44px;
@@ -68,7 +68,7 @@
     italic 700 13px Georgia,
     serif;
 }
-#explain-score span {
+.stats-explain span {
   display: grid;
   place-items: center;
   width: 24px;
@@ -76,22 +76,22 @@
   border: 1.5px solid var(--edge);
   border-radius: 50%;
 }
-#explain-score:hover span {
+.stats-explain:hover span {
   border-color: var(--cream);
 }
-#score-explanation {
+.stats-explanation {
   margin: 0 0 8px;
   padding: 10px 12px;
   border-left: 3px solid var(--teal);
   background: #203542;
 }
-#score-explanation p {
+.stats-explanation p {
   margin: 0 0 6px;
   color: #d3d3c0;
   font-size: 12px;
   line-height: 1.5;
 }
-#score-explanation p:last-child {
+.stats-explanation p:last-child {
   margin: 0;
 }
 
@@ -278,6 +278,16 @@ html[data-language='cmn'] .stats-tones {
 .stats :is(td, th) small {
   display: block;
   font-size: 11px;
+}
+.stats .stats-times :is(td, tbody th) {
+  padding-block: 7px;
+}
+.stats .stats-times thead th {
+  text-transform: none;
+}
+.stats-times b {
+  display: block;
+  font-size: 16px;
 }
 .stats .guest-portrait {
   display: block;

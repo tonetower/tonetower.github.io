@@ -457,7 +457,7 @@ function enterGame(
       onShare: shareScore,
       onCheckpoint: saveCheckpoint,
       onAnswer: metrics.answer,
-      onScored: (run) => recordQuestion(profile, progress, run),
+      onScored: (run, seconds) => recordQuestion(profile, progress, run, seconds),
       onAudioError: metrics.audioError,
       onDiscard: (run) => {
         metrics.abandon(run);

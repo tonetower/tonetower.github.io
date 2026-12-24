@@ -25,6 +25,13 @@ const words = Array.from({ length: 24 }, (_, i) => ({
   audio: i + '.mp3',
   syllables: [{ text: '字', transcription: `zi${(i % 6) + 1}`, tone: (i % 6) + 1 }],
 }));
+// Later stretches of the line ask for longer words.
+const longerWords = Array.from({ length: 120 }, (_, i) => ({
+  id: 'long' + i,
+  text: '字字',
+  audio: i + '.mp3',
+  syllables: [...words[i % 6].syllables, ...words[(i + 1) % 6].syllables],
+}));
 const tower = (practice = false) =>
   createRun(
     practice ? { ...defaultPractice('tone', cantonese), practice } : { challenge: 'tone' },
@@ -37,7 +44,7 @@ test('answers in the tower are saved with their doors, floors and words', () => 
   const run = tower();
   const asked = Number(run.word.tone);
   run.answer(run.word.tone);
-  recordQuestion(cantonese, emptyProgress(cantonese), run, target);
+  recordQuestion(cantonese, emptyProgress(cantonese), run, null, target);
   let stats = loadStats(cantonese, emptyProgress(cantonese), target);
   const [answer] = stats.answers[asked - 1];
   assert.equal(answer.picked, asked - 1);
@@ -51,7 +58,7 @@ test('answers in the tower are saved with their doors, floors and words', () => 
   const second = Number(run.word.tone);
   const wrong = Number(run.choices.find((tone) => tone !== run.word.tone));
   run.answer(wrong);
-  recordQuestion(cantonese, emptyProgress(cantonese), run, target);
+  recordQuestion(cantonese, emptyProgress(cantonese), run, null, target);
   stats = loadStats(cantonese, emptyProgress(cantonese), target);
   assert.equal(stats.answers[second - 1].at(-1)?.picked, wrong - 1);
   assert.equal(stats.floors, 1);
@@ -63,7 +70,7 @@ test('practice adds words, but no answers and no floors', () => {
   const target = storage();
   const run = tower(true);
   run.answer(run.word.tone);
-  recordQuestion(cantonese, emptyProgress(cantonese), run, target);
+  recordQuestion(cantonese, emptyProgress(cantonese), run, null, target);
   const stats = loadStats(cantonese, emptyProgress(cantonese), target);
   assert.deepEqual({ ...stats, words: [] }, startedStats(cantonese));
   assert.equal(stats.words.length, 1);
@@ -71,22 +78,15 @@ test('practice adds words, but no answers and no floors', () => {
 
 test('Skyrail counts bridges, and a word that ran out of time was still heard', () => {
   const target = storage();
-  // Later stretches of the line ask for longer words.
-  const longer = Array.from({ length: 120 }, (_, i) => ({
-    id: 'long' + i,
-    text: '字字',
-    audio: i + '.mp3',
-    syllables: [...words[i % 6].syllables, ...words[(i + 1) % 6].syllables],
-  }));
-  const run = createRun({ challenge: 'tide' }, [...words, ...longer], {
+  const run = createRun({ challenge: 'tide' }, [...words, ...longerWords], {
     profile: cantonese,
     random: () => 0.3,
   });
   run.answer(run.expected());
-  recordQuestion(cantonese, emptyProgress(cantonese), run, target);
+  recordQuestion(cantonese, emptyProgress(cantonese), run, null, target);
   run.next();
   run.fail('timeout');
-  recordQuestion(cantonese, emptyProgress(cantonese), run, target);
+  recordQuestion(cantonese, emptyProgress(cantonese), run, null, target);
   const stats = loadStats(cantonese, emptyProgress(cantonese), target);
   assert.equal(stats.bridges, 1);
   assert.equal(stats.floors, 0);
@@ -105,9 +105,38 @@ test('totals start from the runs before there were statistics, and add them only
 
   const run = tower();
   run.answer(run.word.tone);
-  recordQuestion(cantonese, progress, run, target);
+  recordQuestion(cantonese, progress, run, null, target);
   progress.records.tone.hard.best = 60;
   assert.equal(loadStats(cantonese, progress, target).floors, 248);
+});
+
+test('Skyrail times are kept for each task, and practice is left out', () => {
+  const target = storage();
+  const play = (variant: string, right: boolean, seconds: number | null, practice = false) => {
+    const run = createRun(
+      { ...defaultPractice('tide', cantonese), variant, practice, content: 'single' },
+      [...words, ...longerWords],
+      { profile: cantonese, random: () => 0.3 },
+    );
+    if (right) run.answer(run.expected());
+    else run.fail('timeout');
+    recordQuestion(cantonese, emptyProgress(cantonese), run, seconds, target);
+  };
+  play('spelling', true, 3.24);
+  play('spelling', false, 12);
+  play('full', true, 0);
+  play('full', true, 5, true);
+  const { times } = loadStats(cantonese, emptyProgress(cantonese), target);
+  assert.deepEqual(times, {
+    spelling: {
+      syllable: [
+        { seconds: 3.2, right: true },
+        { seconds: 12, right: false },
+      ],
+      word: [],
+    },
+    full: { syllable: [{ seconds: 0, right: true }], word: [] },
+  });
 });
 
 test('each tone keeps its latest 200 answers', () => {
@@ -122,7 +151,7 @@ test('statistics survive a progress save and stay separate for each language', (
   const target = storage();
   const run = tower();
   run.answer(run.word.tone);
-  recordQuestion(cantonese, emptyProgress(cantonese), run, target);
+  recordQuestion(cantonese, emptyProgress(cantonese), run, null, target);
   saveProgress(cantonese, emptyProgress(cantonese), target);
   assert.equal(loadStats(cantonese, emptyProgress(cantonese), target).floors, 1);
   assert.deepEqual(loadStats(mandarin, emptyProgress(mandarin), target), startedStats(mandarin));
@@ -156,5 +185,7 @@ test('damaged saves and blocked storage never stop the game', () => {
   };
   const run = tower();
   run.answer(run.word.tone);
-  assert.doesNotThrow(() => recordQuestion(cantonese, emptyProgress(cantonese), run, blocked));
+  assert.doesNotThrow(() =>
+    recordQuestion(cantonese, emptyProgress(cantonese), run, null, blocked),
+  );
 });
