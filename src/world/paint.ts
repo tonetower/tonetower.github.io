@@ -195,7 +195,7 @@ export function rehearse(draw: (ctx: Context) => void) {
     allowance = Infinity;
   }
 }
-function createLayer(width: number, height: number) {
+export function createLayer(width: number, height: number) {
   const canvas = document.createElement('canvas');
   canvas.width = Math.ceil(width * FINE);
   canvas.height = Math.ceil(height * FINE);

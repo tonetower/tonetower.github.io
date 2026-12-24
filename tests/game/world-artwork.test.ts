@@ -17,9 +17,12 @@ const rewards = { guests, host: guests[11], nian: true, festival: 4 };
 const tones = ['M5 30 Q60 30 95 17'];
 const scenes = {
   home: { scene: 'hub', rewards, rewardInteraction: 'dragon' },
-  race: { scene: 'hub', story: 0 },
-  dark: { scene: 'hub', story: 1 },
-  lanterns: { scene: 'hub', story: 2 },
+  race: { scene: 'hub', story: { world: 'tone', picture: 0 } },
+  dark: { scene: 'hub', story: { world: 'tone', picture: 1 } },
+  lanterns: { scene: 'hub', story: { world: 'tone', picture: 2 } },
+  winter: { scene: 'hub', story: { world: 'tide', picture: 0 } },
+  stranded: { scene: 'hub', story: { world: 'tide', picture: 1 } },
+  departure: { scene: 'hub', story: { world: 'tide', picture: 2 } },
   room: { scene: 'tone', count: 4, floor: 44 },
   landing: { scene: 'tone', count: 6, floor: 84 },
   entry: { scene: 'tower-entry', entry: 0.5 },
@@ -116,6 +119,18 @@ test('guests wait for the train, but the guest of honour is not seen before the 
   expect(rail(109, 10, 'cat')).not.toBe(rail(109, 10, 'pig'));
   for (const progress of [109, 119, 120])
     expect(rail(progress, 11, 'cat')).toBe(rail(progress, 11, 'pig'));
+});
+
+test('the story of Skyrail does not give the guest of honour away', () => {
+  const at = (picture: number, last: 'cat' | 'pig') =>
+    scenePicture({
+      scene: 'hub',
+      story: { world: 'tide', picture },
+      guests: [...guests.slice(0, -1), last],
+      time: 6,
+      elapsed: 6,
+    });
+  for (const picture of [0, 1, 2]) expect(at(picture, 'cat')).toBe(at(picture, 'pig'));
 });
 
 test('the sprout has its own pose for walking, facing, sitting and every mood', () => {

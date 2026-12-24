@@ -34,7 +34,7 @@ import { drawHeaven } from './sky.ts';
 import { drawKoi } from './sky-animals.ts';
 import { viewOf } from './views.ts';
 import { drawTram, seatAt } from './skyrail-tram.ts';
-import { drawTramStop } from './skyrail-world.ts';
+import { drawLand } from './skyrail-world.ts';
 import { drawSprout } from './sprout.ts';
 // The end of the line: the gate of heaven. It stays dark until the last seat is taken by the
 // animal that brings the year. Then its face appears on the moon, and all twelve dance.
@@ -229,7 +229,7 @@ function drawTerrace(ctx: Context) {
 
 function drawPlatform(ctx: Context, open: number, time: number) {
   drawMagpieBridge(ctx, { x: 32, y: 204, width: 58, age: Infinity, time });
-  drawTramStop(ctx, -92, SKY);
+  drawLand(ctx, { look: 'station', x: -92, district: SKY });
   const platform = (lit: boolean) =>
     cached(['last-gate', lit].join(), WIDTH, HEIGHT, (layer) => paintGate(layer, lit));
   stamp(ctx, platform(false), 0, 0);

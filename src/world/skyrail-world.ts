@@ -50,9 +50,9 @@ import { drawContour } from './tone-light.ts';
 import { HEARTS_BESIDE_SIGN, drawLabel, drawStepSign, drawTowerHearts } from './tower-details.ts';
 // Skyrail: isles on a line, open air between them, and a tram that waits for the next bridge.
 
-const GAP = 58;
+export const GAP = 58;
 const GAP_AT = 270;
-const RAIL = 204;
+export const RAIL = 204;
 const TRAM_X = 150;
 const SIGN_AT = 75;
 const CELEBRATION = 1.65;
@@ -60,7 +60,7 @@ const RESCUE = 1.5;
 // Where the magpies build the bridges
 const HEAVENLY_RIVER = 5;
 type Look = 'pine' | 'gate' | 'bamboo' | 'pavilion' | 'station';
-const LOOKS: readonly Look[] = ['pine', 'gate', 'bamboo', 'pavilion'];
+export const LOOKS: readonly Look[] = ['pine', 'gate', 'bamboo', 'pavilion'];
 
 const lanternPlace: LanternPlace = (index, time) => ({
   x: 24 + ((index * 0.618034 + 0.2) % 1) * 436 + Math.sin(time * 0.16 + index * 2.1) * 5,
@@ -269,7 +269,7 @@ function signSprite(district: number) {
   });
 }
 // Posts with golden caps mark both edges of an open gap. They turn red when time runs short.
-function drawEdges(ctx: Context, x: number, alarm = 0) {
+export function drawEdges(ctx: Context, x: number, alarm = 0) {
   const r = brush(ctx);
   for (const post of [x - 1, x + GAP + 2]) glow(ctx, post, RAIL - 12, 26, '#ff5a48', alarm);
   for (const post of [x - 3, x + GAP]) {
@@ -429,16 +429,8 @@ export function drawSkyrail(ctx: Context, s: WorldFrame) {
   drawCar(ctx, s, { ...journey, district: low, time, late: alarm > 0, guests: boarding.seated });
   if (boarding.hopping && newest !== null) {
     const { guest, share } = boarding.hopping;
-    const { x, y, size } = seatAt(boarding.seated.length, TRAM_X, RAIL - 1, regionOf(s.progress));
-    const scale = between(1, size, share);
-    ctx.save();
-    ctx.translate(
-      between(standAt(newest), x, share),
-      between(RAIL - 1, y, share) - Math.sin(share * Math.PI) * 38,
-    );
-    ctx.scale(scale, scale);
-    drawGuest(ctx, guest, { x: 0, y: 0, time, happy: true, direction: -1 });
-    ctx.restore();
+    const seat = seatAt(boarding.seated.length, TRAM_X, RAIL - 1, regionOf(s.progress));
+    drawHop(ctx, guest, { from: standAt(newest), seat, share, time });
   }
   if (celebrating && newest !== null && age > 0.5) {
     // What was a tone, and then a bridge, ends as a lantern in the sky.
@@ -471,7 +463,7 @@ export function drawSkyrail(ctx: Context, s: WorldFrame) {
 
 // Every tenth bridge leads to somebody who wants to come along. Only the last platform is empty,
 // because the guest of honour waits at the gate of heaven.
-const WAIT_AT = 74;
+export const WAIT_AT = 74;
 const HOP = 0.5;
 interface Boarding {
   seated: readonly GuestName[];
@@ -499,6 +491,27 @@ function boardingOf(
   }
   const next = (progress + 1) % GUEST_EVERY === 0 && s.result !== 'success';
   return { seated, waiting: next ? boarders[count] : undefined };
+}
+// From the platform right into the seat
+export function drawHop(
+  ctx: Context,
+  guest: GuestName,
+  {
+    from,
+    seat,
+    share,
+    time,
+  }: { from: number; seat: ReturnType<typeof seatAt>; share: number; time: number },
+) {
+  const scale = between(1, seat.size, share);
+  ctx.save();
+  ctx.translate(
+    between(from, seat.x, share),
+    between(RAIL - 1, seat.y, share) - Math.sin(share * Math.PI) * 38,
+  );
+  ctx.scale(scale, scale);
+  drawGuest(ctx, guest, { x: 0, y: 0, time, happy: true, direction: -1 });
+  ctx.restore();
 }
 // Whoever has been missed runs ahead to the next stop.
 function drawWaiting(
@@ -655,7 +668,10 @@ function drawUpgrade(ctx: Context, x: number, y: number, elapsed: number) {
   ctx.globalAlpha = 1;
 }
 
-// A quiet version of the same line for the first screen.
-export function drawTramStop(ctx: Context, x: number, district: number) {
-  stamp(ctx, landSprite('station', 0, district), x - LAND.room, LAND.top);
+// Pieces of the same line for the pictures around the game
+export function drawLand(
+  ctx: Context,
+  { look, x, seed = 0, district }: { look: Look; x: number; seed?: number; district: number },
+) {
+  stamp(ctx, landSprite(look, seed, district), x - LAND.room, LAND.top);
 }
