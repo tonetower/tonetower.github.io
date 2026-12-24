@@ -343,7 +343,7 @@ test('Pinyin typing supports composition, Space replay, tone buttons, and script
   await expect(page.locator('#app')).not.toHaveAttribute('data-outcome', 'success');
   await input.dispatchEvent('compositionend');
   await expect(page.locator('#app')).toHaveAttribute('data-outcome', 'success');
-  await page.clock.runFor(1050);
+  await page.clock.runFor(1850);
   await input.focus();
   await input.fill('er');
   const plays = await page.evaluate(() => window.__audioPlays.length);
@@ -612,7 +612,7 @@ test('Pinyin helpers insert once across answers, pause, script changes and audio
       .join(' '),
   );
   await expect(page.locator('#app')).toHaveAttribute('data-outcome', 'success');
-  await page.clock.runFor(1050);
+  await page.clock.runFor(1850);
   await check();
   await page.evaluate(() => {
     window.__originalAudioPlay = window.Audio.prototype.play;

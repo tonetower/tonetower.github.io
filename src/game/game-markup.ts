@@ -130,11 +130,13 @@ export function createGameMarkup(state: () => Presentation) {
     const wordLanguage = escape(textLanguage(profile, script));
     const syllables = run.word.syllables.length;
     const singleTarget = run.targets.length === 1;
-    // After the answer, the same place says when a tone changed in speech.
+    const listenLabel = '<span class="target-label">Listen here</span>';
+    // After the answer, a syllable whose tone changes in speech shows both: bù → bú.
     const spoken = rail && reveal ? run.spokenParts() : null;
-    const listenLabel = spoken
-      ? `<span class="target-label is-spoken">Said <span lang="${escape(profile.id + '-Latn')}">${escape(spoken.map(profile.format).join(' '))}</span></span>`
-      : '<span class="target-label">Listen here</span>';
+    const spokenAt = (i: number) => {
+      const said = spoken?.[run.targets.indexOf(i)];
+      return said && said !== run.word.syllables[i].transcription ? profile.format(said) : '';
+    };
     return /* HTML */ `<div class="round-prompt">
       <div
         class="word-prompt"
@@ -171,7 +173,7 @@ export function createGameMarkup(state: () => Presentation) {
                   class="prompt-romanization${reserved ? ' is-reserved' : ''}"
                   lang="${escape(profile.id + '-Latn')}"
                   ${reserved ? 'aria-hidden="true"' : ''}
-                  >${spelling ? escape(spelling) : '&nbsp;'}</span
+                  >${spokenAt(i) ? `<span class="written-tone">${escape(spelling)}</span><span class="sr-only">, said </span><span aria-hidden="true"> → </span><b>${escape(spokenAt(i))}</b>` : spelling ? escape(spelling) : '&nbsp;'}</span
                 ></span
               >`;
             })

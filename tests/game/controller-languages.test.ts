@@ -171,7 +171,9 @@ for (const profile of [cantonese, mandarin]) {
         profile.format(s.transcription),
       );
       assert.deepEqual(
-        [...h.app.querySelectorAll('.prompt-romanization')].map((node) => node.textContent.trim()),
+        [...h.app.querySelectorAll('.prompt-romanization')].map((node) =>
+          (node.querySelector('.written-tone') ?? node).textContent.trim(),
+        ),
         spelling,
       );
     });
@@ -378,10 +380,9 @@ test('Mandarin Skyrail accepts dictionary and spoken tones and notes the differe
     input.value = answer;
     fire(input, 'input');
     assert.strictEqual(h.controller.state.cleared, 1, answer);
-    assert.equal(required(h.app, '.target-label').textContent, 'Said ní hǎo');
     assert.deepEqual(
       [...h.app.querySelectorAll('.prompt-romanization')].map((node) => node.textContent.trim()),
-      ['nǐ', 'hǎo'],
+      ['nǐ, said  → ní', 'hǎo'],
     );
     h.controller.dispose();
   }
