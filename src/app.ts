@@ -36,7 +36,8 @@ import {
   updateRunCheckpoint,
   completeSavedRun,
 } from './persistence/progress.ts';
-import { loadStats, recordQuestion } from './persistence/stats.ts';
+import { hasStatsNews, loadStats, markStatsSeen, recordQuestion } from './persistence/stats.ts';
+import { showNews } from './ui/news-dot.ts';
 import { createGameController } from './game/game-controller.ts';
 import { animateWorld } from './world/world-runtime.ts';
 import { destinations } from './world/pixel-world.ts';
@@ -218,7 +219,9 @@ function home(world?: Challenge, initialPractice = false) {
       });
     },
   });
-  required(app, '#open-stats').onclick = showStats;
+  const openStats = required(app, '#open-stats');
+  openStats.onclick = showStats;
+  showNews(openStats, hasStatsNews(loadStats(profile, progress)));
   bindStory(app, (story) => worldAnimation?.update({ story }));
   const visits = new Map<string, number>();
   const friends = required(app, '.home-reward-interactions');
@@ -363,6 +366,8 @@ function prepare(world: Challenge) {
 
 function showStats() {
   openDialog(statsMarkup(profile, progress, loadStats(profile, progress)));
+  markStatsSeen(profile, progress);
+  showNews(required(app, '#open-stats'), false);
   bindStats(
     dialogBody,
     profile,

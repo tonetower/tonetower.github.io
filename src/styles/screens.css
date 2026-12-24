@@ -165,7 +165,8 @@ button.home-friend:active:not(:disabled) {
   text-align: center;
   pointer-events: none;
 }
-.story-open {
+/* Story and Stats, in the upper corners of the home picture */
+.picture-button {
   position: absolute;
   top: 10px;
   right: 10px;
@@ -175,7 +176,30 @@ button.home-friend:active:not(:disabled) {
   background: #172b38d9;
   font-size: 12px;
 }
-.stage[data-story] :is(.home-reward-interactions, .home-reward-status) {
+.picture-button#open-stats {
+  right: auto;
+  left: 10px;
+}
+/* A little more room for a thumb */
+.picture-button::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+.news-dot {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 11px;
+  height: 11px;
+  border: 2px solid #172b38;
+  border-radius: 50%;
+  background: #f0594a;
+}
+.news-dot[hidden] {
+  display: none;
+}
+.stage[data-story] :is(.home-reward-interactions, .home-reward-status, #open-stats) {
   display: none;
 }
 .story-caption {

@@ -1,5 +1,5 @@
-import { KEPT_ANSWERS, type ToneAnswer } from '../game/tone-score.ts';
-import { KEPT_TIMES, type TimedAnswer } from '../game/median-time.ts';
+import { KEPT_ANSWERS, toneScore, type ToneAnswer } from '../game/tone-score.ts';
+import { KEPT_TIMES, medianTime, type TimedAnswer } from '../game/median-time.ts';
 import { wordIdentity } from '../content/catalog.ts';
 import type { ChallengeRecord, LanguageProfile, Progress, Run } from '../types.ts';
 
@@ -24,7 +24,11 @@ export interface Stats {
   floors: number;
   bridges: number;
   words: string[];
+  /** What the player saw when the statistics were last open: a state for every score and time */
+  seen: ResultState[];
 }
+const RESULT_STATES = ['none', 'result', 'up', 'down'] as const;
+type ResultState = (typeof RESULT_STATES)[number];
 type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
 
 export const statsKey = (profile: Pick<LanguageProfile, 'storageKey'>) =>
@@ -37,6 +41,7 @@ export const emptyStats = (profile: LanguageProfile): Stats => ({
   floors: 0,
   bridges: 0,
   words: [],
+  seen: [],
 });
 
 const count = (value: unknown) =>
@@ -94,10 +99,8 @@ function readStats(profile: LanguageProfile, storage?: StorageLike): Stats {
       (storage ?? globalThis.localStorage).getItem(statsKey(profile)) ?? 'null',
     );
     if (saved === null || typeof saved !== 'object') return stats;
-    const { version, answers, times, startedFromRecords, floors, bridges, words } = saved as Record<
-      string,
-      unknown
-    >;
+    const { version, answers, times, startedFromRecords, floors, bridges, words, seen } =
+      saved as Record<string, unknown>;
     if (version !== STATS_VERSION) return stats;
     if (Array.isArray(answers))
       stats.answers = profile.tones.map((_, asked) => {
@@ -116,6 +119,8 @@ function readStats(profile: LanguageProfile, storage?: StorageLike): Stats {
     stats.bridges = count(bridges);
     if (Array.isArray(words))
       stats.words = [...new Set(words.filter((word): word is string => typeof word === 'string'))];
+    if (Array.isArray(seen))
+      stats.seen = seen.map((state) => RESULT_STATES.find((known) => known === state) ?? 'none');
   } catch {
     // Without storage, or with a damaged save, statistics start again.
   }
@@ -175,4 +180,34 @@ export function recordQuestion(
     }
   }
   saveStats(profile, stats, storage);
+}
+
+const stateOf = (result: object | null, change?: number | null): ResultState =>
+  !result ? 'none' : !change ? 'result' : change > 0 ? 'up' : 'down';
+function resultStates({ answers, times }: Stats): ResultState[] {
+  return [
+    ...answers.map((list, asked) => {
+      const result = toneScore(asked, list, answers.length);
+      return stateOf(result, result?.change);
+    }),
+    ...RAIL_WAYS.flatMap((way) =>
+      RAIL_TASKS.map((task) => {
+        const result = medianTime(times[way][task]);
+        return stateOf(result, result?.faster);
+      }),
+    ),
+  ];
+}
+
+/** A first score or time, or a new arrow, since the statistics were last open. An arrow that goes
+ * away again is no news. */
+export const hasStatsNews = (stats: Stats) =>
+  resultStates(stats).some((state, i) => {
+    const before = stats.seen[i] ?? 'none';
+    return state !== before && (state === 'result' ? before === 'none' : state !== 'none');
+  });
+
+export function markStatsSeen(profile: LanguageProfile, progress: Progress, storage?: StorageLike) {
+  const stats = loadStats(profile, progress, storage);
+  saveStats(profile, { ...stats, seen: resultStates(stats) }, storage);
 }

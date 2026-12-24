@@ -192,3 +192,30 @@ for (const [language, tones, second] of [
       }),
     ).toBe(true);
   });
+
+test('red dots point to news in the stats and to a story never opened', async ({ page }) => {
+  const dot = (button: string) => page.locator(`${button} .news-dot`);
+  await openStats(page, false);
+  await page.keyboard.press('Escape');
+  await expect(dot('#open-story')).toBeVisible();
+  await expect(dot('#open-stats')).toBeHidden();
+
+  await page.locator('#open-story').click();
+  await expect(page.locator('#open-stats')).toBeHidden();
+  await page.locator('#skip-story').click();
+  await expect(dot('#open-story')).toBeHidden();
+
+  await page.evaluate(
+    (saved) => localStorage.setItem('soundbound-cantonese-v1:stats', JSON.stringify(saved)),
+    stats,
+  );
+  await page.reload();
+  await expect(dot('#open-story')).toBeHidden();
+  await expect(dot('#open-stats')).toBeVisible();
+  await page.locator('#open-stats').click();
+  await page.keyboard.press('Escape');
+  await expect(dot('#open-stats')).toBeHidden();
+  await page.reload();
+  await expect(page.locator('#open-stats')).toBeVisible();
+  await expect(dot('#open-stats')).toBeHidden();
+});

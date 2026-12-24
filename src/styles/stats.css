@@ -1,12 +1,3 @@
-/* The way into the statistics: a small word under the home picture, with room for a thumb */
-#open-stats {
-  display: block;
-  margin: 4px 0 10px auto;
-  min-height: 44px;
-  padding: 6px 4px 6px 24px;
-  color: var(--teal);
-}
-
 #dialog:has(.stats) {
   max-width: 480px;
   max-height: calc(100% - 24px);

@@ -4,7 +4,14 @@ import { cantonese, mandarin, vietnamese } from '../../src/languages/profiles.ts
 import type { LanguageProfile } from '../../src/types.ts';
 import { createRun, defaultPractice } from '../../src/game/game-core.ts';
 import { emptyProgress, saveProgress } from '../../src/persistence/progress.ts';
-import { emptyStats, loadStats, recordQuestion, statsKey } from '../../src/persistence/stats.ts';
+import {
+  emptyStats,
+  hasStatsNews,
+  loadStats,
+  markStatsSeen,
+  recordQuestion,
+  statsKey,
+} from '../../src/persistence/stats.ts';
 
 const storage = (values: Record<string, string> = {}) => {
   const data = new Map(Object.entries(values));
@@ -188,4 +195,40 @@ test('damaged saves and blocked storage never stop the game', () => {
   assert.doesNotThrow(() =>
     recordQuestion(cantonese, emptyProgress(cantonese), run, null, blocked),
   );
+});
+
+test('a first result or a new arrow is news until the statistics have been open', () => {
+  const target = storage();
+  const progress = emptyProgress(cantonese);
+  const times = (n: number, seconds: number) =>
+    Array.from({ length: n }, (_, i) => Math.round(10 * seconds) + (i % 5));
+  const save = (syllable: number[]) => {
+    const { seen } = loadStats(cantonese, progress, target);
+    const spelling = { syllable, word: [] };
+    target.setItem(
+      statsKey(cantonese),
+      JSON.stringify({ ...startedStats(cantonese), seen, times: { spelling } }),
+    );
+  };
+  const news = () => hasStatsNews(loadStats(cantonese, progress, target));
+  const open = () => markStatsSeen(cantonese, progress, target);
+
+  assert.equal(news(), false);
+  save(times(9, 5));
+  assert.equal(news(), false);
+  save(times(10, 5));
+  assert.equal(news(), true);
+  open();
+  assert.equal(news(), false);
+
+  save([...times(60, 5), ...times(60, 3)]);
+  assert.equal(news(), true);
+  open();
+  assert.equal(news(), false);
+
+  // The arrow went away, which is no news, and then points the other way.
+  save(times(120, 3));
+  assert.equal(news(), false);
+  save([...times(60, 3), ...times(60, 5)]);
+  assert.equal(news(), true);
 });

@@ -1,6 +1,7 @@
 import type { LanguageProfile, HomeRewards, Run } from '../types.ts';
 import { escape } from './dom.ts';
 import { storyMarkup } from './home-story.ts';
+import { newsDot } from './news-dot.ts';
 
 export function homeMarkup(profile: LanguageProfile, rewards: HomeRewards, guideUrl: string) {
   const hasGameChoice = profile.challenges.length > 1;
@@ -75,6 +76,9 @@ export function homeMarkup(profile: LanguageProfile, rewards: HomeRewards, guide
               })
               .join('')}
           </div>
+          <button id="open-stats" class="secondary picture-button" type="button">
+            Stats${newsDot}
+          </button>
           ${storyMarkup}
           <p id="home-reward-status" class="home-reward-status" role="status"></p>
         </div>
@@ -108,8 +112,7 @@ export function homeMarkup(profile: LanguageProfile, rewards: HomeRewards, guide
           </div>
         </div>
       </div>
-    </section>
-    <button id="open-stats" class="text-button" type="button">Stats</button>`;
+    </section>`;
 }
 
 export function practiceResultsMarkup(run: Run, warning: string) {
