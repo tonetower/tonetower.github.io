@@ -4,6 +4,12 @@ import { required } from '../../src/ui/dom.ts';
 import { required as present } from '../helpers/required.ts';
 import { harness, fire, flush, words } from './controller-fixture.ts';
 
+const spokenAt = (app: HTMLElement) =>
+  Array.from(app.querySelectorAll('.stop-line'), (line) => [
+    line.querySelector('canvas')?.getAttribute('aria-label'),
+    line.textContent,
+  ]);
+
 test('a terminal mistake records once and offers retry in the same scene after its animation', async () => {
   const h = harness();
   h.controller.start({ challenge: 'tone', variant: 'extreme' });
@@ -56,7 +62,13 @@ test.each(['click', 'Enter'])(
     assert.strictEqual(depart.disabled, false);
     const requests = h.requests.length;
     if (action === 'click') depart.click();
-    else fire(h.document.body, 'keydown', { key: 'Enter' });
+    else {
+      // This Enter was meant for the answer, which had already been taken.
+      fire(h.document.body, 'keydown', { key: 'Enter' });
+      assert.strictEqual(h.controller.phase, 'landing');
+      h.time.advance(700);
+      fire(h.document.body, 'keydown', { key: 'Enter' });
+    }
     assert.strictEqual(h.controller.phase, 'listening');
     assert.strictEqual(h.controller.state.opened, 20);
     assert.strictEqual(h.requests.length, requests + 1);
@@ -74,7 +86,7 @@ test('Skyrail landings and progress describe spans', async () => {
   fire(input, 'input');
   assert.strictEqual(h.controller.phase, 'landing');
   assert.match(h.app.innerHTML, /20 bridges built/);
-  assert.match(h.app.innerHTML, /Depart when ready/);
+  assert.match(h.app.innerHTML, /There’s room for everyone/);
   assert.notMatch(h.app.innerHTML, /Continue the ascent/);
   h.controller.dispose();
 });
@@ -106,8 +118,12 @@ test('Skyrail gives each crossing 900ms, keeps typing enabled, and leaves checkp
   required(h.app, '#transcription-answer').value = h.controller.state.expected();
   fire(required(h.app, '#typed-form'), 'submit');
   assert.strictEqual(h.controller.phase, 'landing');
-  assert.match(h.app.innerHTML, /Checkpoint reached/);
-  assert.match(h.app.innerHTML, /Climber car/);
+  assert.deepEqual(spokenAt(h.app), [
+    ['The goat', 'Is this the last train home?'],
+    ['The monkey', 'The last before New Year.'],
+    ['The sprout', 'There’s room for everyone.'],
+  ]);
+  assert.match(required(h.app, '#typed-form #continue-game').textContent, /Continue/);
   h.time.advance(10000);
   assert.strictEqual(h.controller.phase, 'landing');
   h.click('#continue-game');
@@ -115,7 +131,7 @@ test('Skyrail gives each crossing 900ms, keeps typing enabled, and leaves checkp
   h.controller.dispose();
 });
 
-test('Tower checkpoints name the next district, restore lives and wait for Continue', async () => {
+test('Tower checkpoints let the guests talk, restore lives and wait for Continue', async () => {
   const h = harness();
   h.controller.start({
     challenge: 'tone',
@@ -133,18 +149,21 @@ test('Tower checkpoints name the next district, restore lives and wait for Conti
   });
   assert.strictEqual(h.controller.phase, 'landing');
   assert.strictEqual(h.controller.state.lives, h.controller.state.maxLives);
-  const landing = required(h.app, '.scene-question .tower-interlude');
-  assert.match(landing.textContent, /Landing 20/i);
-  assert.match(landing.textContent, /Next: Rain Gallery · 3 doors/);
-  assert.match(landing.textContent, /Lives refilled/);
-  assert.strictEqual(h.app.querySelector('.world-scene .tower-interlude'), null);
+  const talk = required(h.app, '.scene-question .stop-talk');
+  assert.deepEqual(spokenAt(h.app), [
+    ['The goat', 'We saw your light from below.'],
+    ['The monkey', 'It’s the only one left.'],
+    ['The sprout', 'Then let’s light more.'],
+  ]);
+  assert.match(required(h.app, '.scene-review-action #continue-game').textContent, /Continue/);
   assert.strictEqual(required(h.app, '#continue-game').disabled, true);
   h.click('#continue-game');
   assert.strictEqual(h.controller.phase, 'landing');
-  assert.match(landing.textContent, /4 of 4 lives/);
   assert.strictEqual(h.app.querySelectorAll('#continue-game').length, 1);
   h.time.advance(10000);
   assert.strictEqual(h.controller.phase, 'landing');
+  assert.strictEqual(required(h.app, '#continue-game').disabled, false);
+  assert.strictEqual(h.app.querySelector('.stop-talk'), talk);
   h.click('#continue-game');
   assert.strictEqual(h.controller.state.choices.length, 3);
   assert.strictEqual(h.controller.state.opened, 20);
@@ -234,7 +253,7 @@ test('Skyrail finishes the reward after resume and waits for audio before the ne
   h.controller.start({ challenge: 'tide' });
   h.audio();
   await flush();
-  h.time.advance(15000);
+  h.time.advance(12000);
   h.click('#continue-game');
   h.audio();
   await flush();
@@ -272,7 +291,7 @@ test('Skyrail finishes the reward after resume and waits for audio before the ne
   assert.equal(h.controller.state.lives, 4);
   h.audio();
   await flush();
-  h.time.advance(14999);
+  h.time.advance(11999);
   assert.equal(h.controller.phase, 'answering');
   h.time.advance(1);
   assert.equal(h.controller.phase, 'review');
@@ -326,7 +345,7 @@ test('a full Tower victory stays in one scene and records without a second endin
     }
   }
   assert.strictEqual(h.controller.state.status, 'won');
-  assert.match(h.app.innerHTML, /The whole tower is alight/);
+  assert.match(h.app.innerHTML, /The New Year has begun\./);
   assert.strictEqual(h.finished.length, 1);
   assert.strictEqual(h.controller.active, true);
   assert.strictEqual(h.app.querySelector('#continue-game'), null);
@@ -364,25 +383,22 @@ test('a Skyrail terminal timeout stays in-scene, records once, and never starts 
 test('a Skyrail victory shows the final station and a single way home', async () => {
   const recordings = [
     ...Array.from({ length: 24 }, (_, i) => ({ ...words[i % 6], id: 'single-' + i })),
-    ...Array.from({ length: 90 }, (_, i) => ({ ...words[6 + (i % 2)], id: 'word-' + i })),
+    ...Array.from({ length: 110 }, (_, i) => ({ ...words[6 + (i % 2)], id: 'word-' + i })),
   ];
   const h = harness({}, recordings);
   h.controller.start({ challenge: 'tide' });
-  for (let span = 1; span <= 100; span++) {
+  for (let span = 1; span <= 120; span++) {
     h.audio();
     await flush();
     const input = required(h.app, '#transcription-answer');
     input.value = h.controller.state.expected();
     fire(input, 'input');
-    if (span % 20 === 0 && span < 100) h.click('#continue-game');
+    if (span % 20 === 0 && span < 120) h.click('#continue-game');
     else h.time.advance(900);
   }
   assert.strictEqual(h.controller.state.status, 'won');
   assert.strictEqual(h.finished.length, 1);
-  assert.strictEqual(
-    required(h.app, '#run-end-title').textContent,
-    'You reached the final station',
-  );
+  assert.strictEqual(required(h.app, '#run-end-title').textContent, 'All twelve are here.');
   assert.ok(required(h.app, '#share-score'));
   assert.strictEqual(h.app.querySelector('#retry-run'), null);
   h.click('#ending-home');
@@ -395,8 +411,8 @@ test('Tower progress exposes the full height while Skyrail retains its journey r
     h.controller.start({ challenge });
     h.audio();
     await flush();
-    if (challenge === 'tone') assert.match(h.app.innerHTML, /0 \/ 100 floors climbed/);
-    else assert.notMatch(h.app.innerHTML, /of 100|\/ 100|aria-valuemax="100"/);
+    assert.match(h.app.innerHTML, challenge === 'tone' ? /0 floors climbed/ : /0 bridges built/);
+    assert.notMatch(h.app.innerHTML, /of 1[02]0|\/ 1[02]0|aria-valuemax/);
     h.controller.dispose();
   }
 });

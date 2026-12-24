@@ -5,9 +5,10 @@ const browserTests = [
   'controller-*',
   'heart-animation',
   'map-navigation',
-  'pixel-art',
   'tower-details',
+  'world-artwork',
   'world-motion',
+  'world-paint',
   'world-runtime',
 ].map((name) => 'tests/game/' + name + '.test.ts');
 export default defineConfig({

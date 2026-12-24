@@ -1,0 +1,103 @@
+/* At a stop the two newest guests, and sometimes the sprout, talk in the box of the word. The window
+   stays as it is, and the button that leads on is where it always is. */
+.scene-question:has(.stop-talk) > :is(.round-prompt, .stop-talk) {
+  grid-area: 1/1;
+}
+.stop-talk {
+  --head: 44px;
+  display: grid;
+  align-content: center;
+  gap: 5px;
+  width: min(100%, 31rem);
+  margin: auto;
+  font:
+    600 clamp(15px, 1.3vw, 17px)/1.25 DM,
+    system-ui;
+}
+.stop-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.stop-line:nth-child(2) {
+  flex-direction: row-reverse;
+}
+/* The heads are higher than the lines. They look out of the rows, so that three fit in the box. */
+.stop-line .guest-portrait {
+  flex: none;
+  order: 0;
+  width: var(--head);
+  height: var(--head);
+  margin: -8px 0;
+}
+.stop-line > :is(h2, p) {
+  position: relative;
+  margin: 0;
+  padding: 0.4em 0.9em;
+  border-radius: 0.9em;
+  background: #fdf0cf;
+  color: #2b2340;
+  font: inherit;
+  text-wrap: balance;
+}
+/* The sprout is the one who plays. */
+.stop-line:nth-child(3) > p {
+  background: #cdebd9;
+}
+/* The tail of a bubble points at the head beside it. */
+.stop-line > :is(h2, p)::before {
+  content: '';
+  position: absolute;
+  right: calc(100% - 1px);
+  bottom: 0.6em;
+  width: 9px;
+  height: 12px;
+  background: inherit;
+  clip-path: polygon(100% 0, 100% 100%, 0 60%);
+}
+.stop-line:nth-child(2) > p::before {
+  right: auto;
+  left: calc(100% - 1px);
+  scale: -1 1;
+}
+/* The room above a phone keyboard has its own height, whatever is in it. */
+body.keyboard-room .stop-talk {
+  --head: 38px;
+  gap: 3px;
+}
+.scene-review-action:not(:has(.recording-report)) {
+  justify-content: center;
+}
+.game-layout[data-landing='true'] #continue-game {
+  width: min(100%, 20rem);
+  min-height: 46px;
+  font-size: 17px;
+}
+/* First the word and its tone, then one line after the other. The first line has the focus from the
+   start, so it is only transparent. */
+.stop-line:nth-child(2) {
+  --wait: 1s;
+}
+.stop-line:nth-child(3) {
+  --wait: 2.2s;
+}
+.game-layout:not(:has([data-arrived])) .stop-line {
+  opacity: 0;
+}
+.game-layout:has([data-arrived]) .scene-question:has(.stop-talk) .round-prompt {
+  visibility: hidden;
+}
+.game-layout:has([data-arrived]) .stop-line {
+  animation: stop-line-in 0.35s var(--wait, 0s) both cubic-bezier(0.3, 1.4, 0.6, 1);
+}
+@keyframes stop-line-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-layout:has([data-arrived]) .stop-line {
+    animation: none;
+  }
+}

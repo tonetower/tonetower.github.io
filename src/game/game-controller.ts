@@ -9,7 +9,9 @@ import {
 } from './game-markup.ts';
 import { textLanguage } from '../languages/text-language.ts';
 import { query, queryAll } from '../ui/dom.ts';
+import { toneDefinition } from '../ui/tone-presentation.ts';
 import type {
+  Challenge,
   Run,
   RunInput,
   RunResult,
@@ -24,7 +26,8 @@ import type {
 } from '../types.ts';
 import { createCountdown, type CountdownOptions, type Timer } from './countdown.ts';
 import { requireProfile } from '../languages/profile.ts';
-import { createRun } from './game-core.ts';
+import { challenges, createRun } from './game-core.ts';
+import { newYearGuests, talkAt } from './new-year.ts';
 import { animateWorld } from '../world/world-runtime.ts';
 
 interface ExitConfirmation {
@@ -50,6 +53,8 @@ interface ControllerOptions {
   onTypingButtons?: (visible: boolean) => void;
   recoveryWarning?: () => string;
   victoryMessage?: (run: Run) => string;
+  // How many runs of a game were played before
+  runsBefore?: (world: Challenge) => number;
   onRetry?: (config: RunInput) => void;
   onHome?: () => void;
   onPractice?: (run: Run, mode: 'combination' | 'mistakes') => void;
@@ -76,6 +81,7 @@ export function createGameController({
   onTypingButtons = () => {},
   recoveryWarning = () => '',
   victoryMessage = () => '',
+  runsBefore = () => 0,
   onRetry = () => {},
   onHome = () => {},
   onPractice = () => {},
@@ -108,6 +114,7 @@ export function createGameController({
     spaceTarget: HTMLElement | null = null,
     sceneAnimator: ReturnType<typeof animateWorld> | null = null,
     entryVisual = false;
+  const guests = newYearGuests(profile);
   let script = initialScript,
     typingButtons = initialTypingButtons;
   const boundTyping = new WeakSet();
@@ -201,7 +208,9 @@ export function createGameController({
   }
   function position() {
     const floor = phase === 'correct' || phase === 'landing' ? answeredPosition : run.opened + 1;
-    return run.config.practice && run.config.format === 'drill' ? floor : Math.min(100, floor);
+    return run.config.practice && run.config.format === 'drill'
+      ? floor
+      : Math.min(challenges[run.world].length, floor);
   }
   function presentation() {
     return paused
@@ -255,16 +264,13 @@ export function createGameController({
   function syncScene() {
     const scene = q('.world-scene')!;
     if (!scene) return;
-    const canvas = q('.world-canvas')!;
-    if (!sceneAnimator || sceneAnimator.canvas !== canvas) {
-      sceneAnimator?.dispose();
-      sceneAnimator = animateScene(canvas);
-    }
     const sceneState: GameScene = {
       scene: isTide() ? 'rail' : 'tone',
       ending: terminal() ? run.status : null,
       progress: run.opened,
       count: run.choices.length,
+      guests,
+      tones: run.targets.map((i) => toneDefinition(profile, run.word.syllables[i].tone).path),
       phase,
       reason: run.lastFailure,
       selected: run.choices.findIndex((t) => t === run.lastAnswer),
@@ -286,7 +292,12 @@ export function createGameController({
           ? Math.min(1, Math.max(0, 1 - clock.remaining / clock.total))
           : 0,
     };
-    sceneAnimator.update(sceneState);
+    const canvas = q('.world-canvas')!;
+    if (sceneAnimator?.canvas === canvas) sceneAnimator.update(sceneState);
+    else {
+      sceneAnimator?.dispose();
+      sceneAnimator = animateScene(canvas, sceneState);
+    }
   }
   function focusGameplay() {
     if (!active) return;
@@ -321,19 +332,29 @@ export function createGameController({
           : phase === 'correct' || phase === 'landing'
             ? success
             : '';
+    const talk =
+      phase === 'landing' && !terminal()
+        ? talkAt(run.world, run.opened, profile, { runs: runsBefore(run.world) })
+        : null;
     const markup = layout({
       audioFailed,
       timedPrompt: timedPrompt(),
       terminal: terminal(),
       towerReady,
       exitConfirmation,
+      talk,
       manualPause: manualPause(),
       position: position(),
       presentation: presentation(),
       recovery: recoveryWarning(),
       victoryMessage,
     });
-    renderGameView(app, markup, run.config.challenge, run.config.practice, statusText);
+    renderGameView(app, markup, {
+      world: run.config.challenge,
+      practice: run.config.practice,
+      statusText,
+      speakers: talk ? [...talk.speakers, 'sprout'] : [],
+    });
     bind();
     updateClock(clock.remaining, clock.total);
     syncScene();
@@ -660,6 +681,7 @@ export function createGameController({
     outcome = result;
     audioFailed = false;
     phase = result.correct ? (result.landing ? 'landing' : 'correct') : 'review';
+    if (phase === 'landing') lateUntil = now() + LATE_ENTER;
     towerReady = !towerStop();
     if (!terminal()) checkpoint();
     unveiling = true;
@@ -680,9 +702,13 @@ export function createGameController({
       isTide() && !(outcome?.kind === 'correct' && outcome.heartDrop) ? 900 : 1700,
     );
   }
+  // An Enter that was meant for the answer must not skip the review or a stop.
+  const LATE_ENTER = 700;
+  let lateUntil = 0;
   function fail(reason: FailureReason) {
     if (reason === 'timeout') {
       if (!active || !timedPrompt() || run.promptState !== 'ready') return;
+      lateUntil = now() + LATE_ENTER;
       if (reloadPause) {
         reloadPause = false;
         paused = false;
@@ -851,7 +877,7 @@ export function createGameController({
       replay();
     } else if (!typing && event.key === 'Enter' && q('#continue-game')) {
       event.preventDefault();
-      advance();
+      if (now() >= lateUntil) advance();
     } else if (!typing && choosingTone()) {
       const keyed = /^[1-9]$/.test(event.key) ? profile.tones[Number(event.key) - 1] : undefined;
       const index = arrowChoiceIndex(run.choices.length, event.key);

@@ -9,7 +9,7 @@ import { publicationEntries, publicationManifest } from './manifest.ts';
 import { validateCatalog } from '../../src/content/catalog.ts';
 import { languages } from '../../src/languages/profiles.ts';
 import { catalogRows } from '../../src/content/catalog.ts';
-import { createRun } from '../../src/game/game-core.ts';
+import { RAIL_DIFFICULTIES, challenges, createRun } from '../../src/game/game-core.ts';
 import { createStaticServer } from '../server/static-server.ts';
 
 async function listFiles(root: string, prefix = ''): Promise<string[]> {
@@ -41,6 +41,7 @@ export async function checkDistribution(root = path.resolve('dist'), { verifyGam
   );
   if (verifyGames) {
     let completed = 0;
+    const difficulties = Object.keys(RAIL_DIFFICULTIES);
     for (const [id, catalog] of Object.entries(catalogs)) {
       const profile = languages[id],
         rows = catalogRows(catalog, profile);
@@ -50,23 +51,27 @@ export async function checkDistribution(root = path.resolve('dist'), { verifyGam
           const random = () =>
             (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296;
           const run = createRun(
-            { challenge, variant: challenge === 'tone' ? 'normal' : 'full' },
+            {
+              challenge,
+              variant: challenge === 'tone' ? 'normal' : 'full',
+              difficulty: difficulties[seed % difficulties.length],
+            },
             rows,
             { profile, random },
           );
-          for (let i = 0; i < 100; i++) {
+          for (let i = 0; i < challenges[challenge].length; i++) {
             assert.equal(
               run.answer(challenge === 'tone' ? run.word.tone : run.expected()).correct,
               true,
               id + ' ' + challenge + ' seed ' + seed,
             );
-            if (i < 99) run.next();
+            if (run.status === 'playing') run.next();
           }
           assert.equal(run.status, 'won', id + ' ' + challenge + ' seed ' + seed);
           completed++;
         }
     }
-    console.log('Completed ' + completed + ' deterministic 100-question catalog runs.');
+    console.log('Completed ' + completed + ' deterministic catalog runs.');
   }
   assert.equal(
     await readFile(path.join(root, 'robots.txt'), 'utf8'),

@@ -2,6 +2,7 @@ import {
   defaultPractice,
   validatePractice,
   TONE_VARIANTS,
+  challenges,
   TIDE_VARIANTS,
   RAIL_DIFFICULTIES,
 } from '../game/game-core.ts';
@@ -43,13 +44,13 @@ function readSave(target: StorageLike, profile: LanguageProfile) {
   }
   return value.version === PROGRESS_VERSION ? value : {};
 }
-function cleanRecord(value: unknown): ChallengeRecord {
+function cleanRecord(value: unknown, challenge: Challenge): ChallengeRecord {
   const v = object(value),
     runs = count(v.runs);
   return {
     runs,
     wins: Math.min(runs, count(v.wins)),
-    best: Math.min(100, count(v.best)),
+    best: Math.min(challenges[challenge].length, count(v.best)),
     fewest:
       typeof v.fewest === 'number' && Number.isSafeInteger(v.fewest) && v.fewest >= 0
         ? v.fewest
@@ -143,13 +144,16 @@ function sanitize(value: unknown, profile: LanguageProfile): Progress {
     const saved = object(records[challenge]);
     if (challenge === 'tone') {
       for (const variant of Object.keys(p.records.tone))
-        p.records.tone[variant] = cleanRecord(saved[variant]);
+        p.records.tone[variant] = cleanRecord(saved[variant], challenge);
       if (Object.hasOwn(saved, 'impossible'))
-        p.records.tone.impossible = cleanRecord(saved.impossible);
+        p.records.tone.impossible = cleanRecord(saved.impossible, challenge);
     } else
       for (const variant of TIDE_VARIANTS)
         for (const difficulty of Object.keys(RAIL_DIFFICULTIES))
-          p.records.tide[variant][difficulty] = cleanRecord(object(saved[variant])[difficulty]);
+          p.records.tide[variant][difficulty] = cleanRecord(
+            object(saved[variant])[difficulty],
+            challenge,
+          );
   }
   const practice = object(v.practice);
   for (const key of ['runs', 'completed', 'cleared'] as const)

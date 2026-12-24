@@ -50,7 +50,7 @@ quotes the word: `lifesaving (áo …)`. Every word has two syllables.
 | ------ | ------------------ | -------------- |
 | 1–20   | the other syllable | one syllable   |
 | 21–40  | nothing            | one syllable   |
-| 41–100 | nothing            | the whole word |
+| 41–120 | nothing            | the whole word |
 
 Easy uses words up to frequency rank 2,000 and Normal up to 5,000; Hard and Extreme use
 all of them. The catalog build derives this `practiceTier` from the rank. Tone Tower is

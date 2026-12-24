@@ -320,14 +320,6 @@
   }
 }
 @media (max-width: 700px) {
-  .mode-picker-heading p {
-    display: none;
-  }
-  .home-world .home-map-layout .difficulty-options {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-  .setup-tabs button,
   .home-world .home-map-layout .title-variants button,
   .practice-setup select {
     min-height: 44px;
@@ -335,12 +327,8 @@
   .practice-setup select {
     font-size: 16px;
   }
-  .practice-setup .practice-spelling-options .practice-tone-toggle {
-    min-height: 44px;
-    line-height: 1.4;
-  }
 }
-@media (max-width: 380px) {
+@media (max-width: 340px) {
   .practice-setup {
     grid-template-columns: minmax(0, 1fr);
   }

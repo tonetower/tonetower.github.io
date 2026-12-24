@@ -1,0 +1,103 @@
+/* On a phone the games reach from edge to edge. */
+@media (max-width: 700px) {
+  .game-layout {
+    max-width: none;
+    margin: 0 -13px;
+    border-width: 0 0 2px;
+    box-shadow: none;
+  }
+  #app[data-view='game'] {
+    padding-bottom: 0;
+  }
+}
+
+/* The doors are the choice to make. A phone shows only the part of the tower where they are, so
+   that they are larger. */
+@media (max-width: 560px) {
+  .game-layout:not([data-terminal='true']) .world-scene--tone {
+    --picture: 340/240;
+  }
+}
+
+/* Skyrail keeps everything to press in one column on the right. The word stays in the middle, and
+   a long word takes room from its meaning. */
+@media (max-width: 700px) {
+  #app[data-world='tide'] .game-layout {
+    --controls-column: clamp(5rem, 25vw, 6.4rem);
+  }
+  #app[data-world='tide'] .round-prompt {
+    grid-template-columns: var(--controls-column) minmax(0, 1fr) var(--controls-column);
+    column-gap: 8px;
+  }
+  #app[data-world='tide'] .round-prompt:has(> .word-prompt[data-long]) {
+    grid-template-columns: 3.5rem minmax(0, 1fr) var(--controls-column);
+  }
+  #app[data-world='tide'] :is(.scene-question, .typing-slot) {
+    padding-inline: 12px;
+  }
+  #app[data-world='tide'] .answer-input-row {
+    gap: 8px;
+  }
+  #transcription-answer:focus-visible {
+    outline-offset: 0;
+  }
+  #check-answer > span {
+    display: none;
+  }
+}
+
+/* The answer is typed below the picture, right above the keys. */
+@media (max-width: 700px) {
+  #app[data-world='tide'] .scene-frame {
+    grid-row: 3;
+  }
+  #app[data-world='tide'] .typing-slot {
+    grid-row: 4;
+    border-top: 0;
+  }
+}
+
+/* The game has the room that the keyboard leaves to itself, and stays in it while the keyboard is
+   closed for a moment. The picture takes as much of it as it can use, and the word grows into the
+   rest. The site header waits above. */
+@media (max-width: 700px) {
+  body.keyboard-room #app {
+    min-height: 100vh;
+  }
+  body.keyboard-room .game-layout:not([data-terminal='true']) {
+    height: var(--room-height, 450px);
+    border: 0;
+    grid-template-rows: 0 minmax(min-content, 1fr) minmax(88px, 50vw) auto auto;
+  }
+  body.keyboard-room #app[data-world='tide'] .scene-question {
+    padding-block: 5px;
+    align-content: center;
+  }
+  body.keyboard-room #app[data-world='tide'] .word-prompt {
+    --max-character-size: clamp(28px, calc(var(--room-height, 450px) * 0.3 - 92px), 48px);
+    --max-romanization-size: 15px;
+    --syllable-gap: 3px;
+    --syllable-padding: 5px;
+    min-height: 0;
+  }
+  body.keyboard-room #app[data-world='tide'] .word-prompt[data-long] {
+    --syllable-padding: 2px;
+  }
+  body.keyboard-room #app[data-world='tide'] .prompt-syllable {
+    padding-block: var(--target-label-space, 13px) 2px;
+  }
+  body.keyboard-room #app[data-world='tide'] .game-layout[data-terminal='false'] .scene-frame {
+    max-height: none;
+  }
+  body.keyboard-room #app[data-world='tide'] .game-layout[data-terminal='false'] .world-scene {
+    height: 100%;
+    max-height: none;
+    aspect-ratio: auto;
+  }
+  body.keyboard-room #app[data-world='tide'] .typing-slot {
+    padding-block: 6px;
+  }
+  body.keyboard-room .form-controls .small {
+    display: none;
+  }
+}

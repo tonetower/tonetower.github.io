@@ -1,445 +1,661 @@
-import type { WorldFrame, Palette } from '../types.ts';
+import { GUEST_EVERY, guestsAfter } from '../game/new-year.ts';
+import type { GuestName, WorldFrame } from '../types.ts';
 import {
-  pixelBrush,
-  drawCloud,
-  drawGlow,
-  drawSky,
-  drawSprout,
-  drawTree,
-  drawRoof,
-  drawIsland,
-  drawGarden,
-  drawRepairSpan,
-} from './pixel-art.ts';
-import { drawTowerHearts } from './tower-details.ts';
+  balusters,
+  beam,
+  eave,
+  hangingLantern,
+  moonGate,
+  moonWindow,
+  pillar,
+  pine,
+} from './architecture.ts';
+import { drawGuest } from './guests.ts';
+import { drawMagpieBridge } from './magpies.ts';
+import { ACCENTS, M, P, materialsOf, type Materials } from './palette.ts';
+import {
+  HEIGHT,
+  WIDTH,
+  along,
+  between,
+  brush,
+  cached,
+  clamp,
+  disc,
+  drifting,
+  during,
+  glow,
+  hold,
+  regionOf,
+  scatter,
+  settleDusk,
+  slab,
+  snap,
+  stamp,
+  thread,
+  wrap,
+  type Brush,
+  type Context,
+  type Lamp,
+} from './paint.ts';
 import { RAIL_SPAN } from './rail-journey.ts';
-const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
-export const RAIL_CARS = ['Local', 'Climber', 'Express', 'Skyglider', 'Comet'];
-export function drawSkyrail(ctx: CanvasRenderingContext2D, s: WorldFrame, base: Palette) {
-  const region = s.journey?.region ?? Math.min(4, Math.floor((s.progress || 0) / 20));
-  const skies = ['#202c49', '#203e48', '#493647', '#303453', '#20243e'],
-    fars = ['#344461', '#355961', '#715161', '#515779', '#414e70'];
-  const blend = (a: string, b: string, f: number) =>
-    '#' +
-    [1, 3, 5]
-      .map((i) =>
-        Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - f) + parseInt(b.slice(i, i + 2), 16) * f)
-          .toString(16)
-          .padStart(2, '0'),
-      )
-      .join('');
-  const lo = Math.floor(region),
-    hi = Math.min(4, lo + 1),
-    P = {
-      ...base,
-      sky: blend(skies[lo], skies[hi], region - lo),
-      far: blend(fars[lo], fars[hi], region - lo),
-    };
-  const H = 288,
-    t = s.reduced ? 0 : s.time || 0,
-    j = s.journey || {
-      camera: (s.progress || 0) * RAIL_SPAN,
-      segment: s.progress || 0,
-      progress: s.progress || 0,
-      repaired: new Set(),
-      failed: new Set(),
-      celebration: 0,
-      rescue: 0,
-      station: null,
-    },
-    cam = j.camera,
-    level = clamp(Math.floor((s.progress || 0) / 20), 0, 4);
-  const r = pixelBrush(ctx);
-  const circle = (x: number, y: number, rad: number, c: string) => {
-    for (let yy = -rad; yy <= rad; yy++)
-      for (let xx = -rad; xx <= rad; xx++)
-        if (xx * xx + yy * yy <= rad * rad) r(x + xx, y + yy, 1, 1, c);
-  };
-  const text = (value: string | number, x: number, y: number, c = P.cream, size = 10) => {
-    ctx.fillStyle = c;
-    ctx.font = 'bold ' + size + 'px monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText(String(value), Math.round(x), Math.round(y));
-  };
-  const hash = (n: number) => (((n * 137 + 73) % 997) + 997) % 997;
-  const cloud = (x: number, y: number, w: number) => drawCloud(ctx, x, y, w, P);
-  const tree = (x: number, y: number, grand = false) => drawTree(ctx, x, y, P, grand);
-  const lamp = (x: number, y: number, lit = true) => {
-    if (lit) drawGlow(ctx, x + 1, y + 9, 1.5);
-    r(x, y, 2, 18, P.deep);
-    r(x - 3, y + 3, 8, 2, P.gold);
-    r(x - 2, y + 5, 6, 8, lit ? P.gold : P.shade);
-    r(x, y + 6, 2, 5, lit ? P.cream : P.stone);
-  };
-  const eaves = (x: number, y: number, w: number) => drawRoof(ctx, x, y - 4, w, P);
-  const house = (x: number, y: number, w = 30) => {
-    r(x, y, w, 28, P.shade);
-    r(x + 2, y + 2, w - 4, 24, P.stone);
-    eaves(x - 4, y - 8, w + 8);
-    r(x + 5, y + 8, 5, 9, P.gold);
-    r(x + 7, y + 9, 2, 6, P.cream);
-    r(x + w - 11, y + 8, 5, 9, P.deep);
-    r(x + w / 2 - 3, y + 18, 7, 10, P.deep);
-  };
-  ctx.imageSmoothingEnabled = false;
-  drawSky(ctx, { time: t, reduced: s.reduced, camera: cam, height: H }, P);
-  // Distant mountain/island silhouettes move at a fraction of the foreground pace.
-  const farStart = Math.floor((cam * 0.12) / 130) - 2;
-  for (let i = farStart; i < farStart + 8; i++) {
-    const x = i * 130 - cam * 0.12,
-      y = 120 + (hash(i) % 42);
-    drawIsland(
-      ctx,
-      x,
-      y,
-      105,
-      47,
-      { ...P, grass: P.cloud, leaf: P.cloud, stone: P.far, shade: P.far, deep: P.far },
-      i,
-    );
-    if (hash(i) % 3 === 0) house(x + 40, y - 24, 25);
-    if (level >= 2) {
-      r(x + 18, y - 48, 16, 48, P.far);
-      r(x + 14, y - 51, 24, 4, P.cloud);
-      r(x + 23, y - 64, 6, 13, P.cloud);
-    }
+import { drawTram, seatAt } from './skyrail-tram.ts';
+import { drawCloudSea } from './clouds.ts';
+import { drawIsle, paintRock } from './isles.ts';
+import { drawRain, drawSkyLantern, paintHeaven, type LanternPlace } from './sky.ts';
+import { drawKoi } from './sky-animals.ts';
+import { RAIN, viewOf } from './views.ts';
+import type { Mood } from './sprout.ts';
+import { drawContour } from './tone-light.ts';
+import { HEARTS_BESIDE_SIGN, drawLabel, drawStepSign, drawTowerHearts } from './tower-details.ts';
+// Skyrail: isles on a line, open air between them, and a tram that waits for the next bridge.
+
+const GAP = 58;
+const GAP_AT = 270;
+const RAIL = 204;
+const TRAM_X = 150;
+const SIGN_AT = 75;
+const CELEBRATION = 1.65;
+const RESCUE = 1.5;
+// Where the magpies build the bridges
+const HEAVENLY_RIVER = 5;
+type Look = 'pine' | 'gate' | 'bamboo' | 'pavilion' | 'station';
+const LOOKS: readonly Look[] = ['pine', 'gate', 'bamboo', 'pavilion'];
+
+const lanternPlace: LanternPlace = (index, time) => ({
+  x: 24 + ((index * 0.618034 + 0.2) % 1) * 436 + Math.sin(time * 0.16 + index * 2.1) * 5,
+  y: 66 + scatter(index + 3) * 74 + Math.sin(time * 0.42 + index) * 3,
+  size: 3 - (index % 3),
+});
+
+function planks(r: Brush, x: number, width: number) {
+  for (let at = 0; at < width; at += 7) {
+    const board = Math.min(7, width - at);
+    r(x + at, RAIL - 1, board, 6, M.ink);
+    r(x + at, RAIL - 1, Math.min(6, board), 4, M.plank);
+    r(x + at, RAIL - 1, Math.min(6, board), 1, M.plankLight);
   }
-  for (let i = -1; i < 5; i++) {
-    const x = i * 145 - ((cam * 0.06) % 145);
-    cloud(x, 64 + (i % 2) * 24, 58);
-    if (level >= 3) cloud(x + 24, 164 + (i % 2) * 11, 79);
-  }
-  // Region-specific landmarks pass naturally, rather than being replaced per word.
-  const midStart = Math.floor((cam * 0.35) / 170) - 2;
-  for (let i = midStart; i < midStart + 8; i++) {
-    const x = i * 170 - cam * 0.35,
-      region = clamp(
-        Math.floor(((i * 170) / 0.35 / RAIL_SPAN - (j.segment - (s.progress || 0))) / 20),
-        0,
-        4,
-      ),
-      y = 150 + (hash(i) % 18);
-    drawIsland(ctx, x, y, 116, 39, P, i);
-    if (region === 0) {
-      house(x + 36, y - 29, 32);
-      tree(x + 82, y - 25);
-    }
-    if (region === 1) {
-      house(x + 21, y - 30, 36);
-      r(x + 8, y - 3, 100, 3, P.grass);
-      for (let k = 0; k < 4; k++) {
-        r(x + 14 + k * 25, y + 3, 2, 25 + (hash(k + i) % 17), P.grass);
-        r(x + 10 + k * 25, y + 12, 10, 3, P.leaf);
-      }
-      r(x + 65, y + 16, 5, 44, P.water);
-    }
-    if (region === 2) {
-      house(x + 56, y - 28, 36);
-      r(x + 14, y - 63, 8, 64, P.wood);
-      r(x + 10, y - 67, 42, 5, P.gold);
-      r(x + 40, y - 62, 2, 34, P.gold);
-      r(x + 34, y - 29, 15, 9, P.shade);
-      for (let k = 0; k < 4; k++) {
-        r(x + 6 + k * 28, y - 7, 2, 7, P.gold);
-      }
-    }
-    if (region === 3) {
-      house(x + 26, y - 35, 52);
-      r(x + 44, y - 50, 16, 15, P.stone);
-      r(x + 40, y - 54, 24, 4, P.teal);
-      r(x + 50, y - 68, 4, 14, P.gold);
-      r(x + 6, y - 10, 2, 13, P.wood);
-      r(x + 8, y - 10, 18, 3, P.red);
-    }
-    if (region === 4) {
-      r(x + 24, y - 81, 58, 82, P.shade);
-      r(x + 29, y - 76, 48, 77, P.stone);
-      for (let row = 0; row < 5; row++)
-        for (let col = 0; col < 4; col++) r(x + 35 + col * 10, y - 67 + row * 13, 4, 6, P.gold);
-      r(x + 18, y - 85, 70, 4, P.edge);
-      r(x + 39, y - 94, 28, 9, P.stone);
-      r(x + 49, y - 109, 8, 15, P.teal);
-    }
-  }
-  // The near track is a single world-space route. Old repairs stay behind the car.
-  const first = Math.floor((cam - 300) / RAIL_SPAN);
-  const chunks = Array.from({ length: 7 }, (_, index) => {
-    const i = first + index;
-    return {
-      i,
-      x: i * RAIL_SPAN - cam,
-      biome: clamp(Math.floor(((s.progress || 0) + i - j.segment) / 20), 0, 4),
-      isCliff: hash(i) % 3 === 0 || i === 0,
-    };
+  r(x, RAIL - 2, width, 1, M.goldLight);
+}
+const arch = (at: number) => Math.sin((at / GAP) * Math.PI) * 9;
+function paintBridge(r: Brush, x: number, width: number) {
+  const under = (at: number) => RAIL + 14 - arch(at - x);
+  slab(
+    r,
+    x,
+    x + width,
+    () => RAIL + 4,
+    (at) => under(at) + 2,
+    M.ink,
+  );
+  slab(r, x, x + width, () => RAIL + 4, under, M.red);
+  r(x, RAIL + 4, width, 1, M.redLight);
+  thread(
+    r,
+    along(24, (share) => [x + share * width, under(x + share * width)]),
+    1.1,
+    M.gold,
+  );
+  planks(r, x, width);
+}
+// Each bridge is laid from the near side to the far side, following its line of light.
+export function drawBridge(ctx: Context, x: number, built = 1) {
+  const whole = cached('bridge', GAP, 28, (layer) => {
+    layer.translate(0, 4 - RAIL);
+    paintBridge(brush(layer), 0, GAP);
   });
-  const gapStart = 270 - RAIL_SPAN,
-    gapEnd = gapStart + 58;
-  // Ground comes first. The rear verge stops at both sides of each bridge gap.
-  for (const { x, isCliff } of chunks) {
-    if (isCliff) {
-      r(x, 214, RAIL_SPAN, 75, P.deep);
-      r(x, 214, RAIL_SPAN, 5, P.grass);
-      for (let k = 0; k < 7; k++) {
-        r(x + 10 + k * 24, 225, 3, 50, P.shade);
-        r(x + 7 + k * 24, 228, 2, 16, P.stone);
-        r(x + 8 + k * 24, 246 + (k % 3) * 5, 13, 2, P.shade);
-        r(x + 6 + k * 24, 249 + (k % 3) * 5, 6, 3, P.deep);
-      }
-    } else {
-      r(x, 214, RAIL_SPAN, 5, P.stone);
-      r(x, 219, RAIL_SPAN, 3, P.edge);
-      for (let k = 0; k < 5; k++) {
-        r(x + k * 40, 222, 6, 58, P.shade);
-        r(x + k * 40 + 6, 222, 34, 3, P.shade);
-        r(x + k * 40 + 6, 225, 4, 6, P.shade);
-        r(x + k * 40 + 32, 225, 4, 6, P.shade);
-      }
+  drawBuilt(ctx, whole, x, built);
+  if (built > 0 && built < 1) glow(ctx, x + GAP * built, RAIL, 34, '#ffe3a0', 0.8);
+}
+function drawBuilt(ctx: Context, whole: HTMLCanvasElement, x: number, built: number) {
+  if (built <= 0) return;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(snap(x), RAIL - 4, snap(GAP * clamp(built)), 28);
+  ctx.clip();
+  stamp(ctx, whole, x, RAIL - 4);
+  ctx.restore();
+}
+
+// After a missed word the crew lays bare boards on ropes, so the tram can still go on.
+function drawPlankBridge(ctx: Context, x: number, built: number) {
+  const whole = cached('plank-bridge', GAP, 28, (layer) => {
+    layer.translate(0, 4 - RAIL);
+    const r = brush(layer);
+    const sag = (share: number) => RAIL + 5 + Math.sin(share * Math.PI) * 6;
+    const rope = along(24, (share) => [share * GAP, sag(share)] as const);
+    thread(r, rope, 2.6, M.ink);
+    thread(r, rope, 1.1, '#c9a06a');
+    for (let at = 7; at < GAP; at += 14) r(at, RAIL + 4, 1, sag(at / GAP) - RAIL - 4, '#9c7446');
+    for (let at = 0; at < GAP; at += 7) {
+      r(at, RAIL - 1, 7, 6, M.ink);
+      r(at, RAIL - 1, 5, 4, '#9a7258');
+      r(at, RAIL - 1, 5, 1, '#c0977a');
     }
-    r(x, 199, gapStart, 15, isCliff ? P.grass : P.stone);
-    r(x + gapEnd, 199, RAIL_SPAN - gapEnd, 15, isCliff ? P.grass : P.stone);
+  });
+  drawBuilt(ctx, whole, x, built);
+}
+
+// The near clouds, from their highest crest down
+const FRONT = { top: 196, height: HEIGHT - 196 };
+const LAND = { width: RAIL_SPAN - GAP, room: 46, top: 70 };
+function lampPost(r: Brush, x: number, lamps: Lamp[]) {
+  r(x - 1, RAIL - 40, 4, 40, M.ink);
+  r(x, RAIL - 40, 2, 40, M.red);
+  r(x, RAIL - 40, 1, 40, M.redLight);
+  r(x - 1, RAIL - 42, 14, 4, M.ink);
+  r(x, RAIL - 41, 12, 2, M.gold);
+  hangingLantern(r, x + 9, RAIL - 28, 1.1);
+  lamps.push({ x: x + 9, y: RAIL - 28, radius: 62 });
+}
+function paintGate(r: Brush, x: number, lamps: Lamp[], district: number) {
+  const accent = ACCENTS[district],
+    materials = materialsOf(district);
+  for (const at of [38, 92]) pillar(r, x + at, RAIL - 74, 76, 7);
+  beam(r, x + 31, RAIL - 76, 75, accent);
+  eave(r, x + 68, RAIL - 77, 100, 15, { bells: true, materials });
+  for (const at of [54, 82]) {
+    r(x + at, RAIL - 68, 1, 7, M.ink);
+    hangingLantern(r, x + at, RAIL - 55);
+    lamps.push({ x: x + at, y: RAIL - 55, radius: 48 });
   }
-  // Plants and landmarks stand on that verge, behind the running rails.
-  for (const { i, x, biome, isCliff } of chunks) {
-    if (isCliff) {
-      drawGarden(ctx, x + 14, 204, P, i);
-      drawGarden(ctx, x + 150, 205, P, i + 1);
-      r(x + 36, 220, 23, 2, P.grass);
-      r(x + 41, 222, 2, 17, P.grass);
-      r(x + 39, 232, 5, 2, P.leaf);
+}
+function paintBamboo(r: Brush, x: number, seed: number) {
+  for (let k = 0; k < 7; k++) {
+    const tall = 44 + scatter(k + seed) * 22;
+    const left = x + 40 + k * 5,
+      bend = scatter(k * 3 + seed) * 5 - 2;
+    const green = k % 2 ? '#4f8a72' : '#76ad7c';
+    const at = (up: number) => [left + 1 + bend * up, RAIL + 1 - up * tall] as const;
+    thread(r, [at(0), at(1)], 1.8, green);
+    for (let joint = 10; joint < tall; joint += 10) {
+      const [px, py] = at(joint / tall);
+      r(px - 1, py, 2, 0.8, '#c4dc9a');
     }
-    if (i === 0) {
-      house(x + 18, 169, 63);
-      r(x + 12, 197, 78, 5, P.edge);
-      lamp(x + 9, 176);
-    } else if (i % 5 === 0) {
-      r(x + 20, 168, 2, 39, P.wood);
-      r(x + 22, 168, 17, 4, P.red);
-      r(x + 22, 172, 11, 3, P.cream);
-      lamp(x + 55, 187);
-    } else if (biome === 0) {
-      if (isCliff) tree(x + 55, 178);
-    } else if (biome === 1) {
-      r(x + 45, 197, 31, 8, P.brick);
-      for (let k = 0; k < 4; k++) {
-        r(x + 49 + k * 7, 187, 3, 11, P.grass);
-        r(x + 48 + k * 7, 184, 5, 4, P.leaf);
-      }
-      r(x + 74, 220, 2, 30, P.grass);
-    } else if (biome === 2) {
-      r(x + 75, 126, 7, 80, P.wood);
-      r(x + 75, 127, 90, 4, P.gold);
-      r(x + 158, 127, 7, 79, P.wood);
-      for (let k = 0; k < 4; k++) r(x + 95 + k * 13, 132 + k * 8, 3, 9, P.gold);
-      r(x + 102, 197, 34, 6, P.deep);
-    } else if (biome === 3) {
-      r(x + 75, 117, 7, 91, P.stone);
-      r(x + 150, 117, 7, 91, P.stone);
-      r(x + 75, 114, 82, 5, P.edge);
-      r(x + 93, 101, 47, 5, P.stone);
-      r(x + 80, 119, 5, 13, P.shade);
-      r(x + 145, 119, 5, 13, P.shade);
-      lamp(x + 115, 132);
-    } else {
-      r(x + 74, 115, 9, 93, P.stone);
-      r(x + 155, 115, 9, 93, P.stone);
-      r(x + 74, 110, 90, 7, P.edge);
-      r(x + 88, 98, 63, 8, P.stone);
-      r(x + 100, 87, 38, 9, P.edge);
-      r(x + 111, 66, 16, 21, P.gold);
-      r(x + 79, 118, 11, 21, P.shade);
-      r(x + 148, 118, 11, 21, P.shade);
-      for (let k = 0; k < 4; k++) r(x + 99 + k * 13, 123, 2, 14, P.teal);
-    }
-  }
-  // A station appears after the crossing, behind the track and its signals.
-  if (j.station !== null && j.station !== undefined && !s.ending) {
-    const arrive =
-        s.reduced || s.phase !== 'landing' ? 1 : Math.min(1, Math.max(0, (s.elapsed - 0.5) / 0.8)),
-      sy = 105 + (1 - arrive) * 24,
-      sx = j.station - cam;
-    if (sx > -200 && sx < 500) {
-      r(sx, sy + 14, 173, 82, P.deep);
-      r(sx + 7, sy + 19, 159, 74, P.wood);
-      eaves(sx - 9, sy, 191);
-      r(sx + 18, sy + 32, 135, 40, P.shade);
-      for (const xx of [sx + 24, sx + 129]) {
-        r(xx, sy + 38, 17, 29, P.gold);
-        r(xx + 7, sy + 38, 2, 29, P.wood);
-        r(xx, sy + 49, 17, 2, P.wood);
-      }
-      r(sx + 63, sy + 38, 47, 55, P.dark);
-      r(sx + 73, sy + 43, 27, 50, P.teal);
-      lamp(sx + 1, sy + 25);
-      lamp(sx + 170, sy + 25);
-      r(sx - 16, 202, 200, 4, P.edge);
-    }
-  }
-  // Draw the rails over all ground scenery, then cut the open gaps below.
-  for (const { x } of chunks) {
-    for (let k = 0; k < 15; k++) {
-      r(x + k * 12, 207, 5, 12, P.deep);
-      r(x + k * 12, 208, 4, 10, P.wood);
-      r(x + k * 12 + 1, 209, 1, 7, P.brick);
-    }
-    r(x, 207, RAIL_SPAN, 2, P.edge);
-    r(x, 215, RAIL_SPAN, 2, P.stone);
-  }
-  const newestRepair = j.repaired.size ? Math.max(...j.repaired) : null;
-  let dropSource;
-  // Gaps are separate from scenery chunks, so construction and camera motion never reset.
-  for (let i = first - 1; i < first + 6; i++) {
-    const gx = i * RAIL_SPAN + 270 - cam,
-      done = j.repaired.has(i) || (i < j.segment && !j.failed.has(i));
-    if (!done) {
-      r(gx, 205, 58, 83, P.far);
-      r(gx - 3, 206, 3, 8, P.gold);
-      r(gx + 58, 206, 3, 8, P.gold);
-      r(gx - 7, 215, 7, 3, P.wood);
-      r(gx + 58, 215, 7, 3, P.wood);
-    } else {
-      const building = i === newestRepair && j.celebration > 0;
-      if (building && !s.reduced && j.celebration > 1.43) r(gx, 205, 58, 83, P.far);
-      drawRepairSpan(ctx, gx, P, { age: building ? 1.65 - j.celebration : 1, reduced: s.reduced });
-      if (building && !s.reduced && j.celebration < 1.43) {
-        for (let k = 0; k < 4; k++)
-          r(gx + 8 + k * 13, 199 - ((t * 15 + k * 3) % 13), 2, 3, P.cream);
-      }
-    }
-    // A real trackside sign carries the deadline. Its old face becomes a route arrow.
-    if (i < j.segment) continue;
-    const post = gx + 75;
-    r(post, 181, 3, 27, P.wood);
-    r(post - 24, 154, 51, 29, P.deep);
-    r(post - 22, 156, 47, 25, P.shade);
-    r(post - 22, 156, 47, 2, P.edge);
-    if (i === j.segment) {
-      const ready = s.result === 'success';
-      if (s.heartAhead || s.heartDrop) dropSource = { x: post + 1, y: 126 };
-      text(
-        ready ? 'GO' : s.timed === false ? '∞' : Math.ceil(s.remaining || 0) + 's',
-        post + 1,
-        176,
-        ready ? P.leaf : (s.remaining || 0) <= 4 && s.timed !== false ? P.red : P.cream,
-        16,
+    for (let leaf = 0; leaf < 4; leaf++)
+      disc(
+        r,
+        left + bend + (leaf % 2 ? 5 : -4),
+        RAIL - tall + 6 + leaf * 8,
+        5,
+        1.5,
+        leaf % 2 ? '#76ad7c' : '#8fc08a',
       );
-    } else {
-      text(i < j.segment ? '›' : '·', post + 1, 176, P.gold, 12);
+  }
+}
+function paintPavilion(r: Brush, x: number, lamps: Lamp[], materials: Materials) {
+  const middle = x + 62;
+  r(middle - 19, RAIL - 24, 38, 25, M.ink);
+  r(middle - 18, RAIL - 23, 36, 24, M.redDark);
+  moonWindow(r, middle, RAIL - 11, 7.5);
+  for (const at of [-18, 14]) {
+    r(middle + at, RAIL - 23, 4, 24, M.red);
+    r(middle + at, RAIL - 23, 1, 24, M.redLight);
+  }
+  eave(r, middle, RAIL - 22, 60, 14, { bells: true, materials });
+  lamps.push({ x: middle, y: RAIL - 11, radius: 54 });
+}
+// Every twentieth bridge ends at a hall with a moon gate.
+function paintStation(r: Brush, x: number, lamps: Lamp[], district: number) {
+  const accent = ACCENTS[district],
+    materials = materialsOf(district);
+  const middle = x + 61;
+  r(middle - 59, RAIL - 56, 118, 57, M.ink);
+  r(middle - 58, RAIL - 55, 116, 56, '#6b4152');
+  for (let at = -52; at < 58; at += 7) r(middle + at, RAIL - 55, 1, 56, '#4a2f44');
+  moonGate(r, middle, RAIL - 25, 20);
+  for (const at of [-44, 44]) moonWindow(r, middle + at, RAIL - 26, 8);
+  for (const at of [-59, -31, 24, 52]) pillar(r, middle + at, RAIL - 55, 57, 7);
+  beam(r, middle - 62, RAIL - 60, 124, accent);
+  eave(r, middle, RAIL - 60, 160, 22, { bells: true, materials });
+  r(middle - 22, RAIL - 90, 44, 10, M.ink);
+  r(middle - 21, RAIL - 89, 42, 9, M.redDark);
+  for (let k = 0; k < 6; k++) r(middle - 18 + k * 6.6, RAIL - 88, 4, 7, M.paper);
+  eave(r, middle, RAIL - 88, 68, 12, { bells: true, materials });
+  lamps.push(
+    { x: middle, y: RAIL - 25, radius: 90 },
+    { x: middle - 44, y: RAIL - 26, radius: 40 },
+    { x: middle + 44, y: RAIL - 26, radius: 40 },
+  );
+}
+
+function landSprite(look: Look, seed: number, district: number) {
+  return cached(
+    ['land', look, seed, district].join(),
+    LAND.width + LAND.room * 2,
+    HEIGHT - LAND.top + 20,
+    (ctx) => {
+      ctx.save();
+      ctx.translate(0, -LAND.top);
+      const r = brush(ctx);
+      const x = LAND.room;
+      const lamps: Lamp[] = [];
+      paintRock(r, { x, y: RAIL, width: LAND.width, depth: 34, seed, district });
+      if (look === 'pine') {
+        pine(r, x + 50, RAIL + 1, 1.7);
+        lampPost(r, x + 88, lamps);
+      } else if (look === 'gate') paintGate(r, x, lamps, district);
+      else if (look === 'bamboo') {
+        paintBamboo(r, x, seed);
+        lampPost(r, x + 88, lamps);
+      } else if (look === 'pavilion') {
+        paintPavilion(r, x, lamps, materialsOf(district));
+        pine(r, x + 104, RAIL + 1, 1.1, -1);
+      } else {
+        balusters(r, x - 2, x + LAND.width + 2, RAIL - 16, 18, materialsOf(district));
+        paintStation(r, x, lamps, district);
+      }
+      planks(r, x, LAND.width);
+      ctx.restore();
+      const { night, dusk } = viewOf(district);
+      const local = lamps.map((lamp) => ({ ...lamp, y: lamp.y - LAND.top }));
+      settleDusk(ctx, { night, amount: dusk * 0.85, lamps: local });
+      for (const { x: lx, y } of local) glow(ctx, lx, y, 26, M.flame, 0.42, 'source-atop');
+    },
+  );
+}
+function signSprite(district: number) {
+  return cached(['sign', district].join(), 80, 90, (ctx) => {
+    const r = brush(ctx);
+    r(37, 34, 6, 50, M.ink);
+    r(38, 34, 4, 50, M.red);
+    r(38, 34, 1, 50, M.redLight);
+    r(14, 28, 52, 28, M.ink);
+    r(15, 29, 50, 26, M.gold);
+    r(17, 31, 46, 22, '#1d2a44');
+    eave(r, 40, 30, 66, 12, { bells: true, materials: materialsOf(district) });
+    const { night, dusk } = viewOf(district);
+    settleDusk(ctx, { night, amount: dusk * 0.7, lamps: [{ x: 40, y: 44, radius: 50 }] });
+  });
+}
+// Posts with golden caps mark both edges of an open gap. They turn red when time runs short.
+function drawEdges(ctx: Context, x: number, alarm = 0) {
+  const r = brush(ctx);
+  for (const post of [x - 1, x + GAP + 2]) glow(ctx, post, RAIL - 12, 26, '#ff5a48', alarm);
+  for (const post of [x - 3, x + GAP]) {
+    r(post - 1, RAIL - 13, 6, 14, M.ink);
+    r(post, RAIL - 12, 4, 13, M.red);
+    r(post, RAIL - 12, 1, 13, M.redLight);
+    r(post - 1, RAIL - 14, 6, 3, M.gold);
+  }
+}
+
+export function drawSkyrail(ctx: Context, s: WorldFrame) {
+  const time = s.reduced ? 0 : s.time;
+  const journey = s.journey ?? {
+    camera: s.progress * RAIL_SPAN,
+    creep: 0,
+    segment: s.progress,
+    repaired: new Set<number>(),
+    failed: new Set<number>(),
+    celebration: 0,
+    rescue: 0,
+    koi: 1,
+    halls: new Set<number>(),
+    region: regionOf(s.progress),
+    moving: false,
+  };
+  const { camera, segment, repaired, failed, halls, region, moving } = journey;
+  const low = Math.floor(region),
+    share = region - low;
+  const districts = share > 0.01 ? [low, low + 1] : [low];
+  const fade = (draw: (district: number) => void) =>
+    districts.forEach((district, layer) => {
+      const before = ctx.globalAlpha;
+      if (layer) ctx.globalAlpha = before * share;
+      draw(district);
+      ctx.globalAlpha = before;
+    });
+  const newest = repaired.size ? Math.max(...repaired) : null;
+  const age = CELEBRATION - journey.celebration;
+  const celebrating = journey.celebration > 0 && !s.reduced;
+  const first = Math.floor((camera - GAP_AT) / RAIL_SPAN) - 1;
+  const near = Array.from({ length: 6 }, (_, k) => ({
+    index: first + k,
+    x: snap((first + k) * RAIL_SPAN + GAP_AT - camera),
+  }));
+
+  const koi = Math.round(journey.koi * 8) / 8;
+  const lit = (district: number) =>
+    clamp(s.progress - district * 20 - (celebrating && age < 1.6 ? 1 : 0), 0, 20);
+  const paintFar = (on: Context, district: number, at: number) => {
+    paintHeaven(on, {
+      district,
+      time: at,
+      camera,
+      moon: [392 - Math.min(4, district) * 4, 98],
+      lanterns: lit(district),
+      place: lanternPlace,
+      // There is only one koi, and sometimes it is needed further down.
+      koi: district >= 2 ? koi : 0,
+      moving,
+    });
+    const farthest = Math.floor((camera * 0.3) / 236) - 1;
+    for (let k = farthest; k < farthest + 4; k++)
+      drawIsle(
+        on,
+        {
+          x: k * 236 - camera * 0.3 + 30,
+          y: 132 + scatter(k) * 26,
+          width: 66 + scatter(k + 7) * 40,
+          seed: k + 5,
+          far: 0.34 + scatter(k + 2) * 0.2,
+        },
+        district,
+        at,
+      );
+    const clouds = { district, time: at, camera: camera * 1.6, top: 186, rows: 1, alpha: 0.92 };
+    drawCloudSea(on, clouds);
+  };
+  const paintLand = (on: Context, district: number) => {
+    for (const { index, x } of near) {
+      if (x + GAP - LAND.room > WIDTH) continue;
+      const look = index === -1 || halls.has(index) ? 'station' : LOOKS[wrap(index, 4)];
+      stamp(on, landSprite(look, wrap(index, 8), district), x + GAP - LAND.room, LAND.top);
+    }
+  };
+  // At a standstill everything behind the tram is one picture. On the way only the sky is.
+  // Two skies that fade into each other keep a sheet each.
+  const stands = near.map(({ index }) => halls.has(index));
+  fade((district) => {
+    const side = district % 2;
+    const now = drifting(time, { rate: moving ? 30 : undefined, turn: side / 2 });
+    const state = [district, now, camera, moving, stands, lit(district), koi];
+    hold(ctx, 'rail' + side, state, (sheet) => {
+      paintFar(sheet, district, now);
+      if (!moving) paintLand(sheet, district);
+    });
+    if (moving) paintLand(ctx, district);
+    if (district === RAIN) drawRain(ctx, time, camera);
+  });
+
+  // The edge turns red in the last four seconds, or in the last half where there are fewer.
+  const late = s.timed !== false && (s.remaining ?? 0) <= 4 && (s.approach ?? 1) >= 0.5;
+  const alarm = late && s.phase === 'answering' ? 0.55 + 0.35 * Math.sin(time * 9) : 0;
+  for (const { index, x } of near) {
+    const done = repaired.has(index) || (index < segment && !failed.has(index));
+    if (failed.has(index) && index < segment)
+      drawPlankBridge(
+        ctx,
+        x,
+        index === segment - 1 ? during(RESCUE - journey.rescue, 0.05, 0.35) : 1,
+      );
+    else if (!done) drawEdges(ctx, x, index === segment ? alarm : 0);
+    else {
+      const fresh = celebrating && index === newest;
+      if (low === HEAVENLY_RIVER)
+        drawMagpieBridge(ctx, { x, y: RAIL, width: GAP, age: fresh ? age : Infinity, time });
+      else drawBridge(ctx, x, fresh ? during(age, 0.18, 0.26) : 1);
     }
   }
-  // Car upgrades increase the apparent pace and silhouette at the twenty-span checkpoints.
-  const fall = s.fall || 0,
-    rescue = s.reduced ? 0 : j.rescue || 0,
-    carX = 160 + fall * 32,
-    carY = 203 + fall * fall * 190 - (rescue > 0 ? Math.pow(rescue / 1.5, 2) * 100 : 0),
-    half = 26 + level * 3;
-  const rotate = fall > 0 && typeof ctx.rotate === 'function';
-  if (rotate) {
-    ctx.save();
-    ctx.translate(carX, carY);
-    ctx.rotate(fall * 0.65);
-    ctx.translate(-carX, -carY);
-  }
-  if (rescue > 0) {
-    r(carX - 14, carY - 68, 28, 5, P.gold);
-    r(carX - 19, carY - 63, 38, 6, P.cream);
-    r(carX - 14, carY - 57, 2, 22, P.edge);
-    r(carX + 12, carY - 57, 2, 22, P.edge);
-  }
-  r(carX - half + 4, carY - 37, half * 2 - 8, 2, P.dark);
-  r(carX - half, carY - 35, half * 2, 2, P.wood);
-  r(carX - half + 5, carY - 36, half * 2 - 10, 1, P.gold);
-  r(carX - half - 2, carY - 34, half * 2 + 4, 3, P.deep);
-  r(carX - half - 4, carY - 31, half * 2 + 8, 4, level >= 2 ? P.gold : P.wood);
-  r(carX - half + 2, carY - 27, half * 2 - 4, 24, level >= 3 ? P.water : P.teal);
-  r(carX - half + 4, carY - 25, half * 2 - 8, 2, P.glass);
-  for (const side of [-1, 1]) {
-    r(carX + side * 12 - 7, carY - 22, 14, 13, P.sky);
-    r(carX + side * 12 - 5, carY - 20, 3, 9, P.glass);
-  }
-  for (const cx of [carX - half + 3, carX + half - 6]) {
-    r(cx, carY - 24, 3, 20, P.wood);
-    r(cx, carY - 24, 1, 19, P.gold);
-  }
-  r(carX - half - 3, carY - 5, half * 2 + 6, 6, P.gold);
-  r(carX - half - 5, carY + 1, half * 2 + 10, 3, P.deep);
-  r(carX - half + 7, carY + 5, half * 2 - 14, 2, P.wood);
-  for (const sx of [carX - half + 11, carX + half - 15]) {
-    r(sx, carY, 5, 1, P.edge);
-    r(sx + 1, carY + 2, 3, 1, P.stone);
-  }
-  if (level >= 1) {
-    r(carX - half - 9, carY - 11, 8, 3, P.gold);
-    r(carX + half + 2, carY - 15, 4, 6, P.cream);
-  }
-  if (level >= 2) {
-    r(carX - half + 4, carY - 40, 6, 10, P.wood);
-    r(carX - half + 2, carY - 42, 10, 3, P.deep);
-  }
-  if (level >= 3) {
-    r(carX - half - 15, carY - 20, 15, 3, P.edge);
-    r(carX + half, carY - 20, 15, 3, P.edge);
-    r(carX - half - 10, carY - 17, 3, 10, P.wood);
-    r(carX + half + 7, carY - 17, 3, 10, P.wood);
-  }
-  if (level >= 4) {
-    r(carX + half + 4, carY - 2, 9, 3, P.gold);
-    r(carX + half + 8, carY - 5, 5, 3, P.gold);
-    r(carX - 8, carY - 33, 16, 2, P.cream);
-  }
-  for (const wx of [carX - half + 10, carX + half - 10]) {
-    circle(wx, carY + 6, 6, P.deep);
-    circle(wx, carY + 6, 4, level >= 2 ? P.gold : P.stone);
-    const phase = Math.floor(cam / 3) % 4;
-    r(
-      wx + (phase % 2 ? 0 : -3),
-      carY + 6 + (phase % 2 ? -3 : 0),
-      phase % 2 ? 1 : 7,
-      phase % 2 ? 7 : 1,
-      P.edge,
+  let dropSource;
+  for (const { index, x } of near) {
+    if (index < segment) continue;
+    const post = x + SIGN_AT;
+    // The sign steps aside before the tram passes it.
+    const alpha = clamp((post - 210) / 50);
+    stamp(ctx, signSprite(low), post - 40, RAIL - 84, alpha);
+    if (index > segment || alpha < 0.5) continue;
+    const ready = s.result === 'success';
+    glow(ctx, post, RAIL - 40, 46, ready ? '#a4d98a' : late ? '#e0564f' : M.flame, 0.3);
+    drawLabel(
+      ctx,
+      ready ? 'GO' : s.timed === false ? '∞' : Math.ceil(s.remaining ?? 0) + 's',
+      post,
+      RAIL - 36,
+      ready ? '#c9f0b0' : late ? '#ff9c8c' : '#fff0cc',
+      17,
     );
   }
-  // The explorer uses the same face, scarf and leaf poses in every scene.
-  drawSprout(ctx, carX, carY - 8, P, { time: t, reduced: s.reduced, seated: true });
-  r(carX - 9, carY - 7, 18, 3, P.water);
-  r(carX - half + 5, carY - 4, half * 2 - 10, 1, P.cream);
-  for (let k = 0; k < 3; k++) r(carX - half + 5 + k * 4, carY - 12, 2, 4, P.deep);
-  r(carX + half - 4, carY - 19, 5, 9, P.deep);
-  r(carX + half - 3, carY - 18, 4, 6, P.gold);
-  r(carX + half - 2, carY - 17, 3, 3, P.cream);
-  drawGlow(ctx, carX + half, carY - 15, 1.5);
-  for (let k = 0; k < 3; k++) {
-    const age = s.reduced ? k * 8 : (t * 12 + k * 10) % 36;
-    const puff = 3 + Math.floor(age / 9);
-    r(carX - half - 5 - age, carY - 29 - age / 3, puff, 3, age > 23 ? P.far : P.cloud);
-    r(carX - half - 4 - age, carY - 30 - age / 3, Math.max(1, puff - 2), 1, P.mist);
+  const current = near.find(({ index }) => index === segment);
+  if (current && (s.heartAhead || s.heartDrop))
+    dropSource = { x: current.x + SIGN_AT + 1, y: RAIL - 86 };
+
+  if (s.result === 'success' && current && !s.reduced && s.tones?.length) {
+    const settle = during(s.elapsed, 0.2, 0.2);
+    drawContour(ctx, {
+      tones: s.tones,
+      x: current.x - 24,
+      y: between(RAIL - 60, RAIL - 1, settle),
+      width: GAP + 6,
+      height: 26 * (1 - settle),
+      drawn: during(s.elapsed, 0, 0.22),
+      alpha: 1 - during(s.elapsed, 0.42, 0.3),
+    });
   }
-  if (j.celebration > 0) {
-    const cx = carX + half + 8,
-      cy = carY - 25;
-    r(cx, cy, 3, 3, P.leaf);
-    r(cx + 3, cy + 3, 3, 3, P.leaf);
-    r(cx + 6, cy, 3, 3, P.leaf);
-    r(cx + 9, cy - 3, 3, 3, P.leaf);
+  const boarding = boardingOf(s, journey, newest);
+  const standAt = (index: number) => index * RAIL_SPAN + GAP_AT + GAP + WAIT_AT - camera;
+  if (boarding.waiting) drawWaiting(ctx, boarding.waiting, s, { ...journey, standAt, time });
+  drawCar(ctx, s, { ...journey, district: low, time, late: alarm > 0, guests: boarding.seated });
+  if (boarding.hopping && newest !== null) {
+    const { guest, share } = boarding.hopping;
+    const { x, y, size } = seatAt(boarding.seated.length, TRAM_X, RAIL - 1, regionOf(s.progress));
+    const scale = between(1, size, share);
+    ctx.save();
+    ctx.translate(
+      between(standAt(newest), x, share),
+      between(RAIL - 1, y, share) - Math.sin(share * Math.PI) * 38,
+    );
+    ctx.scale(scale, scale);
+    drawGuest(ctx, guest, { x: 0, y: 0, time, happy: true, direction: -1 });
+    ctx.restore();
   }
-  if (rotate) ctx.restore();
+  if (celebrating && newest !== null && age > 0.5) {
+    // What was a tone, and then a bridge, ends as a lantern in the sky.
+    const home = lanternPlace(wrap(s.progress - 1, 20), time);
+    const fly = during(age, 0.5, 1.1);
+    drawSkyLantern(
+      ctx,
+      between(newest * RAIL_SPAN + GAP_AT - camera + GAP / 2, home.x, fly) +
+        Math.sin(fly * Math.PI) * 14,
+      between(RAIL - 14, home.y, fly),
+      fly > 0.95 ? home.size : 3,
+    );
+  }
+  fade((district) => {
+    const front = { district, camera: camera * 2.4, top: 230, rows: 1 };
+    if (moving) return drawCloudSea(ctx, { ...front, time });
+    const now = drifting(time, { turn: 0.25 + (district % 2) / 2 });
+    const paint = (sheet: Context) => drawCloudSea(sheet, { ...front, time: now });
+    hold(ctx, 'rail-front' + (district % 2), [district, now, camera], paint, FRONT);
+  });
+  const top = s.top ?? 0;
+  // Nobody knows how long the line is. The train shows who has come along so far.
+  if (!s.practice) drawStepSign(ctx, 'BRIDGE ' + ((s.floor ?? s.progress) + 1), top);
   drawTowerHearts(
     ctx,
-    s.phase === 'landing' ? { ...s, restTime: Math.max(0, (s.elapsed || 0) - 0.9) } : s,
-    P,
-    { x: 160 - (s.maxLives || 4) * 6, y: 141, scale: 2, dropSource },
+    s.phase === 'landing' ? { ...s, restTime: Math.max(0, s.elapsed - 0.9) } : s,
+    { x: s.practice ? 12 : HEARTS_BESIDE_SIGN, y: top + 5, dropSource },
   );
-  if (s.phase === 'review' && s.reason === 'timeout' && (s.elapsed || 0) > 1.2) {
-    const p = s.reduced ? 1 : Math.min(1, ((s.elapsed || 0) - 1.2) / 1.2),
-      lx = 166,
-      ly = 246 - p * 41;
-    r(lx - 16, ly - 55, 32, 4, P.gold);
-    r(lx - 21, ly - 51, 42, 9, P.cream);
-    r(lx - 15, ly - 42, 2, 30, P.wood);
-    r(lx + 13, ly - 42, 2, 30, P.wood);
-    r(lx - 18, ly - 12, 36, 13, P.gold);
-    r(lx - 14, ly - 8, 28, 7, P.wood);
-    drawSprout(ctx, lx, ly - 11, P, { time: t, reduced: s.reduced, seated: true });
-    r(lx - 14, ly - 8, 28, 2, P.gold);
-    for (let k = 0; k < 6; k++) cloud(lx - 100 + k * 37, 218 + Math.sin(t + k) * 3, 48);
+}
+
+// Every tenth bridge leads to somebody who wants to come along. Only the last platform is empty,
+// because the guest of honour waits at the gate of heaven.
+const WAIT_AT = 74;
+const HOP = 0.5;
+interface Boarding {
+  seated: readonly GuestName[];
+  waiting?: GuestName;
+  hopping?: { guest: GuestName; share: number };
+}
+type Journey = NonNullable<WorldFrame['journey']>;
+function boardingOf(
+  s: WorldFrame,
+  { celebration }: Pick<Journey, 'celebration'>,
+  newest: number | null,
+): Boarding {
+  const { guests, progress, practice, phase, elapsed, reduced } = s;
+  if (!guests || practice) return { seated: [] };
+  const boarders = guests.slice(0, -1);
+  const count = guestsAfter(progress);
+  const seated = boarders.slice(0, count);
+  const landing = phase === 'landing';
+  const arrived = count > 0 && count <= boarders.length && progress % GUEST_EVERY === 0;
+  if (arrived && newest !== null && !reduced && (landing || celebration > 0)) {
+    // In a station the new part of the train is fitted first.
+    const share = during(landing ? elapsed : CELEBRATION - celebration, landing ? 1.3 : 0.5, HOP);
+    if (share < 1)
+      return { seated: seated.slice(0, -1), hopping: { guest: boarders[count - 1], share } };
   }
+  const next = (progress + 1) % GUEST_EVERY === 0 && s.result !== 'success';
+  return { seated, waiting: next ? boarders[count] : undefined };
+}
+// Whoever has been missed runs ahead to the next stop.
+function drawWaiting(
+  ctx: Context,
+  guest: GuestName,
+  s: WorldFrame,
+  {
+    segment,
+    rescue,
+    standAt,
+    time,
+  }: Pick<Journey, 'segment' | 'rescue'> & {
+    standAt: (index: number) => number;
+    time: number;
+  },
+) {
+  const run = rescue > 0 && !s.reduced ? clamp((RESCUE - rescue) / 1.3) : 1;
+  const running = run < 1;
+  const x = standAt(segment - 1 + run);
+  // The gap lies in the middle of the way.
+  const leap = running ? Math.sin(clamp((run - 0.18) / 0.62) * Math.PI) * 26 : 0;
+  drawGuest(ctx, guest, {
+    x,
+    y: RAIL - 1,
+    time,
+    reduced: s.reduced,
+    happy: !running && time % 5 > 3.4,
+    walking: running,
+    direction: running ? 1 : -1,
+    lift: leap,
+  });
+}
+
+const UPGRADE_SECONDS = 1.1;
+interface Ride {
+  camera: number;
+  creep: number;
+  rescue: number;
+  district: number;
+  time: number;
+  late: boolean;
+  guests: readonly GuestName[];
+}
+function drawCar(
+  ctx: Context,
+  s: WorldFrame,
+  { camera, creep, rescue, district, time, late, guests }: Ride,
+) {
+  const { elapsed, reduced } = s;
+  const fall = s.fall || 0;
+  // The new part is fitted while the tram stands in the station.
+  const fitted = s.phase !== 'landing' || reduced || elapsed > UPGRADE_SECONDS;
+  const level = regionOf(s.progress - (fitted ? 0 : 1));
+  const moving = s.result === 'success' && !reduced ? Math.sin(clamp(elapsed / 0.9) * Math.PI) : 0;
+  const cheer = s.result === 'success' && !reduced && elapsed < 0.9;
+  const tram = (x: number, y: number, mood?: Mood) =>
+    drawTram(ctx, {
+      x,
+      y,
+      level,
+      turn: (camera + creep) / 7,
+      speed: Math.max(moving, clamp(creep / 20) * 0.16),
+      time,
+      district,
+      guests,
+      happy: cheer,
+      passenger: mood && {
+        time,
+        reduced,
+        mood,
+        lift: cheer ? Math.abs(Math.sin((elapsed / 0.9) * Math.PI * 2)) * 4 : 0,
+      },
+    });
+  const carried = koiRide(s, rescue);
+  if (carried) {
+    // The koi stays under the tram until the wheels are back on the rails, then it dives.
+    const { ground, leave } = carried;
+    drawKoi(ctx, {
+      x: TRAM_X + 62 + leave * leave * 260,
+      y: ground + 20 + Math.sin(leave * Math.PI) * -6 + leave * leave * 130,
+      // A few strong strokes on the way down
+      time: time + leave * 1.5,
+      size: 2.35,
+      turn: leave * 0.6,
+    });
+    tram(TRAM_X, ground, s.phase === 'review' && elapsed < KOI_AT + KOI_RISE ? 'sad' : 'listen');
+    return;
+  }
+  const x = TRAM_X + creep + fall * 22,
+    y = RAIL - 1 + fall * fall * 190;
+  ctx.save();
+  if (fall > 0) {
+    ctx.translate(x, y);
+    ctx.rotate(fall * 0.65);
+    ctx.translate(-x, -y);
+  }
+  if (late && !reduced) drawSparks(ctx, x, time);
+  tram(x, y, s.result === 'success' ? 'happy' : s.result === 'wrong' || late ? 'sad' : 'listen');
+  ctx.restore();
+  if (s.phase === 'landing' && s.progress > 0 && !reduced) drawUpgrade(ctx, x, y, elapsed);
+}
+
+// Nobody is lost in the clouds: the big koi brings the tram back up and sets it on the rails.
+const KOI_AT = 1.35;
+const KOI_RISE = 1.3;
+const HOVER = 32;
+function koiRide({ phase, reason, elapsed, reduced, time }: WorldFrame, rescue: number) {
+  const high = RAIL - 1 - HOVER + (reduced ? 0 : Math.sin(time * 1.6) * 2.5);
+  if (phase === 'review') {
+    if (reason !== 'timeout' || (elapsed < KOI_AT && !reduced)) return null;
+    if (reduced) return { ground: high, leave: 0 };
+    const rise = 1 - (1 - clamp((elapsed - KOI_AT) / KOI_RISE)) ** 3;
+    return { ground: between(RAIL + 130, high, rise), leave: 0 };
+  }
+  if (rescue <= 0 || reduced) return null;
+  const age = RESCUE - rescue;
+  return {
+    ground: between(high, RAIL - 1, during(age, 0, 0.45)),
+    leave: clamp((age - 0.4) / (RESCUE - 0.4)),
+  };
+}
+
+// The brakes do what they can.
+function drawSparks(ctx: Context, x: number, time: number) {
+  const r = brush(ctx);
+  for (let k = 0; k < 8; k++) {
+    const age = wrap(time * 2.2 + scatter(k), 1);
+    const wheel = x + (k % 2 ? 26 : -26);
+    ctx.globalAlpha = 1 - age;
+    disc(
+      r,
+      wheel - 4 - age * (10 + scatter(k + 3) * 12),
+      RAIL - 2 - Math.sin(age * 2.4) * (4 + scatter(k + 9) * 6),
+      1.1 - age * 0.6,
+      0.9 - age * 0.5,
+      k % 3 ? '#ffb35c' : M.goldLight,
+    );
+  }
+  ctx.globalAlpha = 1;
+}
+function drawUpgrade(ctx: Context, x: number, y: number, elapsed: number) {
+  const age = elapsed - UPGRADE_SECONDS + 0.25;
+  if (age < 0 || age > 1.5) return;
+  const r = brush(ctx);
+  glow(ctx, x, y - 30, 90, '#ffe3a0', 0.7 * Math.max(0, 1 - Math.abs(age - 0.25) / 0.5));
+  ctx.globalAlpha = 1 - age / 1.5;
+  for (let k = 0; k < 18; k++) {
+    const turn = (k / 18) * Math.PI * 2;
+    const reach = 20 + age * 44 * (0.7 + scatter(k) * 0.6);
+    const px = x + Math.cos(turn) * reach * 1.3,
+      py = y - 28 + Math.sin(turn) * reach * 0.8 + age * age * 14;
+    disc(r, px, py, 1.2, 1, k % 3 ? M.goldLight : P.teal);
+  }
+  ctx.globalAlpha = 1;
+}
+
+// A quiet version of the same line for the first screen.
+export function drawTramStop(ctx: Context, x: number, district: number) {
+  stamp(ctx, landSprite('station', 0, district), x - LAND.room, LAND.top);
 }

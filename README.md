@@ -6,7 +6,7 @@ Listening games for Cantonese, Mandarin and Vietnamese. No account needed.
 
 [Cantonese](https://tonetower.github.io/cantonese/) · [Mandarin](https://tonetower.github.io/mandarin/) · [Vietnamese](https://tonetower.github.io/vietnamese/)
 
-[![A Mandarin Tone Tower round with 你好 and two Pinyin tone doors](docs/images/tone-tower-gameplay.jpg)](https://tonetower.github.io/)
+[![A Mandarin Tone Tower round with 难度 and two Pinyin tone doors](docs/images/tone-tower-gameplay.jpg)](https://tonetower.github.io/)
 
 In **Tone Tower**, listen to a word and choose its tone to climb the tower. In **Skyrail**, type what you hear in Cantonese Jyutping, Mandarin Pinyin or written Vietnamese.
 

@@ -118,6 +118,7 @@ for (const world of ['tone', 'tide']) {
     const boxes = await layoutBoxes(page, selectors);
     const [syllables, meaningBox, actions, prompt] = boxes;
     const gloss = page.locator('.prompt-gloss > span');
+    // The tower stacks word, meaning and Replay on a tall phone. Skyrail keeps them side by side.
     const lineCount = phone ? 4 : 3;
     await expect(gloss).toHaveCSS('-webkit-line-clamp', String(lineCount));
     const lineHeight = parseFloat(
@@ -125,10 +126,22 @@ for (const world of ['tone', 'tide']) {
     );
     expect(meaningBox.height).toBeCloseTo(lineHeight * lineCount, 1);
     expect(syllables.x + syllables.width / 2).toBeCloseTo(prompt.x + prompt.width / 2, 1);
+    const middle = syllables.y + syllables.height / 2;
     expect(meaningBox.x + meaningBox.width).toBeLessThan(syllables.x);
     expect(syllables.x + syllables.width).toBeLessThan(actions.x);
-    expect(meaningBox.y + meaningBox.height / 2).toBeCloseTo(syllables.y + syllables.height / 2, 1);
-    expect(actions.y + actions.height / 2).toBeCloseTo(syllables.y + syllables.height / 2, 1);
+    expect(meaningBox.y + meaningBox.height / 2).toBeCloseTo(middle, 1);
+    expect(actions.y + actions.height / 2).toBeCloseTo(middle, 1);
+    const [scene, character] = await layoutBoxes(page, ['.world-scene', '.prompt-character']);
+    await expect(page.locator('.world-scene')).toBeInViewport({ ratio: 1 });
+    // The doors are the choice to make, so they are larger than the word.
+    if (world === 'tone')
+      for (const door of await page.locator('.tone-door').all()) {
+        const { x, width, height } = required(await door.boundingBox());
+        expect(width).toBeGreaterThan(character.width * 1.4);
+        expect(height).toBeGreaterThan(character.height * 1.4);
+        expect(x).toBeGreaterThan(scene.x);
+        expect(x + width).toBeLessThan(scene.x + scene.width);
+      }
     await expect(page.locator('.word-prompt')).toHaveCSS('min-height', '120px');
     await expect(page.locator('.prompt-character').first()).toHaveCSS(
       'font-size',
@@ -162,7 +175,7 @@ for (const world of ['tone', 'tide']) {
   });
 }
 
-test('a long Tower word fits beside Replay and leaves space for Listen here @fixed-mobile', async ({
+test('a long Tower word fits with Replay and leaves space for Listen here @fixed-mobile', async ({
   page,
 }) => {
   const phone = required(page.viewportSize()).width <= 600;
@@ -264,8 +277,11 @@ test('Skyrail retry, crossing, pause and timeout keep the input usable', async (
   await expect(report).toBeVisible();
   expect(await layoutBoxes(page, skyrailLayout)).toEqual(answerLayout);
   const [actions, scenery] = await layoutBoxes(page, ['.rail-review-actions', '.scene-frame']);
-  expect(actions.y + actions.height).toBeLessThanOrEqual(scenery.y);
-  const nextCar = page.getByRole('button', { name: /Catch the next car/ });
+  // The answer is typed below the picture on a phone, where the keys are, and above it elsewhere.
+  if (required(page.viewportSize()).width <= 700)
+    expect(actions.y).toBeGreaterThanOrEqual(scenery.y + scenery.height);
+  else expect(actions.y + actions.height).toBeLessThanOrEqual(scenery.y);
+  const nextCar = page.getByRole('button', { name: /Ride on/ });
   const [reportBox, nextBox] = await Promise.all([
     report.boundingBox().then(required),
     nextCar.boundingBox().then(required),
@@ -297,28 +313,35 @@ test('Skyrail retry, crossing, pause and timeout keep the input usable', async (
   await expectNoOverflow(page);
 });
 
-test('phone keyboard keeps the rail journey visible above the typing field @touch', async ({
+test('phone keyboard leaves its room to the word, the rail journey and the answer @touch', async ({
   page,
 }) => {
   await start(page, 'tide');
   await page.clock.runFor(150);
   const size = required(page.viewportSize());
-  const prompt = page.locator('.scene-question');
-  const restingHeight = required(await prompt.boundingBox()).height;
-  await page.setViewportSize({ width: size.width, height: size.width === 360 ? 380 : 450 });
+  const visibleHeight = size.width === 360 ? 380 : 450;
+  await page.setViewportSize({ width: size.width, height: visibleHeight });
   await page.getByRole('textbox').focus();
-  await expect(page.locator('body')).toHaveClass(/keyboard-open/);
-  expect(required(await prompt.boundingBox()).height).toBeLessThan(restingHeight);
+  await expect(page.locator('body')).toHaveClass(/keyboard-room/);
   const scene = page.locator('.world-scene');
   await expect(scene).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole('textbox')).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole('button', { name: 'Pause game' })).toBeInViewport({ ratio: 1 });
   await expect(page.locator('.game-readout')).toHaveCSS('clip-path', 'inset(50%)');
-  await expect(page.locator('.site-header')).toBeVisible();
+  // The site header waits just above the game, and typing on does not pull the page back down.
+  const header = page.locator('.site-header');
+  await expect(header).not.toBeInViewport();
+  await page.waitForTimeout(800);
+  await page.evaluate(() => scrollTo(0, 0));
+  await expect(header).toBeInViewport({ ratio: 1 });
+  await page.locator('.script-option').nth(1).click();
+  await expect(page.getByRole('textbox')).toBeFocused();
+  await expect(header).not.toBeInViewport();
   const rail = required(await scene.boundingBox());
   const field = required(await page.getByRole('textbox').boundingBox());
   const before = await layoutBoxes(page, skyrailLayout);
-  expect(rail.height).toBeGreaterThanOrEqual(88);
+  // The whole picture is twice as wide as it is high, and nearly all of it stays in view.
+  expect(rail.height).toBeGreaterThan(size.width * 0.44);
   expect(rail.y + rail.height).toBeLessThanOrEqual(field.y);
   await page.getByRole('textbox').fill('si');
   await expect(scene).toBeInViewport({ ratio: 1 });
@@ -327,12 +350,25 @@ test('phone keyboard keeps the rail journey visible above the typing field @touc
   await expect(scene).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole('textbox')).toBeFocused();
   const beforeReview = await layoutBoxes(page, skyrailLayout);
+  const places = await layoutBoxes(page, ['.typing-slot', '.scene-frame']);
   await page.clock.runFor(16000);
   await expect(page.locator('.rail-review-actions .recording-report')).toBeVisible();
   expect(await layoutBoxes(page, skyrailLayout)).toEqual(beforeReview);
   await expectNoOverflow(page);
+  // The keyboard closes for the review and opens again. Nothing changes its place meanwhile.
   await page.setViewportSize(size);
-  await expect(page.locator('body')).not.toHaveClass(/keyboard-open/);
+  expect(await layoutBoxes(page, skyrailLayout)).toEqual(beforeReview);
+  await page.locator('#continue-game').click();
+  await page.clock.runFor(150);
+  await page.setViewportSize({ width: size.width, height: visibleHeight });
+  await expect(page.getByRole('textbox')).toBeFocused();
+  await expect(page.getByRole('textbox')).toBeInViewport({ ratio: 1 });
+  expect((await layoutBoxes(page, ['.typing-slot', '.scene-frame'])).map(({ y }) => y)).toEqual(
+    places.map(({ y }) => y),
+  );
+  // A phone that is turned gets a new layout.
+  await page.setViewportSize({ width: 844, height: size.width });
+  await expect(page.locator('body')).not.toHaveClass(/keyboard-room/);
 });
 
 for (const { text, parts, gloss } of [

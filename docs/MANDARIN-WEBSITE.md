@@ -127,7 +127,7 @@ npm run check:dist
 
 The readiness check requires five tone references (neutral in word context),
 coverage of all enabled tones, 20 single-syllable clips covering tones 1–4, and
-80 multi-syllable clips. These pools support both complete 100-question games.
+80 multi-syllable clips. These pools support both complete games, 100 floors and 120 bridges.
 It checks playable coverage, without requiring manual approval.
 
 Only referenced catalog audio is published. Dictionaries, correction registries,

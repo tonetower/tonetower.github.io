@@ -1,29 +1,23 @@
-/* Practice changes the existing settings panel, with focus before session length. */
-.setup-tabs {
-  display: flex;
-  gap: 6px;
-  margin: 14px 0 0;
-  border-bottom: 1px solid #526e76;
-  padding-bottom: 9px;
+/* The settings of a game or a practice, the button that starts it and the way to the other one */
+.home-world .home-map-layout > .dock > div {
+  width: 100%;
 }
-.setup-tabs button {
-  flex: 1;
-  font-size: 11px;
-  background: transparent;
-  border: 1px solid #526e76;
-  min-height: 36px;
-  padding: 6px;
+.home-world .home-map-layout #destination-title {
+  margin: 0 0 14px;
 }
-.setup-tabs button[aria-pressed='true'] {
-  background: #315e46;
-  border-color: var(--teal);
+.answer-variants small {
+  display: block;
+  margin-top: 1px;
+  color: #c7dbd3;
+  font-weight: 400;
 }
-.home-world .home-map-layout .title-variants {
-  min-height: 275px;
-  margin-top: 12px;
-}
-.home-world .home-map-layout > .dock {
-  min-height: 620px;
+#setup-practice,
+#setup-game {
+  align-self: center;
+  min-height: 44px;
+  padding-inline: 14px;
+  color: var(--teal);
+  font-size: 14px;
 }
 .home-world .home-map-layout .map-entry {
   gap: 6px;
@@ -58,12 +52,6 @@
   padding: 0;
   min-width: 0;
 }
-.practice-tones legend {
-  font-size: 12px;
-  padding: 0;
-  margin-bottom: 8px;
-  color: var(--cream);
-}
 .practice-tone-options {
   display: flex;
   gap: 5px;
@@ -90,29 +78,17 @@
 .practice-tones p {
   margin-top: 6px;
 }
-.practice-setup .practice-tone-toggle {
-  flex-direction: row;
+.difficulty-options button {
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 8px;
-  color: var(--cream);
-  min-height: 30px;
 }
-.practice-tone-toggle input {
-  accent-color: var(--teal);
-  width: 16px;
-  height: 16px;
-}
-.practice-example {
-  padding: 8px 10px;
-  background: #203743;
-}
-.practice-setup .practice-session-length {
-  border-top: 1px solid #405b65;
-  padding-top: 10px;
-  font-size: 10px;
-}
-.practice-session-length select {
-  font-size: 11px;
+/* The portrait stands above the name of the level, but the name is read first. */
+.guest-portrait {
+  order: -1;
+  width: 46px;
+  height: 46px;
+  margin-bottom: 3px;
 }
 .difficulty-hearts {
   display: flex;
@@ -124,7 +100,6 @@
   width: 10px;
   height: 11px;
   flex: none;
-  shape-rendering: crispEdges;
   overflow: visible;
 }
 .difficulty-hearts path {
@@ -157,43 +132,23 @@
   }
 }
 @media (max-width: 700px) {
-  .home-world .home-map-layout > .dock {
-    min-height: 620px;
-  }
-  .home-world .home-map-layout .title-variants {
-    min-height: 275px;
-  }
-  .setup-tabs button {
-    min-height: 40px;
-  }
   .practice-tone-options button {
     min-height: 40px !important;
   }
 }
 
-.home-world .home-map-layout > .dock {
-  min-height: 550px;
-}
-.home-world .home-map-layout .title-variants {
-  min-height: 218px;
-}
 .practice-setup {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 .practice-tones,
-.practice-example {
+.practice-setup > .answer-variants,
+.practice-session-length:first-child {
   grid-column: 1/-1;
 }
-.practice-setup .practice-session-length {
-  border: 0;
-  padding: 0;
-}
-.practice-setup .practice-tone-toggle {
-  align-self: center;
-}
-.practice-setup .practice-example {
-  font-size: 11px;
+.home-world .home-map-layout .practice-setup > .answer-variants {
+  gap: 10px;
+  margin: 0;
 }
 .home-world .home-map-layout .practice-setup select {
   width: 100%;
@@ -202,18 +157,11 @@
   min-width: 0;
 }
 
-.home-world .home-map-layout > .dock {
-  min-height: 580px;
-}
-
 /* The two destinations share the map symmetrically and fill its taller frame. */
 .home-world .home-map-layout > .stage {
   align-self: stretch;
   aspect-ratio: auto;
   height: 100%;
-}
-.practice-setup .practice-example {
-  grid-column: 1/-1;
 }
 @media (max-width: 900px) {
   .home-world .home-map-layout > .stage {
@@ -222,31 +170,8 @@
   }
 }
 
-/* Keep mode information in one place and examples beside the actual choices. */
 .home-world .home-map-layout > .dock {
   min-height: 530px;
-}
-.home-world .home-map-layout #destination-title {
-  margin-top: 0;
-  margin-bottom: 0;
-}
-.setup-tabs {
-  margin-top: 16px;
-}
-.practice-spelling-options {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  align-self: center;
-}
-.practice-setup .practice-spelling-options label {
-  font-size: 10px;
-  min-height: 25px;
-}
-.practice-setup .practice-spelling-options input {
-  width: 14px;
-  height: 14px;
-  flex-shrink: 0;
 }
 .practice-tone-options button {
   display: flex;
@@ -290,87 +215,6 @@
     sans-serif;
   text-wrap: balance;
 }
-.skyrail-example {
-  display: flex;
-  align-items: center;
-  gap: 15px;
-  padding: 11px 13px;
-  background: #203743;
-  width: 100%;
-  font-size: 18px;
-  color: var(--cream);
-}
-.skyrail-example span[lang] {
-  font-size: 22px;
-}
-.skyrail-example span:last-child {
-  font-family: monospace;
-  color: var(--teal);
-}
-@media (max-width: 700px) {
-  .home-world .home-map-layout > .dock {
-    min-height: 530px;
-  }
-  .practice-spelling-options {
-    gap: 5px;
-  }
-  .practice-setup .practice-spelling-options label {
-    line-height: 1.4;
-  }
-}
-
 .site-footer {
   justify-content: flex-end;
-}
-
-.skyrail-example {
-  display: block;
-  margin: 0;
-  padding: 8px 10px;
-  font-size: 11px;
-  line-height: 1.5;
-  color: var(--edge);
-}
-.skyrail-example span[lang] {
-  font-size: inherit;
-}
-.skyrail-example span:last-child {
-  font: inherit;
-  color: inherit;
-}
-
-.practice-setup .practice-spelling-options {
-  width: 100%;
-  align-items: stretch;
-  align-self: end;
-}
-.practice-setup .practice-spelling-options .practice-tone-toggle {
-  align-self: stretch;
-  display: grid;
-  grid-template-columns: 16px minmax(0, 1fr);
-  justify-content: start;
-  gap: 8px;
-  min-height: 26px;
-  margin: 0;
-  text-align: left;
-}
-.practice-setup .practice-spelling-options input {
-  margin: 0;
-  width: 14px;
-  height: 14px;
-}
-
-.practice-setup .practice-spelling-options {
-  gap: 0;
-  align-self: center;
-}
-.practice-setup .practice-spelling-options .practice-tone-toggle {
-  grid-template-columns: 14px minmax(0, 1fr);
-  gap: 6px;
-  min-height: 21px;
-  line-height: 1.25;
-}
-.practice-setup .practice-spelling-options input {
-  width: 13px;
-  height: 13px;
 }

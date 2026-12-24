@@ -8,8 +8,11 @@ import type {
   Tone,
 } from '../types.ts';
 import { decodeTonePair } from './tone-pairs.ts';
+import { challenges } from '../game/game-core.ts';
 
 export const CHECKPOINT_VERSION = 1;
+// Skyrail runs saved before the line grew have five stages, as every Tone Tower run does.
+const SHORTEST_RUN = challenges.tone.stages.length;
 
 interface StoredRun {
   version: typeof CHECKPOINT_VERSION;
@@ -129,7 +132,8 @@ function snapshot(value: unknown, profile: LanguageProfile): value is RunSnapsho
             (last === null ||
               (result(last) && last.kind === 'wrong' && last.reason === undefined)))) &&
     Array.isArray(value.stages) &&
-    value.stages.length === 5 &&
+    value.stages.length >= SHORTEST_RUN &&
+    value.stages.length <= challenges[value.config.challenge].stages.length &&
     value.stages.every(
       (stage: unknown) =>
         isObject(stage) &&

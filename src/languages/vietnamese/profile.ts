@@ -40,6 +40,7 @@ export const vietnamese = Object.freeze<LanguageProfile>({
   stageChoices: [2, 3, 4, 6, 6],
   challenges: ['tone', 'tide'],
   tieredChallenges: ['tide'],
+  zodiac: { ox: 'buffalo', rabbit: 'cat' },
   railSyllables: 2,
   spaceInAnswer: true,
   spellingName: 'Vietnamese',

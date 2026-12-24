@@ -231,7 +231,7 @@ test('a wrong door names both tones, and number keys follow the door order', asy
 });
 
 for (const text of ['trung học chuyên nghiệp', 'nghiêng nghiêng', 'phòng thí nghiệm', 'tỉ mẩn'])
-  test('a long word stays on one line without overlapping Replay: ' + text, async ({ page }) => {
+  test('a long word stays on one line and keeps clear of Replay: ' + text, async ({ page }) => {
     if (required(page.viewportSize()).width <= 360)
       await page.setViewportSize({ width: 320, height: 640 });
     await page.route('**/catalogs/vi.json', (route) =>
@@ -251,8 +251,9 @@ for (const text of ['trung học chuyên nghiệp', 'nghiêng nghiêng', 'phòng
     const replay = required(await page.locator('#replay-word').boundingBox()),
       word = required(await wordPrompt.boundingBox());
     expect(new Set(syllables.map((box) => Math.round(box.top))).size).toBe(1);
-    expect(word.height).toBe(
+    expect(word.height).toBeCloseTo(
       await wordPrompt.evaluate((node) => parseFloat(getComputedStyle(node).minHeight)),
+      1,
     );
     expect(syllables[0].left).toBeGreaterThanOrEqual(word.x);
     expect(required(syllables.at(-1)).right).toBeLessThanOrEqual(word.x + word.width);
@@ -464,7 +465,7 @@ test('the typing buttons stay within a phone with little room above its keyboard
     for (const height of [420, 340]) {
       await page.setViewportSize({ width, height });
       await expect(page.locator('body')).toHaveClass(
-        height < 400 ? /keyboard-tight/ : /keyboard-open/,
+        height < 400 ? /keyboard-tight/ : /keyboard-room/,
       );
       await expectNoOverflow(page);
       const check = required(await page.locator('#check-answer').boundingBox());

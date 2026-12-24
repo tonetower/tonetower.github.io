@@ -112,7 +112,7 @@ test('the selector centers the title and fits all three language cards in the vi
   const header = required(await page.locator('.site-header').boundingBox());
   expect(brand.x + brand.width / 2).toBeCloseTo(header.x + header.width / 2, 1);
   await expect(page.locator('.brand-wordmark')).toHaveText('Tone Tower');
-  await expect(page.locator('.brand svg')).toBeVisible();
+  await expect(page.locator('.brand img')).toBeVisible();
   const cards = page.locator('.language-card');
   await expect(cards).toHaveCount(3);
   for (const card of await cards.all()) {
@@ -307,8 +307,9 @@ test('navigation separates language switching, learning, and project information
   await page.locator('.brand').click();
   await page.locator('#setup-practice').click();
   await page.locator('[data-mode-card][data-destination="rail"]').click();
-  await expect(page.locator('#setup-practice')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#start-adventure')).toHaveText('Start spelling practice →');
+  await expect(page.locator('#setup-practice')).toBeHidden();
+  await expect(page.locator('#setup-game')).toBeVisible();
+  await expect(page.locator('#start-adventure')).toHaveText('Start Practice →');
   await expect(page.locator('.brand')).toHaveAttribute(
     'href',
     new URL('/mandarin/', page.url()).href,
@@ -322,7 +323,7 @@ test('Pinyin typing supports composition, Space replay, tone buttons, and script
   await loaded(page);
   await page.locator('[data-mode-card][data-destination="rail"]').click();
   await page.locator('#setup-practice').click();
-  await page.locator('[data-practice-setting="variant"]').check();
+  await page.getByRole('button', { name: 'With tones' }).click();
   await page.locator('#start-adventure').click();
   await expect(page.locator('#app')).toHaveAttribute('data-view', 'game');
   await page.clock.runFor(150);
@@ -576,7 +577,7 @@ test('Pinyin helpers insert once across answers, pause, script changes and audio
   await loaded(page);
   await page.locator('[data-mode-card][data-destination="rail"]').click();
   await page.locator('#setup-practice').click();
-  await page.locator('[data-practice-setting="variant"]').check();
+  await page.getByRole('button', { name: 'With tones' }).click();
   await page.locator('#start-adventure').click();
   await expect(page.locator('#app')).toHaveAttribute('data-view', 'game');
   await page.clock.runFor(150);

@@ -3,14 +3,12 @@ html {
   scrollbar-gutter: stable;
 }
 
-/* Learning feedback uses a filled sign and a check, so colour is never the only cue. */
+/* The scene lights the right door or lantern. A check says the same, so colour is never the only cue. */
 .world-scene[data-phase='review'] .tone-door:not(.is-answer):not(.is-wrong) {
   opacity: 0.5;
 }
 .tone-door.is-answer {
-  background: #f4d8a1ed;
   color: #172b38;
-  box-shadow: inset 0 0 0 2px #fff0cb;
 }
 .tone-door.is-answer .tone-symbol {
   color: #172b38;
@@ -19,37 +17,6 @@ html {
 }
 .world-scene[data-phase='review'] .door-key {
   display: none;
-}
-.tone-door.is-wrong {
-  background: #422e3970;
-  box-shadow: inset 0 0 0 3px var(--red);
-}
-.tower-interlude {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  padding-block: 8px;
-}
-.tower-interlude .eyebrow {
-  color: var(--gold);
-}
-.tower-interlude h2 {
-  font:
-    700 clamp(20px, 4vw, 26px)/1.2 DM,
-    system-ui;
-  margin: 5px 0;
-}
-.tower-interlude p {
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--edge);
-  margin: 4px 0;
-}
-.tower-interlude .primary {
-  min-height: 44px;
 }
 
 .tower-run-end {
@@ -96,16 +63,77 @@ html {
     font-size: 11px;
   }
   .tone-door.is-wrong .tone-name {
-    font-size: 6px !important;
+    font-size: clamp(6px, 11cqw, 13px) !important;
     letter-spacing: 0;
+  }
+  .world-scene .tone-door.is-answer .tone-name {
+    font-size: clamp(7px, 14cqw, 13px);
   }
 }
 
-.world-scene[data-phase='review'] .is-wrong .tone-symbol {
-  position: absolute;
-  top: 9%;
+/* The creature in the open doorway keeps the lower half to itself. */
+.world-scene[data-phase='review'] .tone-door.is-wrong {
+  justify-content: flex-start;
+  padding-top: 1%;
 }
-.world-scene[data-phase='review'] .is-wrong .tone-name {
-  position: absolute;
-  bottom: 4%;
+.world-scene[data-phase='review'] .tone-door.is-wrong .tone-symbol {
+  --symbol-size: clamp(16px, min(48cqw, 36cqh), 64px);
+}
+.world-scene[data-stage='landing'][data-phase='review'] .tone-door.is-wrong {
+  padding-top: 2.4%;
+}
+.world-scene[data-stage='landing'][data-phase='review'] .tone-door.is-wrong .tone-symbol {
+  --symbol-size: clamp(18px, min(60cqw, 50cqh), 84px);
+}
+
+/* A door has a paper strip above and a board at its foot. The tone is written on the plain part between them. */
+.world-scene[data-stage='room'] .tone-door:not(.is-wrong) {
+  display: grid;
+  grid-template-rows: 0 minmax(0, 1fr) auto 18%;
+  gap: 0;
+  place-items: center;
+}
+.world-scene[data-stage='room']:is([data-count='2'], [data-count='3']) .tone-door:not(.is-wrong) {
+  grid-template-rows: 17% minmax(0, 1fr) auto 20%;
+}
+.world-scene[data-stage='room'] .tone-door:not(.is-wrong) .tone-symbol {
+  --symbol-size: clamp(16px, min(62cqw, 57cqh), 100px);
+  grid-row: 2;
+}
+.world-scene[data-stage='room']:is([data-count='2'], [data-count='3'])
+  .tone-door:not(.is-wrong)
+  .tone-symbol {
+  --symbol-size: clamp(16px, min(62cqw, 46cqh), 100px);
+}
+.world-scene[data-stage='room'] .tone-door:not(.is-wrong) .tone-name {
+  font-size: clamp(7px, 15cqw, 16px);
+  grid-row: 3;
+}
+.world-scene[data-stage='room'] .tone-door .door-key {
+  grid-row: 4;
+  margin: 0;
+}
+
+/* Sky lanterns are bright paper, so their tones are written in dark ink. */
+.world-scene[data-stage='landing'] .tone-door {
+  color: #4a1f2e;
+  border-radius: 10% 10% 12% 12% / 20% 20% 80% 80%;
+}
+/* The right lantern may come down in front of the others, so their labels step aside first. */
+.world-scene[data-stage='landing'][data-phase='correct'] .tone-door:not(.has-heart-drop) > * {
+  animation: door-label-out 0.15s both;
+}
+.world-scene[data-stage='landing'] .tone-door .tone-symbol {
+  text-shadow: none;
+}
+.world-scene[data-stage='landing'] .tone-door .tone-mark {
+  filter: none;
+}
+.world-scene[data-stage='landing'] .tone-door .tone-name {
+  color: inherit;
+  font-size: clamp(7px, 14.5cqw, 16px);
+  text-shadow: none;
+}
+.world-scene[data-stage='landing'] .tone-door.is-wrong {
+  color: var(--cream);
 }

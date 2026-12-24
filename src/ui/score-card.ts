@@ -1,21 +1,30 @@
+import logoURL from '../../assets/brand/favicon.svg';
 import type { Point, Run, Tone, ToneDefinition } from '../types.ts';
 import { languagePages, site } from '../site.ts';
-import { drawWorld, P } from '../world/pixel-world.ts';
-import { drawFinale } from '../world/world-finale.ts';
+import { P } from '../world/palette.ts';
+import { paintFinest } from '../world/paint.ts';
+import { drawWorld } from '../world/pixel-world.ts';
+import { skyColor } from '../world/views.ts';
+import { drawFirework } from '../world/fireworks.ts';
+import { STILL, drawFinale } from '../world/world-finale.ts';
 import { createRailJourney } from '../world/rail-journey.ts';
+import { newYearGuests } from '../game/new-year.ts';
 import { sceneMotion } from '../world/world-motion.ts';
-import { doorSlots, progressUnit } from '../world/worlds.ts';
+import { answerObject, doorSlots, progressUnit } from '../world/worlds.ts';
 import { BLANK_MARK_PATH, toneDefinition } from './tone-presentation.ts';
 
 const SIZE = 480;
 const IMAGE_TYPE = 'image/png';
 const PANEL_TOP = 318;
 const CHALLENGE = 'Can you beat me?';
-// The pixel scene is enlarged, with its left and top edges cropped to frame the player.
+// The scene is enlarged, with its left and top edges cropped to frame the player.
 const SCENE_SCALE = 1.5;
 const SCENE_LEFT = 60;
 // A lost tower run shows the whole room at its original size, below the title.
 const ROOM_TOP = 78;
+const SEAM = 44;
+// The same ink as the lantern labels in game-feedback.css.
+const LANTERN_INK = '#4a1f2e';
 
 function missedWord(run: Run) {
   if (run.status !== 'lost') return null;
@@ -68,13 +77,14 @@ function scoreDetails(run: Run) {
   return {
     rail,
     won,
+    guests: newYearGuests(run.profile),
     language: run.profile.label,
     facts,
     count: practice ? run.cleared : run.opened,
     unit: practice ? `of ${run.attempts} correct` : progressUnit(run.world, run.opened),
     milestone: [
       run.newBest && 'New best',
-      won && (rail ? 'Reached the final station' : 'Reached the top'),
+      won && (rail ? 'Reached the last gate' : 'Reached the top'),
     ]
       .filter(Boolean)
       .join(' · '),
@@ -120,7 +130,7 @@ function drawToneSymbol(
 
 function drawRoom(ctx: CanvasRenderingContext2D, room: Room, progress: number) {
   const { doors, picked, answer } = room;
-  // Late enough for the door to be open and the explorer to be back at the entrance.
+  // Late enough for the way to be open and the explorer to be back where he started.
   const elapsed = 1.9;
   ctx.fillStyle = P.night;
   ctx.fillRect(0, 0, SIZE, ROOM_TOP);
@@ -144,91 +154,71 @@ function drawRoom(ctx: CanvasRenderingContext2D, room: Room, progress: number) {
     reduced: false,
     elapsed,
     journey: null,
-    towerCamera: 0,
   });
-  doorSlots(doors.length).forEach(([x, y, w, h], i) => {
+  // Paper lanterns carry dark ink, as they do in the game.
+  const lantern = answerObject(room.floor) === 'lantern';
+  doorSlots(doors.length, room.floor).forEach(([x, y, w, h], i) => {
     const center = x + w / 2;
-    if (i === picked)
+    // The creature behind a wrong door needs the lower half, so the symbol moves up.
+    if (i === picked && !lantern)
       drawToneSymbol(ctx, doors[i], { x: center, y: y + h * 0.23, size: h * 0.26, color: P.red });
     else
       drawToneSymbol(ctx, doors[i], {
         x: center,
         y: y + h * 0.46,
         size: Math.min(52, h * 0.44),
-        color: i === answer ? P.night : P.cream,
+        color: i === picked ? P.red : lantern ? LANTERN_INK : i === answer ? P.night : P.cream,
       });
   });
   ctx.restore();
 }
 
-function drawFirework(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  radius: number,
-  color: string,
-  tip: string,
-) {
-  const rays = radius > 30 ? 16 : 12;
-  for (let ray = 0; ray < rays; ray++) {
-    const angle = (ray * Math.PI * 2) / rays;
-    const reach = ray % 2 ? radius * 0.72 : radius;
-    for (let step = 6; step <= reach; step += 5) {
-      const last = step + 5 > reach;
-      const size = last ? 3 : 2;
-      ctx.fillStyle = last ? tip : color;
-      // Sparks sag a little as they travel.
-      ctx.fillRect(
-        Math.round(x + Math.cos(angle) * step - size / 2),
-        Math.round(y + Math.sin(angle) * step + (step * step) / 400 - size / 2),
-        size,
-        size,
-      );
-    }
-  }
-}
-
 // The game's own victory scene, with its sky continued behind the title.
-function drawVictory(ctx: CanvasRenderingContext2D, { rail, progress }: ScoreDetails) {
-  ctx.fillStyle = '#1b2945';
-  ctx.fillRect(0, 0, SIZE, ROOM_TOP);
-  for (let i = 0; i < 24; i++) {
-    ctx.fillStyle = i % 3 ? P.mist : P.cream;
-    ctx.fillRect((i * 97 + 31) % SIZE, (i * 29 + 5) % ROOM_TOP, 1, 1);
-  }
+function drawVictory(ctx: CanvasRenderingContext2D, { rail, progress, guests }: ScoreDetails) {
   ctx.save();
   ctx.translate(0, ROOM_TOP);
-  drawFinale(
-    ctx,
-    {
-      ...sceneMotion({}),
-      scene: rail ? 'rail' : 'tone',
-      progress,
-      count: 2,
-      actor: { x: 0, y: 0 },
-      entry: 0,
-      time: 0,
-      homeTime: 0,
-      direction: 1,
-      walking: false,
-      reduced: false,
-      elapsed: 6.4,
-      journey: null,
-      towerCamera: 0,
-    },
-    P,
-  );
+  drawFinale(ctx, {
+    ...sceneMotion({}),
+    scene: rail ? 'rail' : 'tone',
+    progress,
+    guests,
+    count: 2,
+    actor: { x: 0, y: 0 },
+    entry: 0,
+    time: 0,
+    homeTime: 0,
+    direction: 1,
+    walking: false,
+    reduced: false,
+    elapsed: STILL[rail ? 'rail' : 'tone'],
+    journey: null,
+  });
   ctx.restore();
-  drawFirework(ctx, 388, 62, 46, P.gold, P.cream);
-  drawFirework(ctx, 76, 136, 34, P.teal, P.glass);
-  drawFirework(ctx, 304, 34, 20, P.red, P.gold);
-  drawFirework(ctx, 444, 142, 22, P.teal, P.cream);
+  // The title's sky sinks into the moonlight below it without an edge.
+  const sky = ctx.createLinearGradient(0, ROOM_TOP, 0, ROOM_TOP + SEAM);
+  for (const [at, strength] of [
+    [0, 'ff'],
+    [0.5, '50'],
+    [1, '00'],
+  ] as const)
+    sky.addColorStop(at, skyColor(4, 0) + strength);
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, SIZE, ROOM_TOP + SEAM);
+  for (let i = 0; i < 24; i++) {
+    ctx.fillStyle = i % 3 ? P.mist : P.cream;
+    ctx.beginPath();
+    ctx.arc((i * 97 + 31) % SIZE, (i * 29 + 5) % ROOM_TOP, i % 3 ? 0.6 : 0.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  drawFirework(ctx, { x: 388, y: 62, reach: 46, colors: [P.gold, P.red], age: 0.8 });
+  drawFirework(ctx, { x: 304, y: 34, reach: 20, colors: [P.red, P.gold], age: 0.8 });
+  drawFirework(ctx, { x: 444, y: 142, reach: 22, colors: [P.teal, P.cream], age: 0.8 });
 }
 
 function drawScene(ctx: CanvasRenderingContext2D, details: ScoreDetails): Point {
   const { rail, progress } = details;
   const top = rail ? 12 : 6;
-  const actor = rail ? { x: 160, y: 164 } : { x: 214, y: 207 };
+  const actor = rail ? { x: 178, y: 150 } : { x: 214, y: 207 };
   ctx.save();
   ctx.scale(SCENE_SCALE, SCENE_SCALE);
   ctx.translate(-SCENE_LEFT, -top);
@@ -236,6 +226,7 @@ function drawScene(ctx: CanvasRenderingContext2D, details: ScoreDetails): Point 
     ...sceneMotion({}),
     scene: rail ? 'rail' : 'hub',
     progress,
+    guests: details.guests,
     result: details.missed ? '' : 'success',
     count: 2,
     actor,
@@ -247,14 +238,20 @@ function drawScene(ctx: CanvasRenderingContext2D, details: ScoreDetails): Point 
     reduced: true,
     elapsed: 0,
     journey: rail ? createRailJourney(progress).tick(0, { reduced: true }) : null,
-    towerCamera: 0,
+    // The card has its own numbers, so the bridge sign and the hearts stay out of the picture.
+    top: -40,
   });
   ctx.restore();
   return { x: (actor.x - SCENE_LEFT) * SCENE_SCALE, y: (actor.y - top) * SCENE_SCALE };
 }
 
-// The same lockup as the site header: sprout, wordmark and right-aligned language.
-function drawLogo(ctx: CanvasRenderingContext2D, language: string, plain: boolean) {
+// The same lockup as the site header: logo, wordmark and right-aligned language.
+function drawLogo(
+  ctx: CanvasRenderingContext2D,
+  logo: CanvasImageSource,
+  language: string,
+  plain: boolean,
+) {
   ctx.font = 'bold 32px DM, sans-serif';
   ctx.letterSpacing = '-1.4px';
   const width = ctx.measureText('Tone Tower').width;
@@ -266,18 +263,7 @@ function drawLogo(ctx: CanvasRenderingContext2D, language: string, plain: boolea
     ctx.fillStyle = P.night;
     ctx.fillRect(left - 12, 15, SIZE - left - 3, 60);
   }
-  ctx.save();
-  ctx.translate(left, 20);
-  ctx.scale(1.8, 1.8);
-  for (const [shape, color] of [
-    ['M9 7V3H5V0h5v3h5V0h4v4h-6v4', '#80b79a'],
-    ['M4 8h12v3h3v9h-3v3H4v-3H1v-9h3Z', '#edbd76'],
-    ['M5 13h2v3H5m8-3h2v3h-2m-5 5h4v1H8', '#19293d'],
-  ]) {
-    ctx.fillStyle = color;
-    ctx.fill(new Path2D(shape));
-  }
-  ctx.restore();
+  ctx.drawImage(logo, left - 4, 21, 44, 44);
   ctx.fillStyle = P.cream;
   ctx.fillText('Tone Tower', left + 48, 45);
   ctx.font = 'bold 12px DM, sans-serif';
@@ -311,19 +297,18 @@ function drawMissedWord(ctx: CanvasRenderingContext2D, { missed }: ScoreDetails,
   const height = lines.reduce((sum, line) => sum + line.gap, 0) + 18;
   const left = Math.max(18, Math.round(explorer.x - width / 2));
   const top = explorer.y - height - 16;
-  const box = (x: number, y: number, w: number, h: number, color: string) => {
-    ctx.fillStyle = color;
-    ctx.fillRect(Math.round(x), Math.round(y), w, h);
-  };
-  box(left, top + 3, width, height - 6, P.night);
-  box(left + 3, top, width - 6, height, P.night);
-  box(left + 3, top + 3, width - 6, height - 6, P.cream);
-  // A stepped tail keeps the bubble on the game's pixel grid.
-  for (let step = 0; step < 4; step++) {
-    box(explorer.x - 12 + step * 3, top + height - 3 + step * 3, 24 - step * 6, 3, P.night);
-    if (step < 3)
-      box(explorer.x - 9 + step * 3, top + height - 3 + step * 3, 18 - step * 6, 3, P.cream);
-  }
+  // One line around the bubble and its tail, which points at the traveller
+  ctx.beginPath();
+  ctx.roundRect(left + 1.5, top + 1.5, width - 3, height - 3, 6);
+  ctx.moveTo(explorer.x - 9, top + height - 2);
+  ctx.lineTo(explorer.x, top + height + 9);
+  ctx.lineTo(explorer.x + 9, top + height - 2);
+  ctx.lineWidth = 3;
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = P.night;
+  ctx.stroke();
+  ctx.fillStyle = P.cream;
+  ctx.fill();
   ctx.textAlign = 'center';
   let y = top + 4;
   for (const line of lines) {
@@ -386,20 +371,20 @@ function drawRoomWord(ctx: CanvasRenderingContext2D, { syllables, target, note }
   ctx.textAlign = 'left';
 }
 
-function drawCard(canvas: HTMLCanvasElement, details: ScoreDetails) {
+function drawCard(canvas: HTMLCanvasElement, logo: CanvasImageSource, details: ScoreDetails) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return false;
   ctx.scale(2, 2);
   if (details.room) {
     drawRoom(ctx, details.room, details.progress);
-    drawLogo(ctx, details.language, true);
+    drawLogo(ctx, logo, details.language, true);
     drawRoomWord(ctx, details.room);
   } else if (details.won) {
     drawVictory(ctx, details);
-    drawLogo(ctx, details.language, true);
+    drawLogo(ctx, logo, details.language, true);
   } else {
     const explorer = drawScene(ctx, details);
-    drawLogo(ctx, details.language, false);
+    drawLogo(ctx, logo, details.language, false);
     drawMissedWord(ctx, details, explorer);
   }
 
@@ -439,8 +424,9 @@ function drawCard(canvas: HTMLCanvasElement, details: ScoreDetails) {
     ctx.font = 'bold 16px DM, sans-serif';
     const width = Math.ceil(ctx.measureText(details.milestone).width) + 32;
     ctx.fillStyle = P.night;
-    // In the tower room the explorer stands in the middle.
-    const labelLeft = details.room ? SIZE - width - 22 : (SIZE - width) / 2;
+    // On the tower's floors the explorer stands left of the middle, close to the edge.
+    const aside = details.room || (details.won && !details.rail);
+    const labelLeft = aside ? SIZE - width - 22 : (SIZE - width) / 2;
     ctx.fillRect(labelLeft - 3, PANEL_TOP - 21, width + 6, 34);
     ctx.fillStyle = P.gold;
     ctx.fillRect(labelLeft, PANEL_TOP - 18, width, 28);
@@ -450,7 +436,10 @@ function drawCard(canvas: HTMLCanvasElement, details: ScoreDetails) {
   return true;
 }
 
-function cardImage(details: ScoreDetails, textLanguage: string) {
+async function cardImage(details: ScoreDetails, textLanguage: string) {
+  const logo = new Image();
+  logo.src = logoURL;
+  await logo.decode();
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = SIZE * 2;
   // Browsers pick regional character shapes from the language of a canvas on the page.
@@ -459,7 +448,7 @@ function cardImage(details: ScoreDetails, textLanguage: string) {
   document.body.append(canvas);
   return new Promise<Blob>((resolve, reject) => {
     const fail = () => reject(new Error('No score card image'));
-    const drawn = drawCard(canvas, details);
+    const drawn = paintFinest(() => drawCard(canvas, logo, details));
     canvas.remove();
     if (!drawn) return fail();
     canvas.toBlob((blob) => (blob ? resolve(blob) : fail()), IMAGE_TYPE);

@@ -1,9 +1,9 @@
 import type { Run, LanguageProfile, ControllerPhase } from '../types.ts';
 import { toneLabel } from '../ui/tone-presentation.ts';
 import { recordingIssueUrl } from '../ui/recording-report.ts';
-import { RAIL_CARS } from '../world/skyrail-world.ts';
+import type { StopTalk } from './new-year.ts';
 import { escape } from '../ui/dom.ts';
-import { districts, progressUnit } from '../world/worlds.ts';
+import { progressUnit } from '../world/worlds.ts';
 
 export interface FeedbackState {
   audioFailed: boolean;
@@ -11,6 +11,8 @@ export interface FeedbackState {
   terminal: boolean;
   towerReady: boolean;
   exitConfirmation: { title: string; message: string; action: string } | null;
+  // What is said at a stop
+  talk: StopTalk | null;
 }
 export function gameFeedback(
   {
@@ -18,8 +20,13 @@ export function gameFeedback(
     profile,
     phase,
     paused,
-  }: { run: Run; profile: LanguageProfile; phase: ControllerPhase; paused: boolean },
-  { audioFailed, timedPrompt, terminal, towerReady, exitConfirmation }: FeedbackState,
+  }: {
+    run: Run;
+    profile: LanguageProfile;
+    phase: ControllerPhase;
+    paused: boolean;
+  },
+  { audioFailed, timedPrompt, terminal, towerReady, exitConfirmation, talk }: FeedbackState,
 ) {
   const isTide = run.config.challenge === 'tide';
   const towerTerminal = !isTide && run.status !== 'playing';
@@ -49,7 +56,8 @@ export function gameFeedback(
       >Report recording <span aria-hidden="true">↗</span></a
     >`;
   }
-  function reviewActions() {
+  function continueActions() {
+    if (talk) return towerContinue('Continue <kbd>Enter</kbd>');
     const practiceComplete = isTide && run.config.practice && run.status !== 'playing';
     if (!practiceComplete && (phase !== 'review' || run.status !== 'playing')) return '';
     const label = practiceComplete
@@ -57,31 +65,21 @@ export function gameFeedback(
       : run.config.practice
         ? 'Next recording'
         : isTide
-          ? 'Catch the next car'
+          ? 'Ride on'
           : 'Try the next sound';
     return /* HTML */ `${recordingReport()}<button class="primary" id="continue-game" type="button">
         ${label} <kbd>Enter</kbd> →
       </button>`;
   }
-  function railInterlude() {
-    if (!isTide || phase !== 'landing' || terminal) return '';
-    const whole =
-      run.config.target === 'whole' || (run.config.target === 'stage' && run.opened >= 40);
-    return (
-      '<section class="rail-interlude"><span class="eyebrow">' +
-      escape(districts.tide[run.stage].name) +
-      '</span><h2>Checkpoint reached.</h2><p>' +
-      RAIL_CARS[run.stage] +
-      ' car · ' +
-      (run.timeLimit() ? Math.round(run.timeLimit() / 1000) + 's per word' : 'untimed') +
-      '<br>Next: type ' +
-      (whole ? 'the whole word' : 'the highlighted syllable') +
-      '.' +
-      (run.lives === null ? '' : ' All lives restored.') +
-      '</p>' +
-      towerContinue('Depart when ready') +
-      '</section>'
-    );
+  // At a stop the two newest guests, and sometimes the sprout, talk in the box of the word.
+  function stopTalk() {
+    if (!talk) return '';
+    const [first, second, sprout] = talk.lines;
+    return /* HTML */ `<section class="stop-talk" aria-labelledby="landing-title">
+      <div class="stop-line"><h2 id="landing-title" tabindex="-1">${first}</h2></div>
+      <div class="stop-line"><p>${second}</p></div>
+      ${sprout ? `<div class="stop-line"><p>${sprout}</p></div>` : ''}
+    </section>`;
   }
   function towerContinue(label: string) {
     return (
@@ -91,26 +89,6 @@ export function gameFeedback(
       label +
       ' →</button>'
     );
-  }
-  function towerInterlude() {
-    const available =
-        run.config.practice && run.config.format === 'drill'
-          ? run.config.choices
-          : Math.min(run.config.tones.length, profile.stageChoices[run.stage]),
-      nextChoices = profile.choiceCounts.filter((n) => n <= available).at(-1);
-    return /* HTML */ `<section class="tower-interlude" aria-labelledby="landing-title">
-      <div>
-        <span class="eyebrow">LANDING ${run.opened}</span>
-        <h2 id="landing-title" tabindex="-1">
-          ${run.lives === null ? 'Checkpoint reached.' : 'Lives refilled.'}
-        </h2>
-        <p>
-          ${run.lives === null ? 'Unlimited lives.' : run.lives + ' of ' + run.maxLives + ' lives.'}
-          Next: ${escape(districts.tone[run.stage].name)} · ${nextChoices} doors.
-        </p>
-      </div>
-      ${towerContinue('Continue when ready')}
-    </section>`;
   }
   function towerEnding() {
     if (!towerTerminal || terminal) return '';
@@ -206,10 +184,9 @@ export function gameFeedback(
     </section>`;
   }
   return {
-    reviewActions,
+    continueActions,
     recordingReport,
-    railInterlude,
-    towerInterlude,
+    stopTalk,
     towerEnding,
     pauseMarkup,
     feedback: isTide ? railFeedback : towerFeedback,

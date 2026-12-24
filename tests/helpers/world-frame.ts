@@ -5,7 +5,7 @@ export function worldFrame(state: Partial<WorldFrame>): WorldFrame {
     scene: 'tone',
     progress: 0,
     count: 2,
-    actor: { x: 145, y: 207 },
+    actor: { x: 145, y: 328 },
     entry: 0,
     time: 0,
     homeTime: 0,
@@ -14,7 +14,6 @@ export function worldFrame(state: Partial<WorldFrame>): WorldFrame {
     reduced: false,
     elapsed: 0,
     journey: null,
-    towerCamera: 0,
     ...sceneMotion({}),
     ...state,
   };

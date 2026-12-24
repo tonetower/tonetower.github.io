@@ -2,9 +2,10 @@ import { bindGameSetup } from './ui/game-setup.ts';
 import { homeMarkup, practiceResultsMarkup } from './ui/home-markup.ts';
 import { bindToneAudio } from './ui/guide-audio.ts';
 import { bindKeyboardViewport } from './ui/keyboard-viewport.ts';
+import { guardTyping } from './ui/typing-guard.ts';
 import { createRunRecovery } from './ui/run-recovery.ts';
 import { query, queryAll, required, escape, errorMessage } from './ui/dom.ts';
-import type { Challenge, ExerciseConfig, RunInput, Run, RunCheckpoint } from './types.ts';
+import type { Challenge, ExerciseConfig, Point, RunInput, Run, RunCheckpoint } from './types.ts';
 import { createAnalytics, gameAnalytics } from './analytics.ts';
 import { siteRoot, siteURL, localizeAssets } from './site-root.ts';
 import { languages } from './languages/profiles.ts';
@@ -33,7 +34,11 @@ import { soundPageMarkup, aboutPageMarkup } from './ui/info-pages.ts';
 import { bindMapNavigation } from './ui/map-navigation.ts';
 import { bindHeaderMenu } from './ui/site-controls.ts';
 import { textLanguage } from './languages/text-language.ts';
-import { homeRewards, homeDifficulties, rewardNames, friendDialogue } from './ui/home-rewards.ts';
+import { newYearGuests } from './game/new-year.ts';
+import { FRIEND_LINES, hostLine, isHomeFriend, sproutLine } from './ui/home-friends.ts';
+import { nextPrize, winsOf } from './game/homecoming.ts';
+import { bindStory } from './ui/home-story.ts';
+import { homeNews, homeRewards } from './ui/home-rewards.ts';
 
 const profile = requireProfile(languages[document.documentElement.dataset.language ?? '']);
 const pages = languagePages(profile);
@@ -110,16 +115,10 @@ function discardCheckpoint() {
 const rewardMessages = new WeakMap<Run, string>();
 let homecoming: string[] = [];
 function victoryMessage(run: Run): string {
-  if (run.config.practice || run.status !== 'won' || runSaveStatus === 'stale') return '';
+  if (runSaveStatus === 'stale') return '';
   const cached = rewardMessages.get(run);
   if (cached !== undefined) return cached;
-  const difficulty = homeDifficulties.find(
-    (d) => d === (run.world === 'tone' ? run.config.variant : run.config.difficulty),
-  );
-  const message =
-    difficulty && !homeRewards(progress)[run.world][difficulty]
-      ? rewardNames[run.world][difficulty] + ' unlocked. Something new is waiting at home…'
-      : '';
+  const message = homeNews(progress, run, profile);
   rewardMessages.set(run, message);
   return message;
 }
@@ -139,7 +138,7 @@ function resetView(view: string, page = view) {
   delete app.dataset.world;
   delete app.dataset.practice;
   delete app.dataset.outcome;
-  document.body.classList.remove('keyboard-open');
+  document.body.classList.remove('keyboard-room');
   document.body.dataset.screen = view;
   queryAll(document, '[data-nav-page]').forEach((link) => {
     if (link.dataset.navPage === view) link.setAttribute('aria-current', 'page');
@@ -178,38 +177,39 @@ function home(world?: Challenge, initialPractice = false) {
     mapDestination = world === 'tide' ? 'rail' : 'tone';
   }
   resetView('home', initialPractice ? 'practice' : 'home');
-  const rewards = homeRewards(progress);
+  const rewards = homeRewards(progress, profile);
   app.innerHTML = homeMarkup(profile, rewards, siteURL(pages.sounds.path).href);
   const rewardStatus = required(app, '#home-reward-status');
-  rewardStatus.textContent = homecoming
-    .map((message) => message.replace(' Something new is waiting at home…', ' Welcome home.'))
-    .join(' ');
+  rewardStatus.textContent = homecoming.join(' ');
   homecoming = [];
   if (!profile.challenges.includes(mapDestination === 'rail' ? 'tide' : 'tone'))
     mapDestination = profile.challenges[0] === 'tide' ? 'rail' : 'tone';
   bindInfoActions(app);
   const canvas = required(app, '.map-canvas');
+  const friendButtons = queryAll(app, '[data-home-friend]');
   worldAnimation = animateWorld(canvas, {
     scene: 'hub',
-    height: 400,
     progress: best('tone'),
+    railProgress: best('tide'),
     rewards,
+    guests: newYearGuests(profile),
+    tones: profile.toneDefinitions.map(({ path }) => path),
     count: 2,
     actor: mapActor,
-    onHomeFriends: (positions: Record<string, { x: number; y: number; direction?: number }>) => {
-      queryAll(app, '[data-home-friend]').forEach((button) => {
+    onHomeFriends: (positions: Record<string, Point>) => {
+      friendButtons.forEach((button) => {
         const key = button.dataset.homeFriend ?? '';
         const position = positions[key];
         if (!position) return;
-        const cat = key.endsWith('-normal');
-        button.style.left =
-          ((position.x + (cat ? 9 * (position.direction ?? 1) : 0)) / 480) * 100 + '%';
-        const offset = cat ? 9 : key.endsWith('-easy') ? 0 : 7;
-        button.style.top = ((position.y + 56 - offset) / 400) * 100 + '%';
+        const place = [(position.x / 480) * 100 + '%', (position.y / 400) * 100 + '%'].join(' ');
+        if (button.dataset.place === place) return;
+        button.dataset.place = place;
+        [button.style.left, button.style.top] = place.split(' ');
       });
     },
   });
-  const dialogueTurns = new Map<string, number>();
+  bindStory(app, (story) => worldAnimation?.update({ story }));
+  const visits = new Map<string, number>();
   const friends = required(app, '.home-reward-interactions');
   const pauseFriends = () =>
     worldAnimation?.update({
@@ -219,14 +219,20 @@ function home(world?: Challenge, initialPractice = false) {
   friends.addEventListener('pointerleave', pauseFriends);
   friends.addEventListener('focusin', pauseFriends);
   friends.addEventListener('focusout', () => queueMicrotask(pauseFriends));
-  queryAll(app, '[data-home-friend]').forEach((button) => {
+  friendButtons.forEach((button) => {
     button.onclick = () => {
       const friend = button.dataset.homeFriend ?? '';
+      if (!isHomeFriend(friend)) return;
       worldAnimation?.update({ rewardInteraction: friend });
-      const lines = friendDialogue[friend];
-      const turn = dialogueTurns.get(friend) ?? 0;
-      rewardStatus.textContent = lines[turn % lines.length];
-      dialogueTurns.set(friend, turn + 1);
+      const first =
+        friend === 'sprout'
+          ? sproutLine(nextPrize(winsOf(progress), profile))
+          : friend === rewards.host && hostLine(friend);
+      const lines = first ? [first, ...FRIEND_LINES[friend]] : FRIEND_LINES[friend];
+      const visit = visits.get(friend) ?? 0;
+      rewardStatus.textContent = lines[visit % lines.length];
+      rewardStatus.scrollIntoView({ block: 'nearest' });
+      visits.set(friend, visit + 1);
     };
   });
   function select(value: string) {
@@ -239,40 +245,36 @@ function home(world?: Challenge, initialPractice = false) {
     queryAll(app, '[data-destination]').forEach((b) =>
       b.setAttribute('aria-pressed', String(b.dataset.destination === value)),
     );
-    required(app, '#destination-title').textContent = challenges[challenge].title;
+    required(app, '#destination-title').textContent =
+      challenges[challenge].title + (practiceMode ? ' Practice' : '');
     const variants = required(app, '#map-variants');
     const config = practiceConfigs[challenge];
     if (practiceMode) setPageLocation('practice', false, config);
     else setPageLocation('home');
-    required(app, '#setup-game').setAttribute('aria-pressed', String(!practiceMode));
-    const practiceTab = required(app, '#setup-practice');
-    practiceTab.textContent = 'Practice';
-    practiceTab.setAttribute('aria-pressed', String(practiceMode));
-    required(app, '#setup-game').onclick = () => {
-      practiceMode = false;
+    required(app, '.dock').dataset.setup = practiceMode ? 'practice' : 'game';
+    const [toPractice, toGame] = ['#setup-practice', '#setup-game'].map((id) => required(app, id));
+    toPractice.hidden = practiceMode;
+    toGame.hidden = !practiceMode;
+    toPractice.onclick = toGame.onclick = () => {
+      practiceMode = !practiceMode;
       select(value);
-    };
-    practiceTab.onclick = () => {
-      practiceMode = true;
-      select(value);
+      (practiceMode ? toGame : toPractice).focus({ preventScroll: true });
     };
     if (practiceMode) {
-      bindPracticeSetup(variants, config, profile, progress.settings.script, () => {
+      bindPracticeSetup(variants, config, profile, () => {
         progress.settings.practice[challenge] = { ...config };
         persist();
         select(value);
       });
     } else {
-      bindGameSetup(variants, challenge, profile, progress.settings, () => {
+      bindGameSetup(variants, { challenge, profile, progress }, () => {
         persist();
         select(value);
       });
     }
     const enter = required(app, '#start-adventure');
     required(enter, '#start-adventure-label').textContent = practiceMode
-      ? rail
-        ? 'Start spelling practice'
-        : 'Start tone practice'
+      ? 'Start Practice'
       : rail
         ? 'Board Skyrail'
         : 'Enter Tone Tower';
@@ -350,7 +352,7 @@ function prepare(world: Challenge) {
 
 function showWorkshop() {
   home(undefined, true);
-  query(app, '#setup-practice')?.focus();
+  query(app, '#setup-game')?.focus();
 }
 
 const { showRunRecovery, restoreReload } = createRunRecovery({
@@ -428,6 +430,8 @@ function enterGame(
       },
       recoveryWarning,
       victoryMessage,
+      runsBefore: (world) =>
+        challengeRecords(progress, world).reduce((sum, { runs }) => sum + runs, 0),
       onRetry: begin,
       onHome: home,
       onPractice: (run, mode) => begin(practiceForRun(run, mode)),
@@ -657,12 +661,7 @@ for (const option of scriptOptions) {
     progress.settings.script = script;
     persist();
     applyScript(script);
-    if (screen === 'home') {
-      const language = textLanguage(profile, script);
-      queryAll(app, '.skyrail-example span[lang], .practice-example span[lang]').forEach(
-        (example) => (example.lang = language),
-      );
-    } else if (screen === 'sounds') {
+    if (screen === 'sounds') {
       navigate(pageFromLocation(new URL(location.href), appBase, profile), {
         replace: true,
         focus: false,
@@ -718,3 +717,4 @@ if (reloadId) void restoreReload(reloadId);
 else navigate(initialPage, { replace: true, focus: false });
 
 bindKeyboardViewport(app);
+guardTyping(document);

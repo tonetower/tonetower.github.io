@@ -1,7 +1,6 @@
 // Shared contracts. External JSON is validated before it enters these interfaces.
 export type Tone = number | string;
 export type Challenge = 'tone' | 'tide';
-export type Difficulty = 'easy' | 'normal' | 'hard' | 'extreme';
 export type SpellingFocus = 'initials' | 'finals' | 'full';
 export type Forms = Record<string, string>;
 export interface Syllable {
@@ -86,7 +85,7 @@ export interface ToneReference {
   recordingId: string;
   targetIndex: number;
 }
-export interface Availability {
+interface Availability {
   ready: boolean;
   mode?: 'beta' | 'reviewed';
   missing?: string[];
@@ -160,6 +159,20 @@ export interface Transcription {
     alternatives?: string[][],
   ) => boolean | null;
 }
+export type ZodiacAnimal =
+  | 'rat'
+  | 'ox'
+  | 'tiger'
+  | 'rabbit'
+  | 'dragon'
+  | 'snake'
+  | 'horse'
+  | 'goat'
+  | 'monkey'
+  | 'rooster'
+  | 'dog'
+  | 'pig';
+export type GuestName = ZodiacAnimal | 'buffalo' | 'cat';
 export interface LanguageProfile extends Transcription {
   id: string;
   slug: string;
@@ -188,6 +201,8 @@ export interface LanguageProfile extends Transcription {
   concealMeaning?: (text: string) => string;
   // Set when the written word is itself the Skyrail answer: the prompt leaves a gap for it.
   concealWord?: (text: string, word: string) => string;
+  // Animals that stand in for others where the language is spoken
+  zodiac?: Readonly<Partial<Record<ZodiacAnimal, GuestName>>>;
   // Skyrail asks only words of this many syllables, starting with one syllable of a word.
   railSyllables?: number;
   // Games whose Easy and Normal runs keep to more common words.
@@ -320,6 +335,8 @@ export interface Run {
   newBest?: boolean;
   readonly goal: number | 'endless';
   readonly stage: number;
+  // Whether Skyrail asks for every syllable of the word, or only for one of them
+  readonly wholeWords: boolean;
   evaluateSpelling(value: unknown): boolean | null;
   expectedParts(): string[];
   expected(): string;
@@ -347,7 +364,13 @@ export interface ChallengeRecord {
   best: number;
   fewest: number | null;
 }
-export type HomeRewards = Record<Challenge, Record<Difficulty, boolean>>;
+// Who has moved in at home, whose year it is, and how festive it looks there
+export interface HomeRewards {
+  guests: readonly GuestName[];
+  host: GuestName;
+  nian: boolean;
+  festival: number;
+}
 export interface Progress {
   version: number;
   settings: {
@@ -398,22 +421,28 @@ export interface GameScene {
   timed: boolean;
   remaining: number;
   approach: number;
+  // The animals of the zodiac in the order in which they join. This year's comes last.
+  guests: readonly GuestName[];
+  // Guide paths of the tones that were asked for, to be drawn after a correct answer.
+  tones: readonly string[];
 }
 export interface WorldState extends Partial<Omit<GameScene, 'scene'>> {
   scene: 'hub' | Destination;
   progress: number;
   count: number;
   destination?: Destination;
-  height?: number;
   actor?: Point;
   onTravel?: (moving: boolean) => void;
   rewards?: HomeRewards;
+  // The furthest bridge ever built decides which tram waits on the home screen.
+  railProgress?: number;
   friendsPaused?: boolean;
   rewardInteraction?: string;
-  onHomeFriends?: (positions: Record<string, Point & { direction?: number }>) => void;
+  // Which picture of the opening story is shown instead of the home screen
+  story?: number | undefined;
+  onHomeFriends?: (positions: Record<string, Point>) => void;
 }
 
-export type Palette = typeof import('./world/pixel-world.ts').P;
 export interface WorldFrame
   extends
     Omit<WorldState, 'scene' | 'entry'>,
@@ -431,6 +460,13 @@ export interface WorldFrame
     | ReturnType<ReturnType<typeof import('./world/rail-journey.ts').createRailJourney>['tick']>
     | null
     | undefined;
-  towerCamera: number;
   restTime?: number;
+  // The highest row and the first column of the picture that a cropped scene still shows
+  top?: number;
+  left?: number;
+  // While the camera climbs: how far it still has to go, and the storey it is leaving.
+  climb?: number;
+  cameFrom?: import('./world/tower-journey.ts').PreviousRoom | null;
+  arrival?: number;
+  departed?: boolean;
 }

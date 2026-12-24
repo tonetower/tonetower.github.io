@@ -1,7 +1,8 @@
 import { challenges, RAIL_DIFFICULTIES, TONE_VARIANTS } from '../game/game-core.ts';
-import { textLanguage } from '../languages/text-language.ts';
+import { LEVELS, prizesOf, winsOf } from '../game/homecoming.ts';
 import type { LanguageProfile, Progress, Challenge } from '../types.ts';
 import { queryAll, required, escape } from './dom.ts';
+import { guestPortrait } from './guest-portrait.ts';
 
 const titleCase = (value: string) => value[0].toUpperCase() + value.slice(1);
 const difficultyName = (d: string) => titleCase(d || 'normal');
@@ -14,21 +15,29 @@ const heartPreview = (count: number) =>
   Array.from(
     { length: count },
     () =>
-      '<svg viewBox="0 0 20 22" aria-hidden="true"><path d="M1 5L5 1h4l1 3 1-3h4l4 4v7L10 21 1 12Z"/></svg>',
+      '<svg viewBox="0 0 20 22" aria-hidden="true"><path d="M10 20C4 15.5 1 12 1 7.6 1 4 3.3 2 5.8 2 7.7 2 9.2 3 10 4.7 10.8 3 12.3 2 14.2 2 16.7 2 19 4 19 7.6 19 12 16 15.5 10 20Z"/></svg>',
   ).join('') +
   '</span>';
 
 export function bindGameSetup(
   variants: HTMLElement,
-  challenge: Challenge,
-  profile: LanguageProfile,
-  settings: Progress['settings'],
+  {
+    challenge,
+    profile,
+    progress,
+  }: { challenge: Challenge; profile: LanguageProfile; progress: Progress },
   refresh: () => void,
 ) {
+  const { settings } = progress;
   const rail = challenge === 'tide';
   const key = rail ? 'tideVariant' : 'toneVariant';
   const variant = settings[key];
   const selectedDifficulty = rail ? settings.tideDifficulty : variant;
+  // Each answer style shows what has to be typed.
+  const typed = (style: string) =>
+    style === 'full'
+      ? profile.format(profile.example.parts.join(' '))
+      : profile.example.parts.map((part) => profile.withoutTones(part)).join(' ');
   variants.innerHTML = /* HTML */ `<div
       class="difficulty-options"
       role="group"
@@ -44,28 +53,22 @@ export function bindGameSetup(
     ${
       rail
         ? /* HTML */ `<div class="answer-variants" role="group" aria-label="Answer style">
-              ${challenges.tide.variants
-                .map(
-                  (v) =>
-                    `<button type="button" data-variant="${v}" aria-pressed="${v === variant}">${v === 'full' ? 'With tones' : 'Without tones'}</button>`,
-                )
-                .join('')}
-            </div>
-            <div class="skyrail-example">
-              ${profile.concealWord ? 'Hear' : ''}
-              <span lang="${escape(textLanguage(profile, settings.script))}"
-                >${escape(profile.example.text)}</span
-              ><span>
-                → ${profile.concealWord ? 'type' : ''}
-                ${
-                  variant === 'full'
-                    ? profile.format(profile.example.parts.join(' '))
-                    : profile.example.parts.map((part) => profile.withoutTones(part)).join(' ')
-                }
-              </span>
-            </div>`
+            ${challenges.tide.variants
+              .map(
+                (v) =>
+                  `<button type="button" data-variant="${v}" aria-pressed="${v === variant}">${v === 'full' ? 'With tones' : 'Without tones'} <small>${escape(typed(v))}</small></button>`,
+              )
+              .join('')}
+          </div>`
         : ''
     }`;
+  // Every level shows who would come home after a win.
+  const way = rail ? (variant === 'full' ? 'full' : 'spelling') : 'tone';
+  const prizes = prizesOf(way, profile);
+  queryAll(variants, '.difficulty-options button').forEach((button) => {
+    const level = LEVELS.indexOf(button.dataset.difficulty ?? button.dataset.variant ?? '');
+    button.append(guestPortrait(prizes[level], level < winsOf(progress)[way]));
+  });
   queryAll(variants, '[data-variant]').forEach(
     (b) =>
       (b.onclick = () => {

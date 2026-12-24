@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { createRailJourney, RAIL_SPAN } from '../../src/world/rail-journey.ts';
+import { createRailJourney, RAIL_CREEP, RAIL_SPAN } from '../../src/world/rail-journey.ts';
 
 test('the camera follows one route through rapid word handoffs, without rewinding', () => {
   const j = createRailJourney();
@@ -26,6 +26,24 @@ test('the camera follows one route through rapid word handoffs, without rewindin
   assert.ok(second.repaired.has(0));
 });
 
+test('the tram creeps towards the gap as time runs out, and the camera waits', () => {
+  const j = createRailJourney();
+  j.update({ phase: 'answering', progress: 0, approach: 0 });
+  assert.equal(j.tick(1).creep, 0);
+  let last = 0;
+  for (const approach of [0.25, 0.5, 0.75, 1]) {
+    j.update({ phase: 'answering', progress: 0, approach });
+    const frame = j.tick(1);
+    assert.ok(frame.creep > last);
+    assert.equal(frame.camera, 0);
+    last = frame.creep;
+  }
+  assert.ok(last <= RAIL_CREEP);
+  j.update({ phase: 'correct', progress: 1 });
+  for (let k = 0; k < 120; k++) j.tick(1 / 60);
+  assert.ok(j.tick(0).creep < 1);
+});
+
 test('a missed span stays behind, and rescue continues forward with no second progress award', () => {
   const j = createRailJourney(19);
   j.update({ phase: 'answering', progress: 19 });
@@ -43,6 +61,21 @@ test('a missed span stays behind, and rescue continues forward with no second pr
   j.update({ phase: 'answering', progress: 19 });
   j.update({ phase: 'correct', progress: 20 });
   assert.ok(j.tick(0).repaired.has(20));
+});
+
+test('the koi leaves the sky to catch the tram and comes back when it is done', () => {
+  const j = createRailJourney(45);
+  j.update({ phase: 'answering', progress: 45 });
+  assert.equal(j.tick(0.1).koi, 1);
+  j.update({ phase: 'review', reason: 'timeout', progress: 45 });
+  const leaving = j.tick(0.1).koi;
+  assert.ok(leaving > 0 && leaving < 1, 'it does not vanish at once');
+  assert.equal(j.tick(1).koi, 0);
+  j.update({ phase: 'listening', progress: 45 });
+  assert.equal(j.tick(0.5).koi, 0, 'it still carries the tram');
+  j.tick(1);
+  assert.ok(j.tick(0.1).koi < 1);
+  assert.equal(j.tick(2).koi, 1);
 });
 
 test('pause freezes travel and effects; reduced motion settles without an animated crossing', () => {
@@ -96,15 +129,15 @@ test('timeout coasts to the unsupported edge before gravity begins', () => {
   assert.equal(falling.camera, edge.camera);
 });
 
-test('the district station persists in world space when departure starts', () => {
+test('the station of a new stretch stays behind when the train departs', () => {
   const j = createRailJourney(19);
   j.update({ phase: 'answering', progress: 19 });
   j.update({ phase: 'landing', progress: 20 });
   const arrival = j.tick(2);
-  assert.equal(arrival.station, 20 * RAIL_SPAN + 65);
+  assert.deepEqual([...arrival.halls], [19]);
   j.update({ phase: 'listening', progress: 20 });
   const departure = j.tick(0.2);
-  assert.equal(departure.station, arrival.station);
+  assert.deepEqual([...departure.halls], [19]);
   assert.ok(departure.camera >= arrival.camera);
 });
 

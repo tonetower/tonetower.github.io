@@ -2,6 +2,7 @@ import { test, assert } from 'vitest';
 import { required } from '../../src/ui/dom.ts';
 import { required as present } from '../helpers/required.ts';
 import { arrowChoiceIndex } from '../../src/game/game-controller.ts';
+import { guardTyping } from '../../src/ui/typing-guard.ts';
 import { harness, fire, flush, words } from './controller-fixture.ts';
 
 test.each(['click', 'keyboard'])(
@@ -202,6 +203,30 @@ test('retry feedback clears on editing and timeout stays full until next prompt'
   );
   h.controller.dispose();
 });
+test('typing on when the time runs out neither leaves the page nor skips the review', async () => {
+  const h = harness();
+  guardTyping(h.document);
+  h.controller.start({ challenge: 'tide' });
+  h.audio();
+  await flush();
+  const press = (key: string, target: Element) => {
+    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+    target.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  const input = required(h.app, '#transcription-answer');
+  assert.strictEqual(press('Backspace', input), false);
+  h.time.advance(h.controller.state.timeLimit() + 100);
+  assert.strictEqual(h.app.dataset.outcome, 'timeout');
+  assert.notStrictEqual(h.document.activeElement, input);
+  assert.strictEqual(press('Backspace', h.document.activeElement ?? h.document.body), true);
+  press('Enter', h.document.body);
+  assert.strictEqual(h.app.dataset.outcome, 'timeout');
+  h.time.advance(800);
+  press('Enter', h.document.body);
+  assert.strictEqual(h.app.dataset.outcome, 'listening');
+  h.controller.dispose();
+});
 test('wrong door marks the correct answer without a success door', async () => {
   const h = harness();
   h.controller.start({ challenge: 'tone' });
@@ -262,7 +287,7 @@ test('R replays from the spelling field without changing input or the remaining 
   assert.strictEqual(event.defaultPrevented, true);
   assert.strictEqual(h.requests.length, requests + 1);
   assert.strictEqual(input.value, 'fu');
-  assert.strictEqual(required(h.app, '#countdown').textContent, '11s');
+  assert.strictEqual(required(h.app, '#countdown').textContent, '8s');
   assert.strictEqual(h.controller.state.attempts, attempts);
   fire(h.document, 'keydown', { key: 'r', target: input, isComposing: true });
   fire(h.document, 'keydown', { key: 'r', target: input, ctrlKey: true });

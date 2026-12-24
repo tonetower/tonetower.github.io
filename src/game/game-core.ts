@@ -24,7 +24,23 @@ const practiceLives: Readonly<Record<string, number>> = TOWER_LEGACY_HEART_CAPS;
 export const TIDE_VARIANTS = Object.freeze(['spelling', 'full']);
 export const RAIL_DIFFICULTIES = TONE_VARIANTS;
 const lastHeartChances: Readonly<Record<string, number>> = TOWER_LAST_HEART_CHANCES;
-const RAIL_DEADLINES = Object.freeze([15, 13, 11, 9, 7]);
+// Every twenty steps a run gets a new place and, on the rails, less time.
+const STAGE_LENGTH = 20;
+// Seconds for one word at every stage of the line, and the bridge from which whole words are asked
+const RAIL_PACE: Readonly<Record<string, { seconds: readonly number[]; wholeFrom: number }>> =
+  Object.freeze({
+    easy: { seconds: [15, 13, 11, 9, 8, 7], wholeFrom: 40 },
+    normal: { seconds: [12, 11, 10, 8, 7, 6], wholeFrom: 40 },
+    hard: { seconds: [9, 8, 7, 6, 5, 4], wholeFrom: 0 },
+    extreme: { seconds: [7, 6, 5, 4, 4, 3], wholeFrom: 0 },
+  });
+// A whole word with more syllables than this gets one more second for each of them.
+const SHORT_WORD = 2;
+const stagesOf = (length: number) =>
+  Array.from({ length: length / STAGE_LENGTH }, (_, i) => ({
+    start: i * STAGE_LENGTH + 1,
+    end: (i + 1) * STAGE_LENGTH,
+  }));
 export const challenges = Object.freeze({
   tone: Object.freeze({
     id: 'tone',
@@ -32,23 +48,15 @@ export const challenges = Object.freeze({
     world: 'tone',
     length: 100,
     variants: Object.keys(TONE_VARIANTS),
-    stages: Array.from({ length: 5 }, (_, i) => ({
-      start: i * 20 + 1,
-      end: (i + 1) * 20,
-    })),
+    stages: stagesOf(100),
   }),
   tide: Object.freeze({
     id: 'tide',
     title: 'Skyrail',
     world: 'tide',
-    length: 100,
+    length: 120,
     variants: TIDE_VARIANTS,
-    stages: RAIL_DEADLINES.map((seconds, i) => ({
-      start: i * 20 + 1,
-      end: (i + 1) * 20,
-      seconds,
-      target: i < 2 ? 'highlighted' : 'whole',
-    })),
+    stages: stagesOf(120),
   }),
 });
 
@@ -146,6 +154,9 @@ function compatibleWords(config: ExerciseConfig, words: ExerciseRow[], profile: 
     );
 }
 
+// The line opens with single syllables, except where whole words are asked from the first bridge.
+const startsSmall = ({ difficulty }: ExerciseConfig) => RAIL_PACE[difficulty].wholeFrom > 0;
+
 function stageCoverageErrors(
   config: ExerciseConfig,
   pool: ExerciseRow[],
@@ -155,11 +166,14 @@ function stageCoverageErrors(
   if (config.challenge !== 'tide' || config.target !== 'stage' || config.content !== 'mixed')
     return [];
   const start = config.format === 'rehearsal' ? config.start - 1 : 0;
-  const end = config.format === 'rehearsal' || config.length === 'endless' ? 99 : config.length - 1;
+  const end =
+    config.format === 'rehearsal' || config.length === 'endless'
+      ? challenges.tide.length - 1
+      : config.length - 1;
   const errors = [];
-  if (start < 20 && !pool.some((w) => w.syllables.length === 1))
+  if (start < STAGE_LENGTH && startsSmall(config) && !pool.some((w) => w.syllables.length === 1))
     errors.push('This stage needs single-syllable recordings.');
-  if (end >= 20 && !pool.some((w) => w.syllables.length > 1))
+  if ((end >= STAGE_LENGTH || !startsSmall(config)) && !pool.some((w) => w.syllables.length > 1))
     errors.push('Later stages need multi-syllable recordings.');
   return errors;
 }
@@ -223,8 +237,9 @@ export function validatePractice(
     errors.push('Choose missed questions for review.');
   if (![10, 20, 50, 'endless'].includes(config.length))
     errors.push('Choose 10, 20, 50, or endless practice.');
-  if (!Number.isInteger(config.start) || config.start < 1 || config.start > 100)
-    errors.push('Start must be between 1 and 100.');
+  const { length } = challenges[config.challenge];
+  if (!Number.isInteger(config.start) || config.start < 1 || config.start > length)
+    errors.push(`Start must be between 1 and ${length}.`);
   if (!['mixed', 'single', 'multi'].includes(config.content))
     errors.push('Choose a recording length.');
   if (!profile.spellingFocuses.includes(config.spellingFocus))
@@ -333,7 +348,7 @@ export function createRun(
       ...config,
       start: 1,
       format: 'rehearsal',
-      length: 100,
+      length: challenges[config.challenge].length,
       content: 'mixed',
       target: 'stage',
       tones: [...profile.tones],
@@ -369,6 +384,7 @@ export function createRun(
   const reviewRecordings = reviewPrompts && new Map(pool.map((word) => [word.id, word]));
   let skippedReviews = 0;
   const start = config.practice && config.format === 'rehearsal' ? config.start - 1 : 0;
+  const { length, stages } = challenges[config.challenge];
   const maxLives =
     config.practice && config.lives === 'unlimited'
       ? null
@@ -402,15 +418,21 @@ export function createRun(
     lastAnswer: null,
     lastFailure: null,
     lastResult: null,
-    stages: Array.from({ length: 5 }, () => ({ attempts: 0, correct: 0, mistakes: 0 })),
+    stages: stages.map(() => ({ attempts: 0, correct: 0, mistakes: 0 })),
     get goal() {
       if (reviewPrompts) return reviewPrompts.length - skippedReviews;
-      return !config.practice || config.format === 'rehearsal' ? 100 - start : config.length;
+      return !config.practice || config.format === 'rehearsal' ? length - start : config.length;
     },
     get stage() {
       return config.practice && config.format === 'drill'
         ? 0
-        : Math.min(4, Math.floor(this.opened / 20));
+        : Math.min(stages.length - 1, Math.floor(this.opened / STAGE_LENGTH));
+    },
+    get wholeWords() {
+      return (
+        config.target === 'whole' ||
+        (config.target === 'stage' && this.opened >= RAIL_PACE[config.difficulty].wholeFrom)
+      );
     },
     get heartAhead() {
       return this.promptState === 'ready' && heartAhead;
@@ -442,7 +464,8 @@ export function createRun(
         return 0;
       if (config.practice && config.timer === 'custom') return config.seconds * 1000;
       if (config.challenge === 'tone') return 0;
-      return RAIL_DEADLINES[this.stage] * 1000;
+      const extra = Math.max(0, this.targets.length - SHORT_WORD);
+      return (RAIL_PACE[config.difficulty].seconds[this.stage] + extra) * 1000;
     },
     markAssisted() {
       if (this.status !== 'playing' || this.promptState !== 'ready' || this.word.assisted) return;
@@ -480,7 +503,9 @@ export function createRun(
         !profile.railSyllables
       )
         eligible = eligible.filter((w) =>
-          this.opened < 20 ? w.syllables.length === 1 : w.syllables.length > 1,
+          startsSmall(config) && this.opened < STAGE_LENGTH
+            ? w.syllables.length === 1
+            : w.syllables.length > 1,
         );
       if (!eligible.length) throw Error('No recordings match the next stage.');
       let fresh = eligible.filter((w) => !used.has(w.id));
@@ -526,8 +551,7 @@ export function createRun(
       } else {
         const unheard = fresh.filter((w) => !usedWords.has(wordIdentity(w)));
         selected = chooseWordRecording(unheard.length ? unheard : fresh, random);
-        const whole = config.target === 'whole' || (config.target === 'stage' && this.opened >= 40);
-        this.targets = whole
+        this.targets = this.wholeWords
           ? selected.syllables.map((_, i) => i)
           : [Math.floor(random() * selected.syllables.length)];
         this.word = {
@@ -541,7 +565,8 @@ export function createRun(
       usedWords.add(wordIdentity(this.word));
       // A replacement recording keeps the same span and reward.
       if (previewRailHeart && newAttempt) {
-        heartAhead = this.lives !== null && (this.opened + 1) % 20 !== 0 && rollHeart(this.lives);
+        heartAhead =
+          this.lives !== null && (this.opened + 1) % STAGE_LENGTH !== 0 && rollHeart(this.lives);
       }
       this.promptState = 'ready';
       this.lastAnswer = null;
@@ -606,7 +631,9 @@ export function createRun(
       if (complete) this.status = config.practice ? 'complete' : 'won';
       let recovered = 0;
       const landing =
-        !(config.practice && config.format === 'drill') && !complete && this.opened % 20 === 0;
+        !(config.practice && config.format === 'drill') &&
+        !complete &&
+        this.opened % STAGE_LENGTH === 0;
       let heartDrop = false;
       if (this.lives !== null && maxLives !== null && !complete) {
         if (landing) recovered = maxLives - this.lives;
@@ -789,7 +816,8 @@ export function createRun(
   run.confusions = { ...snapshot.confusions };
   run.assisted = snapshot.assisted;
   run.promptState = snapshot.promptState;
-  run.stages = structuredClone(snapshot.stages);
+  // Runs saved before the line grew have one stage less.
+  run.stages = run.stages.map((stage, i) => ({ ...(snapshot.stages[i] ?? stage) }));
   if (!recording || !unchanged) {
     // An unanswered question is replaced on the same floor; an answered one moves on.
     run.word = { ...run.word, id: snapshot.recordingId };

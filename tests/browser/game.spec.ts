@@ -237,7 +237,7 @@ test('Tower intro, crossing, mistake review and failed-run practice', async ({ p
 
 test('Cantonese practice labels all six tones and uses the selected pair', async ({ page }) => {
   await page.locator('#setup-practice').click();
-  const tones = page.getByRole('group', { name: 'Tones to practise' });
+  const tones = page.getByRole('group', { name: 'Tones' });
   await expect(tones.locator('.practice-tone-description')).toHaveText([
     'High and level',
     'Rises high',
@@ -295,26 +295,75 @@ test('first completion reveals a permanent friend at home @desktop', async ({ pa
   await start(page, 'tone');
   await page.clock.runFor(2200);
   for (let floor = 1; floor <= 100; floor++) {
+    const stops = floor < 100 && floor % 20 === 0;
+    // The later stops are seen on a phone.
+    if (floor === 60) await page.setViewportSize({ width: 390, height: 664 });
+    const window = () =>
+      Promise.all(['.scene-question', '.world-canvas'].map((q) => page.locator(q).boundingBox()));
+    const before = await window();
     await page.locator('[data-tone="' + (await currentTone(page)) + '"]').click();
     await page.clock.fastForward(1800);
     await page.clock.runFor(150);
-    if (floor < 100 && floor % 20 === 0) {
-      await expect(page.locator('.scene-question .tower-interlude')).toContainText(
-        'Lives refilled',
-      );
-      await expect(page.locator('.world-scene .tower-interlude')).toHaveCount(0);
+    if (stops) {
+      await expect(page.locator('.stop-talk #landing-title')).toBeFocused();
+      // The word and the picture stay where they were, and the guests talk in the box of the word.
+      expect(await window()).toEqual(before);
+      const box = required(before[0]);
+      await expect(page.locator('.round-prompt')).toBeHidden();
+      const lines = page.locator('.stop-line :is(h2, p)');
+      expect(await lines.count()).toBeGreaterThan(1);
+      for (const line of await lines.all()) {
+        const { y, height } = required(await line.boundingBox());
+        expect(y).toBeGreaterThan(box.y);
+        expect(y + height).toBeLessThan(box.y + box.height);
+        expect(height).toBeLessThan(44);
+      }
+      await expect(page.locator('#continue-game')).toBeInViewport({ ratio: 1 });
       await page.locator('#continue-game').click();
       await page.clock.runFor(150);
     }
   }
-  await expect(page.locator('.homecoming-message')).toContainText('Rooftop cat unlocked.');
+  await expect(page.locator('.homecoming-message')).toHaveText(
+    'New at home: the rabbit and the rat.',
+  );
   await page.locator('#ending-home').click();
-  await expect(page.getByRole('button', { name: 'Pet the rooftop cat' })).toBeVisible();
-  await expect(page.locator('#home-reward-status')).toContainText('Welcome home.');
+  await expect(page.getByRole('button', { name: 'Visit the rabbit' })).toBeVisible();
+  await expect(page.locator('#home-reward-status')).toContainText('New at home: the rabbit');
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Pet the rooftop cat' })).toBeVisible();
-  await expect(page.locator('.home-friend')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Visit the rabbit' })).toBeVisible();
+  await expect(page.locator('.home-friend')).toHaveCount(3);
 });
+
+test('Backspace outside of the answer never reaches the browser', async ({ page }) => {
+  await start(page, 'tide');
+  const field = page.locator('#transcription-answer');
+  await expect(field).toBeEnabled();
+  await page.evaluate(() => {
+    document.body.dataset.swallowed = '';
+    window.addEventListener('keydown', (event) => {
+      if (event.key === 'Backspace')
+        document.body.dataset.swallowed += event.defaultPrevented ? 'y' : 'n';
+    });
+  });
+  await field.fill('ab');
+  await field.press('Backspace');
+  await expect(field).toHaveValue('a');
+  await field.evaluate((input) => input.blur());
+  await page.keyboard.press('Backspace');
+  await expect(page.locator('body')).toHaveAttribute('data-swallowed', 'ny');
+});
+
+for (const challenge of ['tone', 'tide'] as const) {
+  test(`the ${challenge} scene fills a large window without scrolling`, async ({ page }) => {
+    test.skip(required(page.viewportSize()).width < 701, 'Phones have a layout of their own.');
+    await page.setViewportSize({ width: 1920, height: 950 });
+    await start(page, challenge);
+    const scene = required(await page.locator('.world-scene').boundingBox());
+    expect(scene.width).toBeGreaterThan(1050);
+    expect(scene.height).toBeGreaterThan(480);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(950);
+  });
+}
 
 test('missed-sound practice retains multi-syllable recordings from the tower', async ({ page }) => {
   // Force every missed recording to be a word, so the default single-syllable filter cannot hide it.
@@ -408,7 +457,8 @@ test('Skyrail and practice results lead to a review of the missed words', async 
   for (let miss = 0; miss < 4; miss++) {
     await page.clock.runFor(150);
     missed.push(await prompt());
-    await page.clock.runFor(16000);
+    // Only the deadline matters here, so the pictures on the way to it are skipped.
+    await page.clock.fastForward(16000);
     if (miss < 3) await page.locator('#continue-game').click();
   }
   await expect(review).toBeEnabled();

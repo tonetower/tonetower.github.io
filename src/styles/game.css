@@ -10,16 +10,12 @@
   position: relative;
   display: grid;
   grid-template-columns: 1fr;
-  max-width: 850px;
+  /* As wide as the window lets the whole scene, half as high as wide, stay in view. */
+  max-width: clamp(740px, calc(200dvh - 700px), 100%);
   margin: 22px auto;
   border: 3px solid var(--edge);
   box-shadow: 0 0 0 5px #293f4b;
   background: var(--ink);
-}
-.game-controls {
-  position: absolute;
-  inset: 8px 8px auto auto;
-  z-index: 6;
 }
 #pause-run {
   display: grid;
@@ -97,6 +93,17 @@
 .prompt-syllable.is-target {
   background: #315e46;
   border-color: #a1b98a;
+}
+/* When the whole word is asked for, one panel holds all of it. */
+.prompt-syllables:has(> .target-label) {
+  justify-self: center;
+  max-width: 100%;
+  background: #315e46;
+  border-bottom: 3px solid #a1b98a;
+}
+.prompt-syllables:has(> .target-label) > .prompt-syllable {
+  background: none;
+  border: 0;
 }
 .target-label {
   position: absolute;
@@ -192,9 +199,10 @@
   min-width: 0;
 }
 .world-scene {
+  --picture: 2/1;
   position: relative;
   width: 100%;
-  aspect-ratio: 2/1;
+  aspect-ratio: var(--picture);
   background: var(--deep);
   overflow: hidden;
 }
@@ -202,14 +210,16 @@
   display: block;
   width: 100%;
   height: 100%;
-  image-rendering: pixelated;
 }
 .scene-content {
   position: absolute;
   inset: 0;
 }
+/* The runtime says which part of the picture's 480 columns can be seen. */
 .tone-door {
   position: absolute;
+  left: calc((var(--x) - var(--view-left, 0)) / var(--view-width, 480) * 100%);
+  width: calc(var(--width) / var(--view-width, 480) * 100%);
   container-type: size;
   display: flex;
   align-items: center;
@@ -249,7 +259,7 @@
   opacity: 0.55;
 }
 .tone-door .tone-symbol {
-  --symbol-size: clamp(18px, 60cqw, 52px);
+  --symbol-size: clamp(16px, min(60cqw, 100cqh - 14px), 52px);
   display: grid;
   place-items: center;
   flex: none;
@@ -260,7 +270,7 @@
 }
 @media (min-width: 701px) {
   .tone-door .tone-symbol {
-    --symbol-size: clamp(18px, min(78cqw, 100cqh - 40px), 84px);
+    --symbol-size: clamp(18px, min(78cqw, 100cqh - 40px), 112px);
   }
 }
 .tone-door .tone-mark {
@@ -283,22 +293,12 @@
   margin: 2px 0 0;
   white-space: nowrap;
 }
-.tone-door.is-correct {
-  color: #c9efba;
-}
-.tone-door.is-correct .tone-symbol,
-.tone-door.is-correct .door-key {
+.tone-door.is-correct > * {
   animation: door-label-out 0.35s 0.2s both;
 }
 .tone-door.is-correct.has-heart-drop > * {
   animation: none;
   opacity: var(--heart-door-label-opacity, 1);
-}
-.tone-door.is-wrong {
-  box-shadow: inset 0 0 0 3px var(--red);
-}
-.tone-door.is-answer {
-  box-shadow: inset 0 0 0 2px #a1b98a;
 }
 .game-panel {
   grid-row: 4;
@@ -356,8 +356,10 @@
   color: var(--ink);
   border-radius: 0;
 }
-.answer-input-row button {
-  min-width: 110px;
+/* As wide as the column of Replay and Pause above it, so that their edges line up */
+#check-answer {
+  flex: 0 0 var(--controls-column, 8.5rem);
+  min-width: 0;
   min-height: 46px;
 }
 .form-controls .small {

@@ -1,196 +1,132 @@
-import type { WorldFrame, Palette } from '../types.ts';
-// Coordinates share the canvas pixel grid; hit targets use these same positions.
-export function homeFriendPositions(s: Partial<WorldFrame> = {}) {
-  const time = s.reduced ? 0 : s.homeTime || 0;
-  function patrol(left: number, right: number, y: number, offset = 0) {
-    const phase = (time + offset) % 24;
-    const fraction =
-      phase < 7 ? 0 : phase < 12 ? (phase - 7) / 5 : phase < 19 ? 1 : 1 - (phase - 19) / 5;
-    return {
-      x: left + (right - left) * fraction,
-      y,
-      direction: phase < 19 ? 1 : -1,
-      walking: (phase >= 7 && phase < 12) || phase >= 19,
-    };
+import type { GuestName, Point, WorldFrame } from '../types.ts';
+import { hangingLantern } from './architecture.ts';
+import { drawFirework } from './fireworks.ts';
+import { drawGuest } from './guests.ts';
+import { HOME } from './home-layout.ts';
+import { drawNian } from './nian.ts';
+import { M } from './palette.ts';
+import { along, brush, glow, thread, wrap, type Context } from './paint.ts';
+import { drawCloud } from './clouds.ts';
+import { drawHeart } from './tower-details.ts';
+// Everybody who has moved in at home, and how festive it looks there.
+
+const GROUND = HOME.ground;
+export const GOAT_ISLE = { x: 32, y: 246 };
+// Every third animal makes the festival a little bigger.
+export const FESTIVAL = { lanterns: 1, fireworks: 2, roofs: 3, river: 4 };
+const SIZE = 0.82;
+// Visitors meet a guest at its middle, which is this far above its feet.
+const WAIST = 15;
+
+interface Seat extends Point {
+  // Who stands where nothing could carry them has a cloud of their own.
+  cloud?: number;
+  direction?: number;
+}
+const drift = (time: number, seed: number): Point => ({
+  x: Math.sin(time * 0.23 + seed) * 9,
+  y: Math.sin(time * 0.7 + seed * 2) * 2.5,
+});
+const SEATS: Record<GuestName, Seat> = {
+  tiger: { x: 50, y: GROUND },
+  rabbit: { x: 82, y: GROUND },
+  rat: { x: 112, y: GROUND },
+  snake: { x: 241, y: GROUND, direction: -1 },
+  pig: { x: 302, y: GROUND },
+  dog: { x: 368, y: GROUND, direction: -1 },
+  ox: { x: 404, y: GROUND, direction: -1 },
+  horse: { x: 440, y: GROUND, direction: -1 },
+  rooster: { x: 145, y: 82 },
+  goat: GOAT_ISLE,
+  monkey: { x: 234, y: 178, cloud: 40 },
+  dragon: { x: 424, y: 112, cloud: 46, direction: -1 },
+  buffalo: { x: 404, y: GROUND, direction: -1 },
+  cat: { x: 82, y: GROUND },
+};
+// The animal of the year sits in the middle of the sky, right in front of the moon.
+const HONOUR: Seat = { x: 322, y: 128, cloud: 58 };
+const NIAN: Seat = { x: 184, y: GROUND, direction: -1 };
+
+export type HomeFriend = GuestName | 'nian' | 'sprout';
+function residents({ rewards, reduced, homeTime = 0 }: Partial<WorldFrame>) {
+  if (!rewards) return [];
+  const time = reduced ? 0 : homeTime;
+  const everybody: [Exclude<HomeFriend, 'sprout'>, Seat][] = rewards.guests.map((guest) => [
+    guest,
+    guest === rewards.host ? HONOUR : SEATS[guest],
+  ]);
+  if (rewards.nian) everybody.push(['nian', NIAN]);
+  return everybody.map(([name, seat], k) => {
+    const sway = seat.cloud ? drift(time, k) : { x: 0, y: 0 };
+    return { ...seat, name, time, x: seat.x + sway.x, y: seat.y + sway.y };
+  });
+}
+// Coordinates are units of the shared stage; the buttons over the picture use the same places.
+export const homePlaces = (s: Partial<WorldFrame>): Partial<Record<HomeFriend, Point>> => ({
+  ...Object.fromEntries(residents(s).map(({ name, x, y }) => [name, { x, y: y - WAIST }])),
+  ...(s.actor && { sprout: { x: s.actor.x, y: s.actor.y - WAIST } }),
+});
+
+// Permanent home decorations only consume the earned rewards supplied by the app.
+export function drawHomeRewards(ctx: Context, s: WorldFrame) {
+  for (const { name, x, y, time, cloud, direction = 1 } of residents(s)) {
+    const awake = isGreeting(s, name);
+    const lift = awake && !s.reduced ? Math.abs(Math.sin(s.elapsed * 5)) * 7 : 0;
+    if (cloud) drawCloud(ctx, { x: x - cloud / 2, y: y + 5, width: cloud, seed: 3, district: 0 });
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(SIZE, SIZE);
+    if (name === 'nian')
+      drawNian(ctx, 0, 0, {
+        time,
+        reduced: s.reduced,
+        mood: awake ? 'happy' : 'smug',
+        direction,
+        lift,
+      });
+    else
+      drawGuest(ctx, name, { x: 0, y: 0, time, reduced: s.reduced, happy: awake, direction, lift });
+    ctx.restore();
+    if (awake) drawGreeting(ctx, { x, y }, s.reduced ? 0 : s.elapsed);
   }
-  return {
-    'tone-easy': { x: 145, y: 185 },
-    'tone-normal': patrol(116, 168, 97),
-    'tide-easy': { x: 337, y: 178 },
-    'tide-normal': patrol(302, 360, 140, 4),
-    'tide-hard': { x: 414, y: 105 },
-    'tone-extreme': { x: 144, y: 13 },
-    'tide-extreme': { x: 428, y: 190 },
-  };
+}
+// Whoever is visited shows a heart.
+const GREETING = 1.8;
+export const isGreeting = (s: WorldFrame, name: HomeFriend) =>
+  s.rewardInteraction === name && s.elapsed < GREETING;
+export function drawGreeting(ctx: Context, { x, y }: Point, age: number) {
+  drawHeart(ctx, { x: x - 5, y: y - 46 - age * 6, size: 2, color: M.redLight });
 }
 
-// Permanent home decorations only consume the earned flags supplied by the app.
-export function drawHomeRewards(
-  ctx: CanvasRenderingContext2D,
-  s: WorldFrame,
-  P: Palette,
-  layer = 'ornaments',
-) {
-  const rewards = s.rewards;
-  if (!rewards) return;
-  const r = (x: number, y: number, w: number, h: number, color: string) => {
-    ctx.fillStyle = color;
-    ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
-  };
-  const friends = homeFriendPositions(s);
-  const time = s.reduced ? 0 : s.homeTime || 0;
-  const reacting = (key: string) => s.rewardInteraction === key && (s.elapsed || 0) < 1.8;
-  function flowers(x: number, y: number, box = false) {
-    if (box) {
-      r(x - 4, y + 1, 33, 8, P.wood);
-      r(x - 5, y, 35, 3, P.gold);
-      r(x - 2, y + 5, 29, 2, P.brick);
-    }
-    for (let i = 0; i < 5; i++) {
-      const xx = x + i * 6,
-        yy = y - (i % 2) * 3;
-      r(xx, yy - 5, 1, 7, P.grass);
-      r(xx - 2, yy - 1, 2, 2, P.leaf);
-      r(xx - 2, yy - 7, 5, 3, i % 2 ? P.red : P.glass);
-      r(xx - 1, yy - 8, 3, 5, i % 2 ? P.red : P.glass);
-      r(xx, yy - 6, 1, 1, P.gold);
+// Strings of lanterns from the tower across the sky
+export function drawFestoons(ctx: Context, time: number) {
+  const r = brush(ctx);
+  for (const [from, to, sag, count] of [
+    [[178, 118], [262, 252], 16, 6],
+    [[112, 118], [30, 218], 14, 5],
+  ] as const) {
+    const cord = (share: number) =>
+      [
+        from[0] + share * (to[0] - from[0]),
+        from[1] +
+          share * (to[1] - from[1]) +
+          Math.sin(share * Math.PI) * sag +
+          Math.sin(time * 0.7 + share * 4) * 0.7,
+      ] as const;
+    thread(r, along(24, cord), 0.9, M.goldDark);
+    for (let k = 1; k <= count; k++) {
+      const [x, y] = cord(k / (count + 1));
+      glow(ctx, x, y + 5, 14, M.flame, 0.4);
+      hangingLantern(r, x, y + 5, 0.8);
     }
   }
-  function butterflies(key: 'tone-easy' | 'tide-easy') {
-    const { x, y } = friends[key];
-    const flutter = reacting(key);
-    for (let k = 0; k < 3; k++) {
-      const phase = time * 0.8 + k * 2.1;
-      const xx = x + Math.sin(phase) * 24;
-      const yy = y + Math.cos(phase * 1.3) * 9;
-      const wing = s.reduced ? 3 : 1 + Math.round((Math.sin(time * 9 + k) + 1) * 2);
-      r(xx - wing, yy - 2, wing, 5, k % 2 ? P.red : P.teal);
-      r(xx + 1, yy - 2, wing, 5, k % 2 ? P.gold : P.glass);
-      r(xx, yy - 1, 1, 4, P.deep);
-      if (flutter) {
-        const rise = s.reduced ? 0 : Math.floor((s.elapsed || 0) * 5);
-        r(xx + 3, yy - 6 - rise, 2, 2, P.gold);
-      }
-    }
-  }
-  function cat(key: 'tone-normal' | 'tide-normal', sleepy = false) {
-    const awake = reacting(key),
-      stretch = awake && !s.reduced;
-    const pose = friends[key];
-    ctx.save();
-    ctx.translate(Math.round(pose.x), Math.round(pose.y));
-    ctx.scale(pose.direction, 1);
-    const x = 0,
-      y = pose.walking && !s.reduced ? Math.floor(time * 7) % 2 : 0;
-    const fur = sleepy ? P.brick : P.cream;
-    r(x - 3, y + 1, 26, 3, P.deep);
-    r(x, y - 8, stretch ? 22 : 16, 10, fur);
-    r(x + 2, y - 6, 3, 8, P.gold);
-    r(x + 10, y - 4, 3, 6, P.gold);
-    r(x - 4, y - 16, 12, 11, fur);
-    r(x - 4, y - 20, 3, 7, fur);
-    r(x + 5, y - 20, 3, 7, fur);
-    r(x - 3, y - 18, 1, 3, P.red);
-    r(x + 6, y - 18, 1, 3, P.red);
-    r(x - 2, y - 12, 2, sleepy && !awake ? 1 : 2, P.deep);
-    r(x + 4, y - 12, 2, sleepy && !awake ? 1 : 2, P.deep);
-    r(x + 1, y - 9, 2, 1, P.red);
-    r(x + 15, y - 5, 9, 3, fur);
-    r(x + 21, y - 12, 3, 9, fur);
-    if (stretch) {
-      r(x + 19, y - 1, 3, 5, fur);
-      r(x - 4, y, 6, 3, fur);
-    }
-    if (awake) {
-      r(x + 10, y - 27, 3, 3, P.red);
-      r(x + 14, y - 27, 3, 3, P.red);
-      r(x + 11, y - 24, 5, 2, P.red);
-      r(x + 12, y - 22, 3, 2, P.red);
-    }
-    ctx.restore();
-  }
-  function dragon(x: number, y: number, key: string, gold = false) {
-    const awake = reacting(key),
-      body = gold ? P.gold : P.teal;
-    const shade = gold ? P.brick : P.water;
-    // A curled body, stepped crest and whiskered face share the world's pixel grid.
-    r(x - 17, y - 2, 31, 8, shade);
-    r(x - 22, y - 9, 9, 12, body);
-    r(x - 20, y - 14, 24, 8, body);
-    r(x - 13, y - 11, 13, 5, P.deep);
-    r(x - 16, y + 2, 24, 3, body);
-    r(x - 19, y - 17, 4, 4, P.gold);
-    r(x - 12, y - 18, 4, 4, P.gold);
-    r(x - 5, y - 18, 4, 4, P.gold);
-    r(x + 2, y - 19, 15, 13, body);
-    r(x + 13, y - 13, 11, 7, body);
-    r(x + 3, y - 24, 3, 7, P.cream);
-    r(x + 11, y - 24, 3, 7, P.cream);
-    r(x + 7, y - 16, 4, awake ? 4 : 1, P.deep);
-    if (awake) r(x + 8, y - 15, 1, 2, P.cream);
-    r(x + 20, y - 12, 2, 2, P.deep);
-    r(x + 16, y - 5, 13, 1, P.cream);
-    r(x + 22, y - 8, 9, 1, P.cream);
-    r(x + 10, y - 3, 4, 6, body);
-    r(x + 8, y + 3, 8, 2, P.cream);
-    if (awake && !s.reduced) {
-      const rise = Math.floor((s.elapsed || 0) * 8);
-      r(x + 28, y - 16 - rise, 2, 2, P.gold);
-      r(x + 32, y - 21 - rise, 2, 2, P.cream);
-    }
-  }
-  if (layer === 'gardens') {
-    if (rewards.tone.easy) {
-      flowers(101, 205);
-      flowers(164, 205);
-      butterflies('tone-easy');
-    }
-    if (rewards.tide.easy) {
-      flowers(297, 196, true);
-      flowers(357, 196, true);
-      butterflies('tide-easy');
-    }
-    return;
-  }
-  if (rewards.tone.hard) {
-    r(192, 67, 2, 62, P.gold);
-    r(194, 70, 19, 36, P.red);
-    r(197, 73, 13, 26, P.wood);
-    for (let row = 0; row < 7; row++) {
-      const inset = Math.abs(3 - row);
-      r(198 + inset, 78 + row * 2, 11 - inset * 2, 2, P.gold);
-    }
-    r(202, 82, 3, 6, P.red);
-    r(194, 106, 7, 5, P.red);
-    r(206, 106, 7, 5, P.red);
-  }
-  if (rewards.tide.hard) {
-    const { x, y } = friends['tide-hard'];
-    const spread = reacting('tide-hard') ? 13 : 5 + Math.round(Math.sin(time * 1.4) * 2);
-    // A moon heron: long legs, a luminous crescent crest and a slow feather fan.
-    r(x - 1, y + 6, 2, 17, P.gold);
-    r(x + 6, y + 6, 2, 17, P.gold);
-    r(x - 4, y + 22, 7, 2, P.gold);
-    r(x + 5, y + 22, 7, 2, P.gold);
-    r(x - 13, y + 25, 34, 3, P.gold);
-    r(x - 9, y + 28, 26, 2, P.teal);
-    r(x - 9, y - 3, 23, 14, P.glass);
-    r(x - 8 - spread, y, spread + 12, 4, P.teal);
-    r(x - 6 - spread, y + 4, spread + 9, 3, P.water);
-    r(x + 6, y - 19, 5, 23, P.cream);
-    r(x + 4, y - 22, 13, 8, P.glass);
-    r(x + 13, y - 19, 2, 2, P.dark);
-    r(x + 17, y - 18, 12, 2, P.gold);
-    r(x + 3, y - 28, 3, 10, P.gold);
-    r(x + 6, y - 30, 7, 3, P.gold);
-    r(x + 10, y - 29, 4, 2, P.cream);
-    for (let k = 0; k < 3; k++) {
-      const yy = y - 9 - ((time * 7 + k * 11) % 30);
-      r(x - 13 + k * 8, yy, 2, 2, P.gold);
-    }
-  }
-  if (rewards.tone.normal) cat('tone-normal');
-  if (rewards.tide.normal) cat('tide-normal', true);
-  if (rewards.tone.extreme) dragon(144, 13, 'tone-extreme');
-  if (rewards.tide.extreme) dragon(428, 190, 'tide-extreme', true);
+}
+// Now and then somebody lets off three rockets, and then it is quiet again.
+const ROCKETS = [
+  { x: 236, y: 58, reach: 30, colors: [M.goldLight, '#ff9f8f'], kind: 'peony' },
+  { x: 404, y: 46, reach: 34, colors: ['#9fe0d0', M.goldLight], kind: 'willow' },
+  { x: 56, y: 82, reach: 26, colors: ['#ffb3a0', M.paperLight], kind: 'ring' },
+] as const;
+export function drawHomeFireworks(ctx: Context, time: number) {
+  ROCKETS.forEach((rocket, k) => drawFirework(ctx, { ...rocket, age: wrap(time - k * 1.1, 13) }));
 }
