@@ -61,12 +61,34 @@ export const STORIES: Record<Challenge, readonly (readonly Talk[])[]> = {
 
 export const ENDINGS: Record<Challenge, { title: string; text: string }> = {
   tone: { title: 'The New Year has begun.', text: 'It was only afraid of the dark.' },
-  tide: { title: 'All twelve are here.', text: 'Happy New Year!' },
+  tide: { title: 'All twelve are here.', text: 'Happy New Year! Spring is here.' },
 };
 
-// Three pictures behind the Story button
-export const OPENING = [
-  'Every year twelve animals race to the gate of heaven. When they arrive, the New Year begins.',
-  'This year the lanterns went out. Nobody can find the way, and the New Year is late.',
-  'A lantern only lights up for a word in its right tone. You have good ears, so off you go.',
-];
+// Three pictures for each game behind the Story button. Both games happen in the same late New Year:
+// in Tone Tower the lights have gone out, and in Skyrail the bridges.
+interface Opening {
+  title: string;
+  pictures: readonly string[];
+  // The last button
+  start: string;
+}
+export const OPENINGS: Record<Challenge, Opening> = {
+  tone: {
+    title: 'The New Year is late',
+    pictures: [
+      'Every year twelve animals race to the gate of heaven. When they arrive, the New Year begins.',
+      'This year the lanterns went out. Nobody can find the way, and the New Year is late.',
+      'A lantern only lights up for a word in its right tone. You have good ears, so off you go.',
+    ],
+    start: 'Off we go',
+  },
+  tide: {
+    title: 'The last train',
+    pictures: [
+      'Winter won’t end. Spring only comes once the twelve animals of the New Year reach the gate of heaven.',
+      'The bridges in the sky are made of words, but nobody says them any more. Now everybody is stranded.',
+      'So a small sprout starts the last train. Type each word you hear to build a bridge, and leave nobody behind.',
+    ],
+    start: 'All aboard',
+  },
+};

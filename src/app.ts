@@ -222,7 +222,7 @@ function home(world?: Challenge, initialPractice = false) {
   const openStats = required(app, '#open-stats');
   openStats.onclick = showStats;
   showNews(openStats, hasStatsNews(loadStats(profile, progress)));
-  bindStory(app, (story) => worldAnimation?.update({ story }));
+  const chooseStory = bindStory(app, (story) => worldAnimation?.update({ story }));
   const visits = new Map<string, number>();
   const friends = required(app, '.home-reward-interactions');
   const pauseFriends = () =>
@@ -259,6 +259,7 @@ function home(world?: Challenge, initialPractice = false) {
     queryAll(app, '[data-destination]').forEach((b) =>
       b.setAttribute('aria-pressed', String(b.dataset.destination === value)),
     );
+    chooseStory(challenge);
     required(app, '#destination-title').textContent =
       challenges[challenge].title + (practiceMode ? ' Practice' : '');
     const variants = required(app, '#map-variants');
@@ -375,8 +376,12 @@ function showStats() {
       dialog.close();
       void practiceTones(tones);
     },
-    (challenge) => {
+    (challenge, way) => {
       dialog.close();
+      if (way) {
+        progress.settings.tideVariant = way;
+        persist();
+      }
       // Only selects the game, so that the player can still choose the level.
       home(challenge);
       required(app, '#start-adventure').focus();

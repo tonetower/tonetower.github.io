@@ -37,6 +37,37 @@ test('the story waits behind its button', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test('the Story button tells the story of the chosen game', async ({ page }) => {
+  await page.goto('/cantonese/');
+  await expect(page.locator('#start-adventure')).toBeEnabled();
+  const caption = page.locator('.story-caption');
+  const dot = page.locator('#open-story .news-dot');
+  const next = page.locator('#next-story');
+  await expect(page.locator('#open-story')).toHaveCount(1);
+  await page.locator('[data-destination="rail"]').click();
+  await expect(dot).toBeVisible();
+  await page.locator('#open-story').click();
+  await expect(caption).toContainText('Winter won’t end');
+  await expect(caption).toHaveAccessibleName('The last train');
+  await expect(caption).toBeInViewport({ ratio: 0.99 });
+  await next.click();
+  await expect(caption).toContainText('made of words');
+  // The other game brings its own story, from the beginning.
+  await page.locator('[data-destination="tone"]').click();
+  await expect(caption).toContainText('twelve animals race');
+  await page.locator('[data-destination="rail"]').click();
+  await expect(caption).toContainText('Winter won’t end');
+  await next.click();
+  await next.click();
+  await expect(caption).toContainText('leave nobody behind');
+  await expect(next).toHaveText('All aboard');
+  await next.click();
+  await expect(caption).toBeHidden();
+  await expect(page.locator('#open-story')).toBeFocused();
+  await expect(dot).toBeHidden();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
 test('saved completions fill the home, persist, and stay separate for each language', async ({
   page,
 }) => {

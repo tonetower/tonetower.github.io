@@ -6,9 +6,10 @@ import { drawHome } from './home-world.ts';
 import { WIDTH, brush, cached, clamp, disc, glow, stamp, wrap, type Context } from './paint.ts';
 import { drawCloud, drawCloudSea } from './clouds.ts';
 import { paintRock } from './isles.ts';
+import { drawRailOpening } from './rail-opening.ts';
 import { drawHeaven, type Heaven } from './sky.ts';
 import { drawToneLantern } from './tone-light.ts';
-// Three pictures that tell why anybody would climb a tower or build bridges
+// Three pictures that tell why anybody would climb a tower. Skyrail has three of its own.
 
 const { height } = HOME;
 const SEA = 296;
@@ -124,8 +125,9 @@ function drawFirstLanterns(ctx: Context, tones: readonly string[], time: number,
 export function drawOpening(ctx: Context, s: WorldFrame) {
   const { reduced, guests = [], tones = [], story } = s;
   const time = reduced ? 0 : s.elapsed;
-  if (story === 0) drawRace(ctx, guests, time, reduced);
-  else if (story === 1) drawDark(ctx, guests, time, reduced);
+  if (story?.world === 'tide') drawRailOpening(ctx, story.picture, s);
+  else if (story?.picture === 0) drawRace(ctx, guests, time, reduced);
+  else if (story?.picture === 1) drawDark(ctx, guests, time, reduced);
   else {
     drawHome(ctx, { ...s, progress: 0, railProgress: 0, rewards: undefined, walking: false });
     if (tones.length) drawFirstLanterns(ctx, tones, time, reduced);

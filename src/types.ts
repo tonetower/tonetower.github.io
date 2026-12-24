@@ -441,8 +441,8 @@ export interface WorldState extends Partial<Omit<GameScene, 'scene'>> {
   railProgress?: number;
   friendsPaused?: boolean;
   rewardInteraction?: string;
-  // Which picture of the opening story is shown instead of the home screen
-  story?: number | undefined;
+  // Which picture of a game's opening story is shown instead of the home screen
+  story?: { world: Challenge; picture: number } | undefined;
   onHomeFriends?: (positions: Record<string, Point>) => void;
 }
 
