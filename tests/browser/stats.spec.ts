@@ -98,6 +98,11 @@ test('scores, changes, best runs and totals come from the saves', async ({ page 
   await expect(explanation).toBeHidden();
   await page.getByRole('button', { name: 'How the tone score works' }).click();
   await expect(explanation).toContainText('all six doors');
+  await expect(explanation).toContainText('at least 60 answers');
+  await expect(explanation.getByRole('link', { name: 'choice model by Luce' })).toHaveAttribute(
+    'href',
+    'https://en.wikipedia.org/wiki/Luce%27s_choice_axiom',
+  );
   await page.getByRole('button', { name: 'How the tone score works' }).click();
   await expect(explanation).toBeHidden();
 });
@@ -109,6 +114,9 @@ test('a tone opens its breakdown and starts practice with the tone it is mixed u
   const rows = page.locator('.stats-row[aria-expanded]');
   await rows.nth(1).click();
   await expect(page.locator('#stats-tone-1')).toBeVisible();
+  await expect(page.locator('#stats-tone-1')).toContainText(
+    /Up \d+ points: your last 100 answers compared with the 100 before\./,
+  );
   await rows.nth(2).click();
   await expect(page.locator('#stats-tone-1')).toBeHidden();
   const breakdown = page.locator('#stats-tone-4');

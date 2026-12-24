@@ -26,13 +26,26 @@ const toneName = (profile: LanguageProfile, tone: Tone) => {
 };
 const percent = (value: number) => Math.max(0, Math.min(100, value)) + '%';
 
-function breakdown(profile: LanguageProfile, asked: number, { shares }: ToneScore) {
+/** What the arrow of a tone compares, in numbers */
+function changeNote(change: number, answers: number) {
+  const older = Math.floor(answers / 2);
+  const points = Math.abs(change) === 1 ? 'point' : 'points';
+  return `<p>${change > 0 ? 'Up' : 'Down'} ${Math.abs(change)} ${points}: your last ${answers - older} answers compared with the ${older} before.</p>`;
+}
+
+function breakdown(
+  profile: LanguageProfile,
+  asked: number,
+  { shares, change }: ToneScore,
+  answers: number,
+) {
   const { tones } = profile;
   const order = tones
     .map((_, i) => i)
     .toSorted((a, b) => +(b === asked) - +(a === asked) || shares[b] - shares[a]);
   const rival = order[1];
-  return /* HTML */ `<p>When the tone is ${toneName(profile, tones[asked])}, you answer</p>
+  return /* HTML */ `${change ? changeNote(change, answers) : ''}
+    <p>When the tone is ${toneName(profile, tones[asked])}, you answer</p>
     <ul>
       ${order
         .map(
@@ -93,7 +106,7 @@ function toneRow(profile: LanguageProfile, stats: Stats, asked: number) {
       <span class="stats-chevron" aria-hidden="true">›</span>
     </button>
     <div id="stats-tone-${asked}" class="stats-breakdown" hidden>
-      ${breakdown(profile, asked, result)}
+      ${breakdown(profile, asked, result, answers.length)}
     </div>
   </li>`;
 }
@@ -146,6 +159,9 @@ const railTimes = ({ times }: Stats) =>
       ).join('')}
     </tbody>
   </table>`;
+
+const wikipedia = (article: string, text: string) =>
+  `<a href="https://en.wikipedia.org/wiki/${article}" target="_blank" rel="noopener">${text}</a>`;
 
 /** A heading with a small "i" that opens an explanation */
 const explainedHeading = (id: string, title: string, about: string, explanation: string) =>
@@ -217,17 +233,26 @@ export function statsMarkup(profile: LanguageProfile, progress: Progress, stats:
         'Tone score',
         'How the tone score works',
         /* HTML */ `<p>
-            How often you would get the tone right with all ${doors} doors to choose from. It is
-            estimated from your last 100 Tone Tower answers for each tone, without practice. The
-            first scores appear after about 50 answers in total.
+            <b>The score</b> is how often you would get the tone right with all ${doors} doors to
+            choose from. Fewer doors are easier, so it is estimated with a
+            ${wikipedia('Luce%27s_choice_axiom', 'choice model by Luce')}, from your last 100 Tone
+            Tower answers for the tone. Practice does not count.
           </p>
           <p>
-            <b>The range</b> after the score is a 95% confidence interval: about 95 times out of
-            100, such a range contains your real score. It gets smaller as you play.
+            <b>The first score</b> needs 10 answers for a tone, and every other tone must have been
+            a door beside it. For all ${doors} tones, that takes at least
+            ${10 * profile.tones.length} answers.
           </p>
           <p>
-            <b>An arrow</b> means your newer answers are better or worse than your older ones, and
-            the difference is too big to be chance (95% confidence).
+            <b>The range</b> after the score is a 95%
+            ${wikipedia('Confidence_interval', 'confidence interval')}: about 95 times out of 100,
+            such a range contains your real score. It gets smaller as you play.
+          </p>
+          <p>
+            <b>▲ 12</b> means your score went up by 12 points, <b>▼ 12</b> that it went down. Your
+            last 200 answers for the tone, or all if there are fewer, are split in the middle, and
+            the newer half is compared with the older half. You only see it when the difference is
+            too big to be chance (95% confidence).
           </p>`,
       )}
       ${olderRunsNote(profile, stats)}
@@ -242,10 +267,25 @@ export function statsMarkup(profile: LanguageProfile, progress: Progress, stats:
               'stats-speed',
               'Skyrail speed',
               'How the Skyrail speed works',
-              `<p>Your median time to get a word right: you need less for half of the words and more for the other half. The time starts when the recording ends.</p>
-              <p>Words you miss count as longer than the timer. It uses your last 100 words of each kind, without practice.</p>
-              <p><b>The range</b> below the time is a 95% confidence interval: about 95 times out of 100, such a range contains your real median. It gets smaller as you play.</p>
-              <p><b>Faster or slower</b> means the difference to your older words is too big to be chance (95% confidence).</p>`,
+              `<p>
+                <b>The time</b> is your ${wikipedia('Median', 'median')} time to get a word right: half of your words take
+                less, half take longer. It starts when the recording ends, like the timer in the
+                game.
+              </p>
+              <p>
+                <b>Missed words</b> count too, as longer than the timer allowed. This is the ${wikipedia('Kaplan%E2%80%93Meier_estimator', 'Kaplan-Meier method')}. It uses your last 100 words of each kind, without practice.
+              </p>
+              <p><b>The first time</b> needs 20 words of a kind.</p>
+              <p>
+                <b>The range</b> below the time is a 95% ${wikipedia('Confidence_interval', 'confidence interval')}: about 95 times out of
+                100, such a range contains your real median. It gets smaller as you play.
+              </p>
+              <p>
+                <b>▲ 0.5 s faster</b> means your median went down by half a second. Your last 200
+                words of a kind, or all if there are fewer, are split in the middle, and the newer
+                half is compared with the older half. You only see it when the difference is too big
+                to be chance (95% confidence).
+              </p>`,
             )}
             ${railTimes(stats)}
           </section>`
