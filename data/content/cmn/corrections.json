@@ -608,6 +608,102 @@
     "shtooka-tan-35f8f888": {
       "reason": "Automatic check: the pitch fits wu2 chan3 jie1 ji1, which conflicts with the exercise answer.",
       "excluded": true
+    },
+    "commons-165574967": {
+      "reason": "Listener: sounds like ge4 su1 yi3 jian4.",
+      "excluded": true
+    },
+    "shtooka-tan-481785e2": {
+      "reason": "Listener: sounds like shuo gan.",
+      "excluded": true
+    },
+    "commons-124578182": {
+      "reason": "Listener: sounds like xun4 jiu3.",
+      "excluded": true
+    },
+    "shtooka-tan-8df4994a": {
+      "reason": "Listener: sounds like yi3 hui4.",
+      "excluded": true
+    },
+    "commons-113935570": {
+      "reason": "Listener: sounds like den3.",
+      "excluded": true
+    },
+    "shtooka-congcong-3c39cde8": {
+      "reason": "Listener: sounds like zheng3 tou2.",
+      "excluded": true
+    },
+    "commons-113936046": {
+      "reason": "Listener: sounds like gun yue4.",
+      "excluded": true
+    },
+    "shtooka-tan-a4db76e5": {
+      "reason": "Listener: sounds like shang4 bu4.",
+      "excluded": true
+    },
+    "commons-147758082": {
+      "reason": "Listener: sounds like jue2 qiang2.",
+      "excluded": true
+    },
+    "commons-113935675": {
+      "reason": "Listener: sounds like li3 an2.",
+      "excluded": true
+    },
+    "shtooka-tan-12ba45da": {
+      "reason": "Listener: sounds like gei3 ji.",
+      "excluded": true
+    },
+    "commons-190674113": {
+      "reason": "Listener: sounds like dun1.",
+      "excluded": true
+    },
+    "shtooka-tan-ee96c7eb": {
+      "reason": "Listener: sounds like shen4 he2.",
+      "excluded": true
+    },
+    "shtooka-tan-c730e6f2": {
+      "reason": "Listener: sounds like zhui1 qiu2.",
+      "excluded": true
+    },
+    "commons-157480783": {
+      "reason": "Listener: sounds like zhen1 zhen4.",
+      "excluded": true
+    },
+    "shtooka-tan-0d6535ef": {
+      "reason": "Listener: sounds like long2 yin2.",
+      "excluded": true
+    },
+    "commons-124684604": {
+      "reason": "Listener: sounds like ji4 zai4.",
+      "excluded": true
+    },
+    "commons-124566791": {
+      "reason": "Listener: no tone can be heard.",
+      "excluded": true
+    },
+    "shtooka-tan-09ffe0a6": {
+      "reason": "Automatic check: r sounds like sh, as in three clips by this speaker that a listener rejected.",
+      "excluded": true
+    },
+    "shtooka-tan-d4b80f8f": {
+      "reason": "Automatic check: r sounds like sh, as in three clips by this speaker that a listener rejected.",
+      "excluded": true
+    },
+    "shtooka-tan-e87432c3": {
+      "reason": "Automatic check: r sounds like sh, as in three clips by this speaker that a listener rejected.",
+      "excluded": true
+    },
+    "shtooka-tan-392557a4": {
+      "reason": "Automatic check: r sounds like sh, as in three clips by this speaker that a listener rejected.",
+      "excluded": true
+    },
+    "shtooka-tan-b020f030": {
+      "reason": "Automatic check: r sounds like sh, as in three clips by this speaker that a listener rejected.",
+      "excluded": true
+    },
+    "shtooka-tan-404ed624": {
+      "reason": "Automatic check: r sounds like sh, as in three clips by this speaker that a listener rejected.",
+      "excluded": true
     }
   }
 }
