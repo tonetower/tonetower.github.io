@@ -98,7 +98,6 @@ test('scores, changes, best runs and totals come from the saves', async ({ page 
   await expect(explanation).toBeHidden();
   await page.getByRole('button', { name: 'How the tone score works' }).click();
   await expect(explanation).toContainText('all six doors');
-  await expect(explanation).toContainText('take at least 60 answers');
   await expect(explanation).toContainText('every other tone must have been one of the other doors');
   await expect(explanation.getByRole('link', { name: 'choice model by Luce' })).toHaveAttribute(
     'href',

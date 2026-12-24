@@ -233,8 +233,7 @@ export function statsMarkup(profile: LanguageProfile, progress: Progress, stats:
           </p>
           <p>
             ${playLink('tone', 'Play Tone Tower')} to get your scores. A tone needs 10 answers, and
-            every other tone must have been one of the other doors at least once. All ${doors} tones
-            together take at least ${10 * profile.tones.length} answers.
+            every other tone must have been one of the other doors at least once.
           </p>
           <p>
             <b>The range</b> after the score is a 95%
