@@ -117,14 +117,15 @@ const TASK_NAMES = { syllable: 'One syllable', word: 'Whole words' };
 function timeCell(answers: readonly TimedAnswer[]) {
   const time = medianTime(answers);
   if (!time) return '<td>–<small>Play more</small></td>';
-  const { seconds, longer, faster } = time;
+  const { seconds, longer, margin, faster } = time;
+  const range = margin === null ? '' : ` <small>±${margin.toFixed(1)}</small>`;
   const saved = faster
     ? changeMarkup(
         faster > 0,
         ` ${Math.abs(faster).toFixed(1)} s ${faster > 0 ? 'faster' : 'slower'}`,
       )
     : '';
-  return `<td><b>${longer ? 'over ' : ''}${seconds.toFixed(1)} s</b>${saved}</td>`;
+  return `<td><b>${longer ? 'over ' : ''}${seconds.toFixed(1)} s${range}</b>${saved}</td>`;
 }
 const railTimes = ({ times }: Stats) =>
   /* HTML */ `<table class="stats-times">
@@ -237,7 +238,8 @@ export function statsMarkup(profile: LanguageProfile, progress: Progress, stats:
               'Skyrail speed',
               'How the Skyrail speed works',
               `<p>Your median time to get a word right. The time starts when the recording ends.</p>
-              <p>Words you miss count as longer than the timer. It uses your last 100 words of each kind, without practice.</p>`,
+              <p>Words you miss count as longer than the timer. It uses your last 100 words of each kind, without practice.</p>
+              <p>± is how far off the time could be. It gets smaller as you play.</p>`,
             )}
             ${railTimes(stats)}
           </section>`

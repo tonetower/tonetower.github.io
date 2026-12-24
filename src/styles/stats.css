@@ -289,6 +289,9 @@ html[data-language='cmn'] .stats-tones {
   display: block;
   font-size: 16px;
 }
+.stats .stats-times b small {
+  display: inline;
+}
 .stats .guest-portrait {
   display: block;
   width: 26px;

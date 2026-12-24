@@ -75,7 +75,7 @@ test('scores, changes, best runs and totals come from the saves', async ({ page 
   await expect(page.locator('.stats-note')).toContainText('older runs don’t count here');
   const speed = page.locator('.stats-times');
   await expect(speed.getByRole('row', { name: /^One syllable/ })).toHaveText(
-    /3\.4 s▲ 1\.8 s faster\s*4\.6 s$/,
+    /3\.4 s ±\d\.\d▲ 1\.8 s faster\s*4\.6 s ±0\.1$/,
   );
   await expect(speed.getByRole('row', { name: /^Whole words/ })).toHaveText(
     /–Play more\s*over 6\.0 s$/,

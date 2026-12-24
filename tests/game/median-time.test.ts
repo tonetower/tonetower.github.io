@@ -16,7 +16,12 @@ test('a time waits for 20 words', () => {
 });
 
 test('without a time limit it is the plain median', () => {
-  assert.deepEqual(medianTime(words(100)), { seconds: 5, longer: false, faster: null });
+  assert.deepEqual(medianTime(words(100)), {
+    seconds: 5,
+    longer: false,
+    margin: 0.6,
+    faster: null,
+  });
 });
 
 test('the time limit does not change the result, although it hides the slow answers', () => {
@@ -31,7 +36,12 @@ test('the time limit does not change the result, although it hides the slow answ
 });
 
 test('when most words are missed, the median is only known to be longer', () => {
-  assert.deepEqual(medianTime(words(100, 3)), { seconds: 3, longer: true, faster: null });
+  assert.deepEqual(medianTime(words(100, 3)), {
+    seconds: 3,
+    longer: true,
+    margin: null,
+    faster: null,
+  });
 });
 
 test('words finished before the clock starts count as no time', () => {
@@ -45,8 +55,19 @@ test('only the latest 100 words count, and a change has to be clear', () => {
   assert.deepEqual(medianTime([...slow, ...words(100)]), {
     seconds: 5,
     longer: false,
+    margin: 0.6,
     faster: 4,
   });
   assert.equal(medianTime([...words(100), ...slow])?.faster, -4);
   assert.equal(medianTime([...words(100, Infinity, 0.4), ...words(100)])?.faster, null);
+});
+
+test('the margin shrinks with more words', () => {
+  const [few, many] = [words(20), words(100)].map((answers) =>
+    // The same spread of times for both
+    medianTime(
+      answers.map((answer) => ({ ...answer, seconds: answer.seconds * (100 / answers.length) })),
+    ),
+  );
+  assert.ok(few?.margin && many?.margin && few.margin > many.margin);
 });
