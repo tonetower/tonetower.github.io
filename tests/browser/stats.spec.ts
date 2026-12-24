@@ -68,17 +68,17 @@ test('scores, changes, best runs and totals come from the saves', async ({ page 
   const rows = page.locator('.stats-tones > li');
   await expect(rows.nth(0)).toContainText('Tone 1');
   await expect(rows.nth(0).locator('strong')).toHaveText('100');
-  await expect(rows.nth(0)).not.toContainText('±');
+  await expect(rows.nth(0)).not.toContainText('–');
   await expect(rows.nth(1).locator('.stats-change')).toContainText(/up\s*(2|3)\d/);
   await expect(rows.nth(2)).toContainText('Play more to see your score');
-  await expect(rows.nth(4).locator('small').first()).toHaveText(/^±\d+$/);
+  await expect(rows.nth(4).locator('small').first()).toHaveText(/^range \d+–\d+$/);
   await expect(page.locator('.stats-note')).toContainText('older runs don’t count here');
   const speed = page.locator('.stats-times');
   await expect(speed.getByRole('row', { name: /^One syllable/ })).toHaveText(
-    /3\.4 s ±\d\.\d▲ 1\.8 s faster\s*4\.6 s ±0\.1$/,
+    /3\.4 s3\.4–3\.4 s▲ 1\.8 s faster\s*4\.6 s4\.6–4\.6 s$/,
   );
   await expect(speed.getByRole('row', { name: /^Whole words/ })).toHaveText(
-    /–Play more\s*over 6\.0 s$/,
+    /–Play more\s*over 6\.0 s5\.0 s or more$/,
   );
   const tower = page.getByRole('row', { name: /^Tone Tower/ });
   await expect(tower).toContainText('9 runs');

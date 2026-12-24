@@ -68,9 +68,8 @@ function toneRow(profile: LanguageProfile, stats: Stats, asked: number) {
       </div>
     </li>`;
   }
-  const { score, margin, change } = result;
-  const low = Math.max(0, score - (margin ?? 0));
-  const high = Math.min(100, score + (margin ?? 0));
+  const { score, range, change } = result;
+  const [low, high] = range ?? [score, score];
   const moved = change
     ? changeMarkup(
         change > 0,
@@ -89,7 +88,7 @@ function toneRow(profile: LanguageProfile, stats: Stats, asked: number) {
         <i style="left:${low}%;width:${high - low}%"></i><b style="left:${score}%"></b>
       </span>
       <strong>${score}</strong>
-      <small>${margin === null ? '' : '±' + margin}</small>
+      <small>${range ? `<span class="sr-only">range </span>${low}–${high}` : ''}</small>
       ${moved}
       <span class="stats-chevron" aria-hidden="true">›</span>
     </button>
@@ -117,15 +116,19 @@ const TASK_NAMES = { syllable: 'One syllable', word: 'Whole words' };
 function timeCell(answers: readonly TimedAnswer[]) {
   const time = medianTime(answers);
   if (!time) return '<td>–<small>Play more</small></td>';
-  const { seconds, longer, margin, faster } = time;
-  const range = margin === null ? '' : ` <small>±${margin.toFixed(1)}</small>`;
+  const { seconds, longer, range, faster } = time;
+  const { low, high } = range;
+  const likely =
+    high === null
+      ? `<small>${low.toFixed(1)} s or more</small>`
+      : `<small>${low.toFixed(1)}–${high.toFixed(1)} s</small>`;
   const saved = faster
     ? changeMarkup(
         faster > 0,
         ` ${Math.abs(faster).toFixed(1)} s ${faster > 0 ? 'faster' : 'slower'}`,
       )
     : '';
-  return `<td><b>${longer ? 'over ' : ''}${seconds.toFixed(1)} s${range}</b>${saved}</td>`;
+  return `<td><b>${longer ? 'over ' : ''}${seconds.toFixed(1)} s</b>${likely}${saved}</td>`;
 }
 const railTimes = ({ times }: Stats) =>
   /* HTML */ `<table class="stats-times">
@@ -214,15 +217,17 @@ export function statsMarkup(profile: LanguageProfile, progress: Progress, stats:
         'Tone score',
         'How the tone score works',
         /* HTML */ `<p>
-            How often you would get the tone right with all ${doors} doors to choose from.
+            How often you would get the tone right with all ${doors} doors to choose from. It is
+            estimated from your last 100 Tone Tower answers for each tone, without practice. The
+            first scores appear after about 50 answers in total.
           </p>
           <p>
-            It counts your last 100 Tone Tower answers for each tone, but not practice. The first
-            scores appear after about 50 answers in total.
+            <b>The range</b> after the score is a 95% confidence interval: about 95 times out of
+            100, such a range contains your real score. It gets smaller as you play.
           </p>
           <p>
-            ± is how far off the score could be. It gets smaller as you play. The arrow shows
-            whether you have been doing better or worse lately.
+            <b>An arrow</b> means your newer answers are better or worse than your older ones, and
+            the difference is too big to be chance (95% confidence).
           </p>`,
       )}
       ${olderRunsNote(profile, stats)}
@@ -237,9 +242,10 @@ export function statsMarkup(profile: LanguageProfile, progress: Progress, stats:
               'stats-speed',
               'Skyrail speed',
               'How the Skyrail speed works',
-              `<p>Your median time to get a word right. The time starts when the recording ends.</p>
+              `<p>Your median time to get a word right: you need less for half of the words and more for the other half. The time starts when the recording ends.</p>
               <p>Words you miss count as longer than the timer. It uses your last 100 words of each kind, without practice.</p>
-              <p>± is how far off the time could be. It gets smaller as you play.</p>`,
+              <p><b>The range</b> below the time is a 95% confidence interval: about 95 times out of 100, such a range contains your real median. It gets smaller as you play.</p>
+              <p><b>Faster or slower</b> means the difference to your older words is too big to be chance (95% confidence).</p>`,
             )}
             ${railTimes(stats)}
           </section>`

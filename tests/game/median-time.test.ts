@@ -19,7 +19,7 @@ test('without a time limit it is the plain median', () => {
   assert.deepEqual(medianTime(words(100)), {
     seconds: 5,
     longer: false,
-    margin: 0.6,
+    range: { low: 4, high: 6 },
     faster: null,
   });
 });
@@ -39,7 +39,7 @@ test('when most words are missed, the median is only known to be longer', () => 
   assert.deepEqual(medianTime(words(100, 3)), {
     seconds: 3,
     longer: true,
-    margin: null,
+    range: { low: 3, high: null },
     faster: null,
   });
 });
@@ -55,19 +55,23 @@ test('only the latest 100 words count, and a change has to be clear', () => {
   assert.deepEqual(medianTime([...slow, ...words(100)]), {
     seconds: 5,
     longer: false,
-    margin: 0.6,
+    range: { low: 4, high: 6 },
     faster: 4,
   });
   assert.equal(medianTime([...words(100), ...slow])?.faster, -4);
   assert.equal(medianTime([...words(100, Infinity, 0.4), ...words(100)])?.faster, null);
 });
 
-test('the margin shrinks with more words', () => {
-  const [few, many] = [words(20), words(100)].map((answers) =>
-    // The same spread of times for both
-    medianTime(
-      answers.map((answer) => ({ ...answer, seconds: answer.seconds * (100 / answers.length) })),
-    ),
+test('the range is the textbook interval, shrinks with more words, and can be open', () => {
+  // The same spread of times for both
+  const [few, many] = [20, 100].map((count) =>
+    medianTime(words(count).map((word) => ({ ...word, seconds: word.seconds * (100 / count) }))),
   );
-  assert.ok(few?.margin && many?.margin && few.margin > many.margin);
+  assert.ok(few?.range.high && many?.range.high);
+  assert.ok(few.range.high - few.range.low > many.range.high - many.range.low);
+  // Without a time limit, the exact interval for 100 words goes from the 40th to the 61st.
+  assert.ok(Math.abs(many.range.low - 4) <= 0.2 && Math.abs(many.range.high - 6.1) <= 0.2);
+  const hidden = medianTime(words(100, 5.2));
+  assert.equal(hidden?.seconds, 5);
+  assert.equal(hidden.range.high, null);
 });

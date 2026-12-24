@@ -112,7 +112,7 @@ html[data-language='cmn'] .stats-tones {
 }
 .stats-row {
   display: grid;
-  grid-template-columns: var(--tone-width) minmax(0, 1fr) 24px 24px 36px 10px;
+  grid-template-columns: var(--tone-width) minmax(0, 1fr) 24px 40px 34px 10px;
   align-items: center;
   gap: 7px;
   width: 100%;
@@ -288,9 +288,6 @@ html[data-language='cmn'] .stats-tones {
 .stats-times b {
   display: block;
   font-size: 16px;
-}
-.stats .stats-times b small {
-  display: inline;
 }
 .stats .guest-portrait {
   display: block;

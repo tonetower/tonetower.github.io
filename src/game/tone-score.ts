@@ -9,9 +9,9 @@ export interface ToneAnswer {
 }
 export interface ToneScore {
   score: number;
-  /** Eight times out of ten, the real score is within this distance. Unknown after 100. */
-  margin: number | null;
-  /** How much newer answers beat older ones, when that is more than chance. */
+  /** The 95% confidence interval, or null for a flawless 100 */
+  range: [low: number, high: number] | null;
+  /** How much newer answers beat older ones, when the difference is significant (95%). */
   change: number | null;
   /** Percent of answers for every tone, adding up to 100. The asked tone has the score. */
   shares: number[];
@@ -25,15 +25,13 @@ export const KEPT_ANSWERS = 2 * WINDOW;
 // and shows its wide margin; an arrow has to be surer.
 const FIRST_SCORE = { answers: 10, meetings: 1 };
 const FIRST_CHANGE = { answers: 20, meetings: 3 };
-// Chance alone moves a score, so a change has to be clearly larger than both margins.
-const SMALLEST_CHANGE = 10;
-const CLEAR_CHANGE = 1.5;
 const FULL_HOUSE = 40;
 // Before anything is known, each other tone counts as met in this many questions with two doors,
 // and as this strong. Tried out on simulated players.
 const PRIOR_MEETINGS = 2;
 const PRIOR_PULL = 0.1;
-const EIGHTY_PERCENT = 1.28;
+// Standard errors to each side of a 95% confidence interval
+const CONFIDENCE = 1.96;
 
 const isOpen = (doors: number, tone: number) => (doors & (1 << tone)) !== 0;
 const others = (asked: number, tones: number) =>
@@ -96,7 +94,7 @@ function estimate(asked: number, answers: readonly ToneAnswer[], tones: number) 
   }
   const slope = wrong.map((share) => -right * share);
   const spread = solve(information, slope).reduce((sum, x, i) => sum + x * slope[i], 0);
-  return { right, wrong, rivals, margin: 100 * EIGHTY_PERCENT * Math.sqrt(spread) };
+  return { right, wrong, rivals, margin: CONFIDENCE * Math.sqrt(spread) };
 }
 
 /** How much of what a first score needs is there, from 0 to 1. */
@@ -121,11 +119,9 @@ function scoreChange(asked: number, answers: readonly ToneAnswer[], tones: numbe
   if ([older, newer].some((part) => scoreReadiness(asked, part, tones, FIRST_CHANGE) < 1))
     return null;
   const [before, now] = [older, newer].map((part) => estimate(asked, part, tones));
-  const change = Math.round(100 * (now.right - before.right));
-  return Math.abs(change) >=
-    Math.max(SMALLEST_CHANGE, CLEAR_CHANGE * Math.hypot(before.margin, now.margin))
-    ? change
-    : null;
+  const change = now.right - before.right;
+  const significant = Math.abs(change) > Math.hypot(before.margin, now.margin);
+  return significant ? Math.round(100 * change) || null : null;
 }
 
 // Rounds the shares of the wrong tones so that the whole list adds up to 100.
@@ -164,7 +160,12 @@ export function toneScore(
   rivals.forEach((tone, i) => (shares[tone] = rounded[i]));
   return {
     score,
-    margin: flawless ? null : Math.max(1, Math.round(margin)),
+    range: flawless
+      ? null
+      : [
+          Math.max(0, Math.floor(100 * (right - margin))),
+          Math.min(100, Math.ceil(100 * (right + margin))),
+        ],
     change: scoreChange(asked, answers, tones),
     shares,
   };

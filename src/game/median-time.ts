@@ -12,23 +12,24 @@ export interface MedianTime {
   seconds: number;
   /** Fewer than half of the words were right within the time, so the median is longer. */
   longer: boolean;
-  /** Eight times out of ten, the real median is within this distance. */
-  margin: number | null;
-  /** Seconds saved since the older answers, when that is more than chance */
+  /** The 95% confidence interval. Without a high end, the time limits hide it. */
+  range: { low: number; high: number | null };
+  /** Seconds saved since the older answers, when the difference is significant (95%) */
   faster: number | null;
 }
 
 const WINDOW = 100;
 export const KEPT_TIMES = 2 * WINDOW;
 const FEWEST_ANSWERS = 20;
-// Chance alone moves a median, so a change has to be clearly larger than both margins.
-const SMALLEST_CHANGE = 0.3;
-const CLEAR_CHANGE = 1.5;
-const EIGHTY_PERCENT = 1.28;
+// Standard errors to each side of a 95% confidence interval
+const CONFIDENCE = 1.96;
 
 const tenths = (seconds: number) => Math.round(10 * seconds) / 10;
 
-/** When half of the words are done, and how far off that could be */
+/**
+ * When half of the words are done, with the confidence interval of Brookmeyer and Crowley (1982).
+ * On the log-log scale it is also right for few answers.
+ */
 function median(answers: readonly TimedAnswer[]) {
   // At the same moment, a right answer counts before a word that ran out of time.
   const sorted = answers.toSorted((a, b) => a.seconds - b.seconds || +b.right - +a.right);
@@ -40,36 +41,40 @@ function median(answers: readonly TimedAnswer[]) {
     const left = sorted.length - i;
     open *= 1 - 1 / left;
     if (left > 1) variance += 1 / (left * (left - 1));
-    const spread = EIGHTY_PERCENT * open * Math.sqrt(variance);
-    if (open - spread <= 0.5) reached.low ??= seconds;
+    // The last word closes the curve, and its logarithm no longer exists.
+    const spread = open > 0 ? (CONFIDENCE * Math.sqrt(variance)) / Math.abs(Math.log(open)) : 0;
+    if (open ** Math.exp(spread) <= 0.5) reached.low ??= seconds;
     if (open <= 0.5) reached.middle ??= seconds;
-    if (open + spread <= 0.5) reached.high ??= seconds;
+    if (open ** Math.exp(-spread) <= 0.5) reached.high ??= seconds;
   }
   const last = sorted.at(-1)?.seconds ?? 0;
-  const { low = 0, middle, high = last } = reached;
-  return { middle, margin: (high - low) / 2, last };
+  return { ...reached, low: reached.low ?? last, last };
 }
 
+// The interval of a difference from the two single intervals (Zou and Donner, 2008)
 function timeSaved(answers: readonly TimedAnswer[]) {
   const half = Math.floor(answers.length / 2);
   if (half < FEWEST_ANSWERS) return null;
   const [before, now] = [answers.slice(0, half), answers.slice(half)].map(median);
   if (before.middle === undefined || now.middle === undefined) return null;
-  const saved = tenths(before.middle - now.middle);
-  return Math.abs(saved) >=
-    Math.max(SMALLEST_CHANGE, CLEAR_CHANGE * Math.hypot(before.margin, now.margin))
-    ? saved
-    : null;
+  const saved = before.middle - now.middle;
+  const [slower, quicker] = saved > 0 ? [before, now] : [now, before];
+  if (quicker.high === undefined) return null;
+  const chance = Math.hypot(
+    Math.max(before.middle, now.middle) - slower.low,
+    quicker.high - Math.min(before.middle, now.middle),
+  );
+  return Math.abs(saved) > chance ? tenths(saved) || null : null;
 }
 
 /** The median time from the answers, oldest first, or null while there are too few. */
 export function medianTime(answers: readonly TimedAnswer[]): MedianTime | null {
   if (answers.length < FEWEST_ANSWERS) return null;
-  const { middle, margin, last } = median(answers.slice(-WINDOW));
+  const { low, middle, high, last } = median(answers.slice(-WINDOW));
   return {
     seconds: tenths(middle ?? last),
     longer: middle === undefined,
-    margin: middle === undefined ? null : Math.max(0.1, tenths(margin)),
-    faster: middle === undefined ? null : timeSaved(answers.slice(-KEPT_TIMES)),
+    range: { low: tenths(low), high: high === undefined ? null : tenths(high) },
+    faster: timeSaved(answers.slice(-KEPT_TIMES)),
   };
 }
