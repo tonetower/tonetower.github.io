@@ -28,6 +28,7 @@ test('reported recordings retain one spoken reading per voice and private notes 
     [149277012, 'kwok3 zoeng1'],
     [90889633, 'ngau2 daa2'],
     [58225730, 'zi6 si1'],
+    [90699779, 'nat1'],
   ] as const) {
     const row = get(id);
     assert.ok(row);
@@ -42,6 +43,7 @@ test('reported recordings retain one spoken reading per voice and private notes 
   assert.deepEqual(get(90442989)?.alternateJyutping, [['on3', 'ziu3']]);
   assert.equal(get(90889633)?.transcription, 'au2 daa2');
   assert.deepEqual(get(90889633)?.alternateJyutping, [['au2', 'daa2']]);
+  assert.deepEqual(get(90699779)?.alternateJyutping, [['lat1']]);
   assert.equal(get(58225730)?.text, '自私');
   assert.equal(get(58225730)?.transcription, 'zi6 si1');
   assert.equal(get(91987345)?.toneEvidence?.status, 'corrected');

@@ -730,6 +730,19 @@
       "recordingSha256": "37997c14e04b32cef4b0e09457a530485e29980cedfc796ad9dae05eb6d1f83a",
       "contentSha256": "d4af5b36b4905f3aa77e0d3e24bd21470538ae74af78782f18b87880eeaa0ef9",
       "pronunciationId": "word-commons-58225730-2"
+    },
+    "commons-90699779": {
+      "status": "approved",
+      "reviewer": "Catalog curation",
+      "reviewedAt": "2026-12-24T01:31:26.501Z",
+      "reason": "#64 Listener: nat1. Accept lat1 for full spelling.",
+      "correction": true,
+      "realizedTones": [1],
+      "recordedJyutping": ["nat1"],
+      "alternateJyutping": [["lat1"]],
+      "recordingSha256": "47bc0b96835e6c1815a0bca6f706c14b3599e3e89ffe73fe9aada534399a37ec",
+      "contentSha256": "8d9c51a99b09f18ff7d016530f6433d6174f0e5971862b040290d85ed6b31b25",
+      "pronunciationId": "word-commons-90699779"
     }
   }
 }
