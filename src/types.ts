@@ -149,6 +149,8 @@ export interface Transcription {
   parse?: (value: unknown) => { base: string; tone: number }[] | null;
   format: (value: string) => string;
   withoutTones: (value: string) => string;
+  // For languages whose spelling keeps the dictionary tone when speech changes it.
+  withTone?: (transcription: string, tone: Tone) => string;
   practiceSpelling: (value: string, focus?: SpellingFocus) => string;
   normalizeAnswer: (value: unknown, full?: boolean) => string | null;
   evaluate: (
@@ -340,6 +342,7 @@ export interface Run {
   evaluateSpelling(value: unknown): boolean | null;
   expectedParts(): string[];
   expected(): string;
+  spokenParts(): string[] | null;
   timeLimit(): number;
   markAssisted(): void;
   next(): ExerciseRow | false;

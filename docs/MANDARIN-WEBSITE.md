@@ -41,7 +41,8 @@ reading do not create a pronunciation ambiguity; ordinary definitions are
 preferred over surname/variant-only entries. Unresolved readings, missing matches,
 and invalid/missing MP3s stay outside the playable catalog.
 
-Skyrail uses dictionary Pinyin. Tone Tower starts with the same tones and applies
+Skyrail shows dictionary Pinyin and also accepts the spoken tones, with both
+shown (bù → bú) where they differ. Tone Tower starts with the same tones and applies
 common connected-speech changes: third tone before third tone, 一, and 不.
 For example, 你好 remains `ni3 hao3` for spelling and normally has `2 3` listening
 answers. Longer third-tone sequences need prosodic grouping, so their uncertain

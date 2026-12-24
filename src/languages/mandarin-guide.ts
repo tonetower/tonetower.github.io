@@ -591,8 +591,8 @@ export function mandarinGuide(
         <summary>Which tone does the game expect when speech changes it?</summary>
         <p>
           For <b>nǐ hǎo</b>, Tone Tower asks for the rising second tone normally heard on the first
-          syllable. Skyrail expects the dictionary spelling <b>nǐ hǎo</b>. Feedback shows both when
-          they differ.
+          syllable. Skyrail accepts both the dictionary spelling <b>nǐ hǎo</b> and the spoken
+          <b>ní hǎo</b>, and shows both after your answer.
         </p>
         <p>
           Spoken-tone labels can be automatic estimates from dictionary readings and common tone

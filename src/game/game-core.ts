@@ -6,6 +6,7 @@ import type {
   RunInput,
   ExerciseRow,
   Run,
+  Syllable,
   Tone,
   RunSnapshot,
 } from '../types.ts';
@@ -309,6 +310,22 @@ function recordingSignature(word: ExerciseRow) {
   ]);
 }
 
+function spokenTranscription(syllable: Syllable, profile: LanguageProfile) {
+  const { transcription, tone, dictionaryTone = tone, toneEligible } = syllable;
+  return tone === dictionaryTone || toneEligible === false
+    ? transcription
+    : (profile.withTone?.(transcription, tone) ?? transcription);
+}
+
+// Every way to write the answer with some of its syllables as they are said.
+function spokenAnswers(written: string[], spoken: string[] = []) {
+  let answers: string[][] = [written];
+  spoken.forEach((part, i) => {
+    if (part !== written[i]) answers = answers.flatMap((parts) => [parts, parts.with(i, part)]);
+  });
+  return answers.slice(1);
+}
+
 export function createRun(
   input: RunInput = {},
   words: ExerciseRow[] = [],
@@ -395,6 +412,10 @@ export function createRun(
     const chance = heartDropChance(lives, maxLives ?? 0, lastHeartChances[difficulty]);
     return chance > 0 && heartRandom() < chance;
   }
+  const typedPart = (transcription: string) =>
+    config.practice && config.challenge === 'tide'
+      ? profile.practiceSpelling(transcription, config.spellingFocus)
+      : transcription;
   const run: Run = {
     config,
     profile,
@@ -438,11 +459,13 @@ export function createRun(
       return this.promptState === 'ready' && heartAhead;
     },
     expectedParts() {
-      return this.targets.map((i) =>
-        config.practice && config.challenge === 'tide'
-          ? profile.practiceSpelling(this.word.syllables[i].transcription, config.spellingFocus)
-          : this.word.syllables[i].transcription,
-      );
+      return this.targets.map((i) => typedPart(this.word.syllables[i].transcription));
+    },
+    // The asked syllables as they are said, when a tone differs from the dictionary.
+    spokenParts() {
+      const syllables = this.targets.map((i) => this.word.syllables[i]);
+      const spoken = syllables.map((s) => spokenTranscription(s, profile));
+      return spoken.some((part, i) => part !== syllables[i].transcription) ? spoken : null;
     },
     evaluateSpelling(value: unknown) {
       return profile.evaluate(
@@ -450,7 +473,10 @@ export function createRun(
         this.expectedParts(),
         config.variant === 'full',
         config.practice ? config.spellingFocus : 'full',
-        this.word.alternateJyutping?.map((parts) => this.targets.map((i) => parts[i])),
+        [
+          ...(this.word.alternateJyutping?.map((parts) => this.targets.map((i) => parts[i])) ?? []),
+          ...spokenAnswers(this.expectedParts(), this.spokenParts()?.map(typedPart)),
+        ],
       );
     },
     expected() {

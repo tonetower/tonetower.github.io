@@ -211,7 +211,7 @@ test('common catalog separates dictionary spelling, heard tones, scripts and con
     rows,
     { profile: mandarin },
   );
-  assert.equal(spelling.answer('ni2 hao3').correct, false);
+  assert.equal(spelling.answer('ni2 hao3').correct, true);
   spelling.next();
   assert.equal(spelling.answer('nǐ hǎo').correct, true);
   assert.throws(() => catalogRows(catalog, cantonese), /Unsupported/);

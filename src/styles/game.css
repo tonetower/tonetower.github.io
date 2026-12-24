@@ -142,6 +142,9 @@
   color: var(--cream);
   min-height: 24px;
 }
+.written-tone {
+  opacity: 0.7;
+}
 .word-prompt:not([data-letters]) .prompt-syllable {
   max-width: calc(100% / var(--syllables) - var(--syllable-gap));
 }
@@ -158,6 +161,14 @@
 #app[data-world='tide'] .word-prompt[data-long] .prompt-romanization {
   white-space: normal;
   overflow-wrap: anywhere;
+}
+/* Both spellings of a syllable go below each other where they do not fit side by side. */
+#app[data-world='tide'] .prompt-romanization:has(> .written-tone) {
+  white-space: normal;
+  overflow-wrap: normal;
+  line-height: 1.1;
+  width: max-content;
+  max-width: calc(100cqw / var(--syllables) - var(--syllable-gap));
 }
 .prompt-gloss {
   --gloss-lines: 3;

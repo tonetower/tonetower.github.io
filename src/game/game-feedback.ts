@@ -36,13 +36,15 @@ export function gameFeedback(
   };
   function railFeedback() {
     const review = phase === 'review';
+    const spoken = review && run.spokenParts();
     const text = audioFailed
       ? timedPrompt
         ? 'Recording unavailable. The clock is still running. Replay to retry.'
         : 'Recording unavailable. Replay to retry.'
       : review
         ? (run.lastFailure === 'timeout' ? 'Time’s up. The answer is ' : 'The answer is ') +
-          run.targets.map((i) => profile.format(run.word.syllables[i].transcription)).join(' ')
+          run.targets.map((i) => profile.format(run.word.syllables[i].transcription)).join(' ') +
+          (spoken ? ', said ' + spoken.map(profile.format).join(' ') : '')
         : '';
     return feedbackMarkup('rail', text);
   }
