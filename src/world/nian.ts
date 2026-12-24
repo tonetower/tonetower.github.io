@@ -16,8 +16,8 @@ import {
 import { brush, cached, disc, stamp, type Context } from './paint.ts';
 // A young Nian, the beast of the New Year tales. It hides from light and noise behind wrong doors,
 // and by the time the whole tower shines it has learnt to dance.
-export type NianMood = 'sneaky' | 'roar' | 'smug' | 'happy' | 'sad';
-export interface NianPose {
+type NianMood = 'sneaky' | 'roar' | 'smug' | 'happy' | 'sad';
+interface NianPose {
   time?: number;
   reduced?: boolean;
   mood?: NianMood;

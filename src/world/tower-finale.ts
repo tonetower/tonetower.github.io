@@ -40,7 +40,10 @@ import {
   thread,
   type Context,
 } from './paint.ts';
-import { drawCloud, drawHeaven, paintRock, viewOf } from './sky.ts';
+import { drawCloud } from './clouds.ts';
+import { paintRock } from './isles.ts';
+import { drawHeaven } from './sky.ts';
+import { viewOf } from './views.ts';
 import { drawSprout } from './sprout.ts';
 import { drawSpringSign } from './spring-sign.ts';
 // The top of the tower. The last lantern flies up the outside, through all five skies, to somebody

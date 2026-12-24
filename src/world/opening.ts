@@ -4,7 +4,9 @@ import { GATE, paintHeavenGate } from './heaven-gate.ts';
 import { HOME } from './home-layout.ts';
 import { drawHome } from './home-world.ts';
 import { WIDTH, brush, cached, clamp, disc, glow, stamp, wrap, type Context } from './paint.ts';
-import { drawCloud, drawCloudSea, drawHeaven, paintRock, type Heaven } from './sky.ts';
+import { drawCloud, drawCloudSea } from './clouds.ts';
+import { paintRock } from './isles.ts';
+import { drawHeaven, type Heaven } from './sky.ts';
 import { drawToneLantern } from './tone-light.ts';
 // Three pictures that tell why anybody would climb a tower or build bridges
 

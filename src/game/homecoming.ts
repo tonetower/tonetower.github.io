@@ -2,7 +2,7 @@ import type { GuestName, LanguageProfile, Progress, Run, ZodiacAnimal } from '..
 // Three ways to play with four levels each: every win brings home an animal of its own.
 // Read level by level, they are in the order of the old race.
 
-export type Way = 'tone' | 'spelling' | 'full';
+type Way = 'tone' | 'spelling' | 'full';
 export const LEVELS = ['easy', 'normal', 'hard', 'extreme'];
 const PRIZES: Record<Way, readonly ZodiacAnimal[]> = {
   tone: ['rat', 'rabbit', 'horse', 'rooster'],

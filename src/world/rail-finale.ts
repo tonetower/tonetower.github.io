@@ -29,7 +29,10 @@ import {
   thread,
   type Context,
 } from './paint.ts';
-import { drawHeaven, drawKoi, paintRock, viewOf } from './sky.ts';
+import { paintRock } from './isles.ts';
+import { drawHeaven } from './sky.ts';
+import { drawKoi } from './sky-animals.ts';
+import { viewOf } from './views.ts';
 import { drawTram, seatAt } from './skyrail-tram.ts';
 import { drawTramStop } from './skyrail-world.ts';
 import { drawSprout } from './sprout.ts';

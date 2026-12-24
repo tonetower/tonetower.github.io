@@ -4,7 +4,7 @@ import { languagePages, site } from '../site.ts';
 import { P } from '../world/palette.ts';
 import { paintFinest } from '../world/paint.ts';
 import { drawWorld } from '../world/pixel-world.ts';
-import { skyColor } from '../world/sky.ts';
+import { skyColor } from '../world/views.ts';
 import { drawFirework } from '../world/fireworks.ts';
 import { STILL, drawFinale } from '../world/world-finale.ts';
 import { createRailJourney } from '../world/rail-journey.ts';

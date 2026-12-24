@@ -18,7 +18,9 @@ import {
   type Context,
 } from './paint.ts';
 import { drawNian } from './nian.ts';
-import { drawHeaven, paintRock, viewOf, type Heaven } from './sky.ts';
+import { paintRock } from './isles.ts';
+import { drawHeaven, type Heaven } from './sky.ts';
+import { viewOf } from './views.ts';
 import { drawSprout } from './sprout.ts';
 import { drawToneLantern } from './tone-light.ts';
 import { drawFloorGauge, drawFloorSign, drawTowerHearts } from './tower-details.ts';

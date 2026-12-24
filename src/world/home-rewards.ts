@@ -6,7 +6,7 @@ import { HOME } from './home-layout.ts';
 import { drawNian } from './nian.ts';
 import { M } from './palette.ts';
 import { along, brush, glow, thread, wrap, type Context } from './paint.ts';
-import { drawCloud } from './sky.ts';
+import { drawCloud } from './clouds.ts';
 import { drawHeart } from './tower-details.ts';
 // Everybody who has moved in at home, and how festive it looks there.
 

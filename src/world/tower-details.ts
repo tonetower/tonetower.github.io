@@ -109,13 +109,13 @@ export function drawTowerHearts(
   {
     x = HEARTS_BESIDE_SIGN,
     y = 5,
-    scale = 2,
     dropSource,
-  }: { x?: number; y?: number; scale?: number; dropSource?: Point } = {},
+  }: { x?: number; y?: number; dropSource?: Point } = {},
 ) {
   if (s.lives === undefined) return;
   const r = brush(ctx),
-    max = s.maxLives || 4;
+    max = s.maxLives || 4,
+    scale = 2;
   const width = s.lives === null ? 24 : max * (scale * 5 + 3) - 3;
   // An opaque plaque separates the HUD from masonry, banners and moving scenery.
   r(x - 6, y - 4, width + 12, scale * 4 + 8, P.dark);

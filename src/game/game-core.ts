@@ -27,14 +27,13 @@ const lastHeartChances: Readonly<Record<string, number>> = TOWER_LAST_HEART_CHAN
 // Every twenty steps a run gets a new place and, on the rails, less time.
 const STAGE_LENGTH = 20;
 // Seconds for one word at every stage of the line, and the bridge from which whole words are asked
-export const RAIL_PACE: Readonly<
-  Record<string, { seconds: readonly number[]; wholeFrom: number }>
-> = Object.freeze({
-  easy: { seconds: [15, 13, 11, 9, 8, 7], wholeFrom: 40 },
-  normal: { seconds: [12, 11, 10, 8, 7, 6], wholeFrom: 40 },
-  hard: { seconds: [9, 8, 7, 6, 5, 4], wholeFrom: 0 },
-  extreme: { seconds: [7, 6, 5, 4, 4, 3], wholeFrom: 0 },
-});
+const RAIL_PACE: Readonly<Record<string, { seconds: readonly number[]; wholeFrom: number }>> =
+  Object.freeze({
+    easy: { seconds: [15, 13, 11, 9, 8, 7], wholeFrom: 40 },
+    normal: { seconds: [12, 11, 10, 8, 7, 6], wholeFrom: 40 },
+    hard: { seconds: [9, 8, 7, 6, 5, 4], wholeFrom: 0 },
+    extreme: { seconds: [7, 6, 5, 4, 4, 3], wholeFrom: 0 },
+  });
 // A whole word with more syllables than this gets one more second for each of them.
 const SHORT_WORD = 2;
 const stagesOf = (length: number) =>

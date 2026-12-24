@@ -74,7 +74,7 @@ const telexTones: Readonly<Record<string, VietnameseTone>> = {
 // Reads one typed syllable as written Vietnamese, Telex or VNI. The three can be told
 // apart because no syllable ends in s, r or x, or contains f, j, w or z. A modifier may
 // follow any later letter, as keyboards allow, so `truongw` has more than one reading.
-export function readTypedSyllable(text: string): { bases: string[]; tone: VietnameseTone } | null {
+function readTypedSyllable(text: string): { bases: string[]; tone: VietnameseTone } | null {
   let tone: VietnameseTone = 'ngang',
     marked = false,
     bases = [''];
@@ -130,7 +130,7 @@ export function readTypedSyllable(text: string): { bases: string[]; tone: Vietna
 // Northern speech, which the recordings follow, does not separate d, gi and r, s and x,
 // or ch and tr. An answer may use any spelling of the sound that was heard. Open i and y
 // are two conventions for one spelling: hy vọng, hi vọng.
-export function soundOf(base: string): string {
+function soundOf(base: string): string {
   let sound = base;
   if (sound.startsWith('gi')) {
     const rest = sound.slice(2);

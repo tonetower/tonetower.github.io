@@ -36,7 +36,8 @@ import {
   type Lamp,
 } from './paint.ts';
 import { drawSprout, type Mood, type SproutPose } from './sprout.ts';
-import { viewOf, type Heaven } from './sky.ts';
+import { type Heaven } from './sky.ts';
+import { viewOf } from './views.ts';
 import {
   GALLERY,
   GROUND,

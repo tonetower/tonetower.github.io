@@ -34,7 +34,8 @@ import {
   type Context,
   type Lamp,
 } from './paint.ts';
-import { drawSkyLantern, viewOf, type Heaven } from './sky.ts';
+import { drawSkyLantern, type Heaven } from './sky.ts';
+import { viewOf } from './views.ts';
 import { drawSprout, type SproutPose } from './sprout.ts';
 import { COMPANY_SECONDS, LOST_SECONDS, REST_AFTER_SECONDS } from './world-motion.ts';
 import { JETTY, LANDING_START, doorSlots, stageOf, type Slot } from './tower-layout.ts';

@@ -40,18 +40,11 @@ import {
 } from './paint.ts';
 import { RAIL_SPAN } from './rail-journey.ts';
 import { drawTram, seatAt } from './skyrail-tram.ts';
-import {
-  RAIN,
-  drawCloudSea,
-  drawIsle,
-  drawKoi,
-  drawRain,
-  drawSkyLantern,
-  paintHeaven,
-  paintRock,
-  viewOf,
-  type LanternPlace,
-} from './sky.ts';
+import { drawCloudSea } from './clouds.ts';
+import { drawIsle, paintRock } from './isles.ts';
+import { drawRain, drawSkyLantern, paintHeaven, type LanternPlace } from './sky.ts';
+import { drawKoi } from './sky-animals.ts';
+import { RAIN, viewOf } from './views.ts';
 import type { Mood } from './sprout.ts';
 import { drawContour } from './tone-light.ts';
 import { HEARTS_BESIDE_SIGN, drawLabel, drawStepSign, drawTowerHearts } from './tower-details.ts';

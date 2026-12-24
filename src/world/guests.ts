@@ -797,7 +797,7 @@ function paintGuest(ctx: Context, name: GuestName, look: Look) {
   ctx.restore();
 }
 
-export interface GuestPose {
+interface GuestPose {
   x: number;
   y: number;
   time?: number;

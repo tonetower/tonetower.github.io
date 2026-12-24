@@ -43,7 +43,10 @@ import {
 } from './paint.ts';
 import { drawFallingPetals, plumTree } from './plum-tree.ts';
 import { drawTram } from './skyrail-tram.ts';
-import { drawCloudSea, drawHeaven, paintRock, viewOf } from './sky.ts';
+import { drawCloudSea } from './clouds.ts';
+import { paintRock } from './isles.ts';
+import { drawHeaven } from './sky.ts';
+import { viewOf } from './views.ts';
 import { drawSprout } from './sprout.ts';
 // The first screen: the tower on one isle, on the other the station with its rails on stilts, and a
 // red bridge between them.

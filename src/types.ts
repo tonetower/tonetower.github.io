@@ -1,7 +1,6 @@
 // Shared contracts. External JSON is validated before it enters these interfaces.
 export type Tone = number | string;
 export type Challenge = 'tone' | 'tide';
-export type Difficulty = 'easy' | 'normal' | 'hard' | 'extreme';
 export type SpellingFocus = 'initials' | 'finals' | 'full';
 export type Forms = Record<string, string>;
 export interface Syllable {
@@ -86,7 +85,7 @@ export interface ToneReference {
   recordingId: string;
   targetIndex: number;
 }
-export interface Availability {
+interface Availability {
   ready: boolean;
   mode?: 'beta' | 'reviewed';
   missing?: string[];

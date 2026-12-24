@@ -24,7 +24,8 @@ import {
   type Context,
   type Lamp,
 } from './paint.ts';
-import { viewOf, type Heaven } from './sky.ts';
+import { type Heaven } from './sky.ts';
+import { viewOf } from './views.ts';
 import { drawSprout } from './sprout.ts';
 import { drawLanternArrival } from './tower-landing.ts';
 import { STAIR_SECONDS, drawStairArrival } from './tower-room.ts';

@@ -104,7 +104,7 @@ function drawRedLantern(ctx: Context, x: number, y: number, light: number) {
 
 const WRITING = 2.8;
 const FLIGHT = 1.3;
-export const WRITTEN = WRITING + FLIGHT;
+const WRITTEN = WRITING + FLIGHT;
 export function drawSpringSign(
   ctx: Context,
   t: number,

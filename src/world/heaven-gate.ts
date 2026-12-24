@@ -1,7 +1,7 @@
 import { eave, hangingLantern, moonGate } from './architecture.ts';
 import { ACCENTS, M, materialsOf } from './palette.ts';
 import { brush, disc, settleDusk, type Context } from './paint.ts';
-import { viewOf } from './sky.ts';
+import { viewOf } from './views.ts';
 // The South Gate of Heaven, a round moon gate: whoever walks through it has arrived.
 
 const SKY = 5;

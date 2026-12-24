@@ -20,7 +20,7 @@ import {
   type Context,
 } from './paint.ts';
 import { plumTree } from './plum-tree.ts';
-import { drawCloud } from './sky.ts';
+import { drawCloud } from './clouds.ts';
 import { drawSprout, type SproutPose } from './sprout.ts';
 // The last train home before New Year. It gains something at every landing and never loses it again.
 

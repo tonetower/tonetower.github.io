@@ -13,7 +13,9 @@ import {
   wrap,
   type Context,
 } from './paint.ts';
-import { besideMoon, drawCloud, drawSkyLantern, viewOf } from './sky.ts';
+import { drawCloud } from './clouds.ts';
+import { besideMoon, drawSkyLantern } from './sky.ts';
+import { viewOf } from './views.ts';
 // What both endings are made of.
 
 export type Moon = readonly [x: number, y: number, radius: number];
