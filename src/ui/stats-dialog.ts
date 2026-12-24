@@ -63,7 +63,7 @@ function toneRow(profile: LanguageProfile, stats: Stats, asked: number) {
         ${heading}
         <span>
           <span class="stats-waiting"><i style="width:${percent(100 * ready)}"></i></span>
-          <small>Play more to see your score</small>
+          <small>${playLink('tone', 'Play Tone Tower')} to see your score</small>
         </span>
       </div>
     </li>`;
@@ -116,7 +116,8 @@ function olderRunsNote({ tones }: LanguageProfile, stats: Stats) {
 const TASK_NAMES = { syllable: 'One syllable', word: 'Whole words' };
 function timeCell(answers: readonly TimedAnswer[]) {
   const time = medianTime(answers);
-  if (!time) return '<td>–<small>Play more</small></td>';
+  if (!time)
+    return `<td class="is-waiting">–<small>${playLink('tide', 'Play Skyrail')}</small></td>`;
   const { seconds, longer, range, faster } = time;
   const { low, high } = range;
   const likely =

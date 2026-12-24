@@ -372,8 +372,9 @@ function showStats() {
     },
     (challenge) => {
       dialog.close();
+      // Only selects the game, so that the player can still choose the level.
       home(challenge);
-      required(app, '#start-adventure').click();
+      required(app, '#start-adventure').focus();
     },
   );
 }

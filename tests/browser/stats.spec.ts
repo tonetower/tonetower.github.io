@@ -53,7 +53,7 @@ async function openStats(page: Page, saved = true) {
 
 test('a new player sees what to do, and nothing that looks like a result', async ({ page }) => {
   await openStats(page, false);
-  await expect(page.getByText('Play more to see your score')).toHaveCount(6);
+  await expect(page.getByText('Play Tone Tower to see your score')).toHaveCount(6);
   await expect(page.locator('.stats-row[aria-expanded]')).toHaveCount(0);
   await expect(page.locator('.stats-times')).not.toContainText(/\d/);
   await expect(page.locator('.stats-note')).toHaveCount(0);
@@ -70,7 +70,7 @@ test('scores, changes, best runs and totals come from the saves', async ({ page 
   await expect(rows.nth(0).locator('strong')).toHaveText('100');
   await expect(rows.nth(0)).not.toContainText('–');
   await expect(rows.nth(1).locator('.stats-change')).toContainText(/up\s*(2|3)\d/);
-  await expect(rows.nth(2)).toContainText('Play more to see your score');
+  await expect(rows.nth(2)).toContainText('Play Tone Tower to see your score');
   await expect(rows.nth(4).locator('small').first()).toHaveText(/^range \d+–\d+$/);
   await expect(page.locator('.stats-note')).toContainText('older runs don’t count here');
   const speed = page.locator('.stats-times');
@@ -78,7 +78,7 @@ test('scores, changes, best runs and totals come from the saves', async ({ page 
     /3\.4 s3\.4–3\.4 s▼ 1\.8 s faster\s*4\.6 s4\.6–4\.6 s$/,
   );
   await expect(speed.getByRole('row', { name: /^Whole words/ })).toHaveText(
-    /–Play more\s*over 6\.0 s5\.0 s or more$/,
+    /–Play Skyrail\s*over 6\.0 s5\.0 s or more$/,
   );
   const tower = page.getByRole('row', { name: /^Tone Tower/ });
   await expect(tower).toContainText('9 runs');
@@ -145,20 +145,32 @@ test('playing the tower fills the statistics', async ({ page }) => {
     .toEqual([1, 1]);
 });
 
-for (const [game, info] of [
-  ['Tone Tower', 'How the tone score works'],
-  ['Skyrail', 'How the Skyrail speed works'],
+for (const [game, info, place, start] of [
+  ['Tone Tower', 'How the tone score works', '.stats-tones', 'Enter Tone Tower'],
+  ['Skyrail', 'How the Skyrail speed works', '.stats-times', 'Board Skyrail'],
 ] as const)
-  test(`the info starts ${game}`, async ({ page }) => {
+  test(`links in the stats select ${game} without starting it`, async ({ page }) => {
+    const other = page.locator(`[data-destination="${game === 'Skyrail' ? 'tone' : 'rail'}"]`);
+    const ready = async () => {
+      await expect(page.getByRole('dialog', { name: 'Your stats' })).toBeHidden();
+      await expect(page.locator('#destination-title')).toHaveText(game);
+      await expect(page.getByRole('button', { name: start })).toBeFocused();
+      await expect(page.getByRole('button', { name: start })).toBeInViewport();
+    };
     await openStats(page, false);
     await page.getByRole('button', { name: info }).click();
-    await page.getByRole('button', { name: `Play ${game}` }).click();
-    await expect(page.getByRole('dialog', { name: 'Your stats' })).toBeHidden();
-    await expect(page.locator('#app')).toHaveAttribute('data-practice', 'false');
-    await expect(page.locator('[data-tone]').first()).toBeVisible({
-      visible: game === 'Tone Tower',
-    });
-    await expect(page.locator('#transcription-answer')).toHaveCount(game === 'Skyrail' ? 1 : 0);
+    const explanation = page.locator('.stats-explanation:visible');
+    await explanation.getByRole('button', { name: `Play ${game}` }).click();
+    await ready();
+
+    await other.click();
+    await page.locator('#open-stats').click();
+    await page
+      .locator(place)
+      .getByRole('button', { name: `Play ${game}` })
+      .first()
+      .click();
+    await ready();
   });
 
 for (const [language, tones, second] of [
