@@ -1,7 +1,8 @@
 import { LEVELS, WAYS, prizesOf, winsOf, type Way } from '../game/homecoming.ts';
 import { scoreReadiness, toneScore, type ToneScore } from '../game/tone-score.ts';
-import type { Stats } from '../persistence/stats.ts';
-import type { ChallengeRecord, LanguageProfile, Progress, Tone } from '../types.ts';
+import { medianTime, type TimedAnswer } from '../game/median-time.ts';
+import { RAIL_TASKS, RAIL_WAYS, type Stats } from '../persistence/stats.ts';
+import type { Challenge, ChallengeRecord, LanguageProfile, Progress, Tone } from '../types.ts';
 import { escape, queryAll, required } from './dom.ts';
 import { guestPortrait } from './guest-portrait.ts';
 import { toneDefinition, toneSymbolMarkup } from './tone-presentation.ts';
@@ -47,6 +48,9 @@ function breakdown(profile: LanguageProfile, asked: number, { shares }: ToneScor
     }`;
 }
 
+const changeMarkup = (better: boolean, up: boolean, text: string) =>
+  `<span class="stats-change${better ? '' : ' is-down'}"><span aria-hidden="true">${up ? '▲' : '▼'}</span>${text}</span>`;
+
 function toneRow(profile: LanguageProfile, stats: Stats, asked: number) {
   const { tones } = profile;
   const answers = stats.answers[asked];
@@ -59,16 +63,19 @@ function toneRow(profile: LanguageProfile, stats: Stats, asked: number) {
         ${heading}
         <span>
           <span class="stats-waiting"><i style="width:${percent(100 * ready)}"></i></span>
-          <small>Play more to see your score</small>
+          <small>${playLink('tone', 'Play Tone Tower')} to see your score</small>
         </span>
       </div>
     </li>`;
   }
-  const { score, margin, change } = result;
-  const low = Math.max(0, score - (margin ?? 0));
-  const high = Math.min(100, score + (margin ?? 0));
+  const { score, range, change } = result;
+  const [low, high] = range ?? [score, score];
   const moved = change
-    ? `<span class="stats-change${change < 0 ? ' is-down' : ''}"><span aria-hidden="true">${change > 0 ? '▲' : '▼'}</span><span class="sr-only">${change > 0 ? 'up' : 'down'}</span> ${Math.abs(change)}</span>`
+    ? changeMarkup(
+        change > 0,
+        change > 0,
+        `<span class="sr-only">${change > 0 ? 'up' : 'down'}</span> ${Math.abs(change)}`,
+      )
     : '<span></span>';
   return /* HTML */ `<li>
     <button
@@ -82,7 +89,7 @@ function toneRow(profile: LanguageProfile, stats: Stats, asked: number) {
         <i style="left:${low}%;width:${high - low}%"></i><b style="left:${score}%"></b>
       </span>
       <strong>${score}</strong>
-      <small>${margin === null ? '' : '±' + margin}</small>
+      <small>${range ? `<span class="sr-only">range </span>${low}–${high}` : ''}</small>
       ${moved}
       <span class="stats-chevron" aria-hidden="true">›</span>
     </button>
@@ -105,6 +112,66 @@ function olderRunsNote({ tones }: LanguageProfile, stats: Stats) {
     ? '<p class="stats-note">Your older runs don’t count here, because the game didn’t save their tones yet.</p>'
     : '';
 }
+
+const TASK_NAMES = { syllable: 'One syllable', word: 'Whole words' };
+function timeCell(answers: readonly TimedAnswer[]) {
+  const time = medianTime(answers);
+  if (!time)
+    return `<td class="is-waiting">–<small>${playLink('tide', 'Play Skyrail')}</small></td>`;
+  const { seconds, longer, range, faster } = time;
+  const { low, high } = range;
+  const likely =
+    high === null
+      ? `<small>${low.toFixed(1)} s or more</small>`
+      : `<small>${low.toFixed(1)}–${high.toFixed(1)} s</small>`;
+  const saved = faster
+    ? changeMarkup(
+        faster > 0,
+        // The arrow follows the number: faster means fewer seconds.
+        faster < 0,
+        ` ${Math.abs(faster).toFixed(1)} s ${faster > 0 ? 'faster' : 'slower'}`,
+      )
+    : '';
+  return `<td><b>${longer ? 'over ' : ''}${seconds.toFixed(1)} s</b>${likely}${saved}</td>`;
+}
+const railTimes = ({ times }: Stats) =>
+  /* HTML */ `<table class="stats-times">
+    <thead>
+      <tr>
+        <td></td>
+        <th scope="col">without tones</th>
+        <th scope="col">with tones</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${RAIL_TASKS.map(
+        (task) =>
+          `<tr><th scope="row">${TASK_NAMES[task]}</th>${RAIL_WAYS.map((way) => timeCell(times[way][task])).join('')}</tr>`,
+      ).join('')}
+    </tbody>
+  </table>`;
+
+const wikipedia = (article: string, text: string) =>
+  `<a href="https://en.wikipedia.org/wiki/${article}" target="_blank" rel="noopener">${text}</a>`;
+
+const playLink = (challenge: Challenge, text: string) =>
+  `<button type="button" class="stats-play" data-stats-play="${challenge}">${text}</button>`;
+
+/** A heading with a small "i" that opens an explanation */
+const explainedHeading = (id: string, title: string, about: string, explanation: string) =>
+  /* HTML */ `<div class="stats-heading">
+      <h3 id="${id}">${title}</h3>
+      <button
+        type="button"
+        class="stats-explain"
+        aria-label="${about}"
+        aria-expanded="false"
+        aria-controls="${id}-explanation"
+      >
+        <span>i</span>
+      </button>
+    </div>
+    <div id="${id}-explanation" class="stats-explanation" hidden>${explanation}</div>`;
 
 const WAY_NAMES: Record<Way, string> = {
   tone: 'Tone Tower',
@@ -155,34 +222,71 @@ export function statsMarkup(profile: LanguageProfile, progress: Progress, stats:
   return /* HTML */ `<div class="stats">
     <h2 id="dialog-title">Your stats</h2>
     <section aria-labelledby="stats-score">
-      <div class="stats-heading">
-        <h3 id="stats-score">Tone score</h3>
-        <button
-          type="button"
-          id="explain-score"
-          aria-label="How the tone score works"
-          aria-expanded="false"
-          aria-controls="score-explanation"
-        >
-          <span>i</span>
-        </button>
-      </div>
-      <div id="score-explanation" hidden>
-        <p>How often you would get the tone right with all ${doors} doors to choose from.</p>
-        <p>
-          It counts your last 100 Tone Tower answers for each tone, but not practice. The first
-          scores appear after about 50 answers in total.
-        </p>
-        <p>
-          ± is how far off the score could be. It gets smaller as you play. The arrow shows whether
-          you have been doing better or worse lately.
-        </p>
-      </div>
+      ${explainedHeading(
+        'stats-score',
+        'Tone score',
+        'How the tone score works',
+        /* HTML */ `<p>
+            <b>The score</b> is how often you would get the tone right with all ${doors} doors to
+            choose from. Fewer doors are easier, so it is estimated with a
+            ${wikipedia('Luce%27s_choice_axiom', 'choice model by Luce')}, from your last 100 Tone
+            Tower answers for the tone. Practice does not count.
+          </p>
+          <p>
+            ${playLink('tone', 'Play Tone Tower')} to get your scores. A tone needs 10 answers, and
+            every other tone must have been one of the other doors at least once.
+          </p>
+          <p>
+            <b>The range</b> after the score is a 95%
+            ${wikipedia('Confidence_interval', 'confidence interval')}: about 95 times out of 100,
+            such a range contains your real score. It gets smaller as you play.
+          </p>
+          <p>
+            <b>▲ 12</b> means your score went up by 12 points, <b>▼ 12</b> that it went down. Your
+            last 200 answers for the tone, or all if there are fewer, are split in the middle, and
+            the newer half is compared with the older half. You only see it when the difference is
+            too big to be chance (95% confidence).
+          </p>`,
+      )}
       ${olderRunsNote(profile, stats)}
       <ul class="stats-tones">
         ${profile.tones.map((_, asked) => toneRow(profile, stats, asked)).join('')}
       </ul>
     </section>
+    ${
+      profile.challenges.includes('tide')
+        ? /* HTML */ `<section aria-labelledby="stats-speed">
+            ${explainedHeading(
+              'stats-speed',
+              'Skyrail speed',
+              'How the Skyrail speed works',
+              `<p>
+                <b>The time</b> is your ${wikipedia('Median', 'median')} time to get a word right: half of your words take
+                less, half take longer. It starts when the recording ends, like the timer in the
+                game.
+              </p>
+              <p>
+                <b>Missed words</b> count too, as longer than the timer allowed. This is the ${wikipedia('Kaplan%E2%80%93Meier_estimator', 'Kaplan-Meier method')}. It uses your last 100 words of each kind, without practice.
+              </p>
+              <p>
+                ${playLink('tide', 'Play Skyrail')} to get your times. Each one appears after 10
+                words.
+              </p>
+              <p>
+                <b>The range</b> below the time is a 95% ${wikipedia('Confidence_interval', 'confidence interval')}: about 95 times out of
+                100, such a range contains your real median. It gets smaller as you play.
+              </p>
+              <p>
+                <b>▼ 0.5 s faster</b> means your median went down by half a second. Your last 200
+                words of a kind, or all if there are fewer, are split in the middle, and the newer
+                half is compared with the older half. You only see it when the difference is too big
+                to be chance (95% confidence).
+              </p>`,
+            )}
+            ${railTimes(stats)}
+          </section>`
+        : ''
+    }
     <section aria-labelledby="stats-best">
       <h3 id="stats-best">Best runs</h3>
       ${bestRuns(profile, progress)}
@@ -209,6 +313,7 @@ export function bindStats(
   root: HTMLElement,
   profile: LanguageProfile,
   onPractice: (tones: Tone[]) => void,
+  onPlay: (challenge: Challenge) => void,
 ) {
   const controlled = (button: HTMLElement) =>
     required(root, '#' + button.getAttribute('aria-controls'));
@@ -217,8 +322,9 @@ export function bindStats(
     controlled(button).hidden = !expanded;
   };
   const isOpen = (button: HTMLElement) => button.getAttribute('aria-expanded') === 'true';
-  const explain = required(root, '#explain-score');
-  explain.onclick = () => open(explain, !isOpen(explain));
+  queryAll(root, '.stats-explain').forEach((button) => {
+    button.onclick = () => open(button, !isOpen(button));
+  });
   const rows = queryAll(root, '.stats-row[aria-expanded]');
   rows.forEach((row) => {
     row.onclick = () => {
@@ -226,6 +332,9 @@ export function bindStats(
       rows.forEach((other) => open(other, other === row && expanded));
       if (expanded) controlled(row).scrollIntoView({ block: 'nearest' });
     };
+  });
+  queryAll(root, '[data-stats-play]').forEach((button) => {
+    button.onclick = () => onPlay(button.dataset.statsPlay === 'tide' ? 'tide' : 'tone');
   });
   queryAll(root, '[data-practise-tones]').forEach((button) => {
     button.onclick = () => {
