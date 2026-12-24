@@ -113,11 +113,12 @@ function olderRunsNote({ tones }: LanguageProfile, stats: Stats) {
     : '';
 }
 
+type RailWay = (typeof RAIL_WAYS)[number];
 const TASK_NAMES = { syllable: 'One syllable', word: 'Whole words' };
-function timeCell(answers: readonly TimedAnswer[]) {
+function timeCell(answers: readonly TimedAnswer[], way: RailWay) {
   const time = medianTime(answers);
   if (!time)
-    return `<td class="is-waiting">–<small>${playLink('tide', 'Play Skyrail')}</small></td>`;
+    return `<td class="is-waiting">–<small>${playLink('tide', 'Play Skyrail', way)}</small></td>`;
   const { seconds, longer, range, faster } = time;
   const { low, high } = range;
   const likely =
@@ -146,7 +147,7 @@ const railTimes = ({ times }: Stats) =>
     <tbody>
       ${RAIL_TASKS.map(
         (task) =>
-          `<tr><th scope="row">${TASK_NAMES[task]}</th>${RAIL_WAYS.map((way) => timeCell(times[way][task])).join('')}</tr>`,
+          `<tr><th scope="row">${TASK_NAMES[task]}</th>${RAIL_WAYS.map((way) => timeCell(times[way][task], way)).join('')}</tr>`,
       ).join('')}
     </tbody>
   </table>`;
@@ -154,8 +155,9 @@ const railTimes = ({ times }: Stats) =>
 const wikipedia = (article: string, text: string) =>
   `<a href="https://en.wikipedia.org/wiki/${article}" target="_blank" rel="noopener">${text}</a>`;
 
-const playLink = (challenge: Challenge, text: string) =>
-  `<button type="button" class="stats-play" data-stats-play="${challenge}">${text}</button>`;
+// A link for one kind of time also chooses the answer style that this time is about.
+const playLink = (challenge: Challenge, text: string, way?: RailWay) =>
+  `<button type="button" class="stats-play" data-stats-play="${challenge}"${way ? ` data-stats-way="${way}"` : ''}>${text}</button>`;
 
 /** A heading with a small "i" that opens an explanation */
 const explainedHeading = (id: string, title: string, about: string, explanation: string) =>
@@ -300,10 +302,7 @@ export function statsMarkup(profile: LanguageProfile, progress: Progress, stats:
             ? total(stats.bridges, 'bridge built', 'bridges built')
             : ''
         }
-        ${
-          // Earlier versions did not save the words, so a zero would look wrong beside old runs.
-          stats.words.length ? total(stats.words.length, 'word heard', 'different words heard') : ''
-        }
+        ${total(stats.words.length, 'word heard', 'different words heard')}
       </ul>
     </section>
   </div>`;
@@ -313,7 +312,7 @@ export function bindStats(
   root: HTMLElement,
   profile: LanguageProfile,
   onPractice: (tones: Tone[]) => void,
-  onPlay: (challenge: Challenge) => void,
+  onPlay: (challenge: Challenge, way?: RailWay) => void,
 ) {
   const controlled = (button: HTMLElement) =>
     required(root, '#' + button.getAttribute('aria-controls'));
@@ -334,7 +333,8 @@ export function bindStats(
     };
   });
   queryAll(root, '[data-stats-play]').forEach((button) => {
-    button.onclick = () => onPlay(button.dataset.statsPlay === 'tide' ? 'tide' : 'tone');
+    const way = RAIL_WAYS.find((name) => name === button.dataset.statsWay);
+    button.onclick = () => onPlay(button.dataset.statsPlay === 'tide' ? 'tide' : 'tone', way);
   });
   queryAll(root, '[data-practise-tones]').forEach((button) => {
     button.onclick = () => {

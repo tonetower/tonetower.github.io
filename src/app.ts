@@ -376,8 +376,12 @@ function showStats() {
       dialog.close();
       void practiceTones(tones);
     },
-    (challenge) => {
+    (challenge, way) => {
       dialog.close();
+      if (way) {
+        progress.settings.tideVariant = way;
+        persist();
+      }
       // Only selects the game, so that the player can still choose the level.
       home(challenge);
       required(app, '#start-adventure').focus();

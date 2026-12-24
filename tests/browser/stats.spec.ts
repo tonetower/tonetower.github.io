@@ -58,7 +58,7 @@ test('a new player sees what to do, and nothing that looks like a result', async
   await expect(page.locator('.stats-times')).not.toContainText(/\d/);
   await expect(page.locator('.stats-note')).toHaveCount(0);
   await expect(page.locator('.stats-journey')).toHaveText(/0\s*floors climbed/);
-  await expect(page.locator('.stats-journey')).not.toContainText('heard');
+  await expect(page.locator('.stats-journey')).toHaveText(/0\s*different words heard/);
   await page.locator('#close-dialog').click();
   await expect(page.locator('#open-stats')).toBeFocused();
 });
@@ -172,6 +172,23 @@ for (const [game, info, place, start] of [
       .click();
     await ready();
   });
+
+test('a link for a Skyrail time also chooses its answer style', async ({ page }) => {
+  await openStats(page, false);
+  for (const [column, name] of [
+    [1, 'With tones'],
+    [0, 'Without tones'],
+  ] as const) {
+    const row = page.locator('.stats-times').getByRole('row', { name: /^Whole words/ });
+    await row.getByRole('button', { name: 'Play Skyrail' }).nth(column).click();
+    await expect(page.locator('#destination-title')).toHaveText('Skyrail');
+    await expect(page.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true');
+    await page.reload();
+    await page.locator('[data-destination="rail"]').click();
+    await expect(page.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('#open-stats').click();
+  }
+});
 
 for (const [language, tones, second] of [
   ['mandarin', 5, 'Tone 2'],
