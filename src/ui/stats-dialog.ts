@@ -2,7 +2,7 @@ import { LEVELS, WAYS, prizesOf, winsOf, type Way } from '../game/homecoming.ts'
 import { scoreReadiness, toneScore, type ToneScore } from '../game/tone-score.ts';
 import { medianTime, type TimedAnswer } from '../game/median-time.ts';
 import { RAIL_TASKS, RAIL_WAYS, type Stats } from '../persistence/stats.ts';
-import type { ChallengeRecord, LanguageProfile, Progress, Tone } from '../types.ts';
+import type { Challenge, ChallengeRecord, LanguageProfile, Progress, Tone } from '../types.ts';
 import { escape, queryAll, required } from './dom.ts';
 import { guestPortrait } from './guest-portrait.ts';
 import { toneDefinition, toneSymbolMarkup } from './tone-presentation.ts';
@@ -153,6 +153,9 @@ const railTimes = ({ times }: Stats) =>
 const wikipedia = (article: string, text: string) =>
   `<a href="https://en.wikipedia.org/wiki/${article}" target="_blank" rel="noopener">${text}</a>`;
 
+const playLink = (challenge: Challenge, text: string) =>
+  `<button type="button" class="stats-play" data-stats-play="${challenge}">${text}</button>`;
+
 /** A heading with a small "i" that opens an explanation */
 const explainedHeading = (id: string, title: string, about: string, explanation: string) =>
   /* HTML */ `<div class="stats-heading">
@@ -229,9 +232,8 @@ export function statsMarkup(profile: LanguageProfile, progress: Progress, stats:
             Tower answers for the tone. Practice does not count.
           </p>
           <p>
-            <b>To see a score</b> for a tone, you need 10 answers for it, and every other tone must
-            have been a door beside it. For all ${doors} tones, that takes at least
-            ${10 * profile.tones.length} answers.
+            ${playLink('tone', 'Play Tone Tower')} to get your scores. A tone needs at least 10
+            answers, so all ${doors} tones take at least ${10 * profile.tones.length}.
           </p>
           <p>
             <b>The range</b> after the score is a 95%
@@ -266,8 +268,8 @@ export function statsMarkup(profile: LanguageProfile, progress: Progress, stats:
                 <b>Missed words</b> count too, as longer than the timer allowed. This is the ${wikipedia('Kaplan%E2%80%93Meier_estimator', 'Kaplan-Meier method')}. It uses your last 100 words of each kind, without practice.
               </p>
               <p>
-                <b>To see a time</b>, you need 10 words of that kind, for example one syllable
-                without tones.
+                ${playLink('tide', 'Play Skyrail')} to get your times. Each one appears after 10
+                words.
               </p>
               <p>
                 <b>The range</b> below the time is a 95% ${wikipedia('Confidence_interval', 'confidence interval')}: about 95 times out of
@@ -310,6 +312,7 @@ export function bindStats(
   root: HTMLElement,
   profile: LanguageProfile,
   onPractice: (tones: Tone[]) => void,
+  onPlay: (challenge: Challenge) => void,
 ) {
   const controlled = (button: HTMLElement) =>
     required(root, '#' + button.getAttribute('aria-controls'));
@@ -328,6 +331,9 @@ export function bindStats(
       rows.forEach((other) => open(other, other === row && expanded));
       if (expanded) controlled(row).scrollIntoView({ block: 'nearest' });
     };
+  });
+  queryAll(root, '[data-stats-play]').forEach((button) => {
+    button.onclick = () => onPlay(button.dataset.statsPlay === 'tide' ? 'tide' : 'tone');
   });
   queryAll(root, '[data-practise-tones]').forEach((button) => {
     button.onclick = () => {

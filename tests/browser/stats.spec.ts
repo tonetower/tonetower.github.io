@@ -98,7 +98,7 @@ test('scores, changes, best runs and totals come from the saves', async ({ page 
   await expect(explanation).toBeHidden();
   await page.getByRole('button', { name: 'How the tone score works' }).click();
   await expect(explanation).toContainText('all six doors');
-  await expect(explanation).toContainText('at least 60 answers');
+  await expect(explanation).toContainText('take at least 60');
   await expect(explanation.getByRole('link', { name: 'choice model by Luce' })).toHaveAttribute(
     'href',
     'https://en.wikipedia.org/wiki/Luce%27s_choice_axiom',
@@ -144,6 +144,22 @@ test('playing the tower fills the statistics', async ({ page }) => {
     )
     .toEqual([1, 1]);
 });
+
+for (const [game, info] of [
+  ['Tone Tower', 'How the tone score works'],
+  ['Skyrail', 'How the Skyrail speed works'],
+] as const)
+  test(`the info starts ${game}`, async ({ page }) => {
+    await openStats(page, false);
+    await page.getByRole('button', { name: info }).click();
+    await page.getByRole('button', { name: `Play ${game}` }).click();
+    await expect(page.getByRole('dialog', { name: 'Your stats' })).toBeHidden();
+    await expect(page.locator('#app')).toHaveAttribute('data-practice', 'false');
+    await expect(page.locator('[data-tone]').first()).toBeVisible({
+      visible: game === 'Tone Tower',
+    });
+    await expect(page.locator('#transcription-answer')).toHaveCount(game === 'Skyrail' ? 1 : 0);
+  });
 
 for (const [language, tones, second] of [
   ['mandarin', 5, 'Tone 2'],

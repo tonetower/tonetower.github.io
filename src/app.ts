@@ -363,10 +363,19 @@ function prepare(world: Challenge) {
 
 function showStats() {
   openDialog(statsMarkup(profile, progress, loadStats(profile, progress)));
-  bindStats(dialogBody, profile, (tones) => {
-    dialog.close();
-    void practiceTones(tones);
-  });
+  bindStats(
+    dialogBody,
+    profile,
+    (tones) => {
+      dialog.close();
+      void practiceTones(tones);
+    },
+    (challenge) => {
+      dialog.close();
+      home(challenge);
+      required(app, '#start-adventure').click();
+    },
+  );
 }
 async function practiceTones(tones: Tone[]) {
   const status = required(app, '#setup-status');
