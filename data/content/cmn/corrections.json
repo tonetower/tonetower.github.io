@@ -28,6 +28,586 @@
     "commons-157480802": {
       "reason": "GitHub issue #21. The recorded second tone conflicts with the exercise answer.",
       "excluded": true
+    },
+    "commons-71029095": {
+      "reason": "GitHub issue #62. The initial sounds wrong for the assigned word.",
+      "excluded": true
+    },
+    "commons-178720955": {
+      "reason": "GitHub issue #63. The first consonant is broken up.",
+      "excluded": true
+    },
+    "commons-178721240": {
+      "reason": "GitHub issue #65. The first consonant is broken up.",
+      "excluded": true
+    },
+    "commons-178720606": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720919": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720920": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720922": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720923": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720924": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720925": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720926": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720928": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720931": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720932": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720933": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720934": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720936": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720937": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720938": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720939": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720940": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720942": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720944": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720945": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720946": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720948": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720949": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720950": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720951": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720953": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720954": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720959": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720960": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720961": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720962": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720964": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720965": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720966": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720967": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720968": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720969": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720972": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720973": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720975": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720976": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721218": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721219": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721222": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721223": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721226": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721227": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721230": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721231": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721233": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721236": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721238": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721239": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721241": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721243": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721244": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721245": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721247": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721248": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721249": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721251": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721252": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721255": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721256": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721259": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721260": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721262": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721263": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721265": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721267": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721269": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721270": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721271": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721272": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721274": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721276": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721281": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721286": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721289": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721292": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721294": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721296": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721298": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721299": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721303": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721308": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721309": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721311": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721313": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721315": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721316": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721319": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721320": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721321": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721327": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721328": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721336": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721339": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721340": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721344": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721345": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721349": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721354": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721359": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721364": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721366": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721370": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721375": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721380": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721382": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721383": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721385": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721389": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721390": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721391": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721394": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-157480711": {
+      "reason": "Automatic check: the clip says 方便 instead.",
+      "excluded": true
+    },
+    "commons-113935852": {
+      "reason": "Automatic check: the clip says 午饭 instead.",
+      "excluded": true
+    },
+    "shtooka-tan-96a57270": {
+      "reason": "Automatic check: the clip says 土地 instead.",
+      "excluded": true
+    },
+    "commons-113935758": {
+      "reason": "Automatic check: the clip says 可是 instead.",
+      "excluded": true
+    },
+    "commons-157480591": {
+      "reason": "Automatic check: the clip says 而且 instead.",
+      "excluded": true
+    },
+    "commons-147755324": {
+      "reason": "Automatic check: the clip says 关系 instead.",
+      "excluded": true
+    },
+    "commons-157508335": {
+      "reason": "Automatic check: the clip says 数学 instead.",
+      "excluded": true
+    },
+    "commons-157508701": {
+      "reason": "Automatic check: the clip says 放松 instead.",
+      "excluded": true
+    },
+    "commons-147795046": {
+      "reason": "Automatic check: the clip says 天 instead.",
+      "excluded": true
+    },
+    "shtooka-tan-2af4a392": {
+      "reason": "Automatic check: the clip says 勇气 instead.",
+      "excluded": true
+    },
+    "commons-157481007": {
+      "reason": "Automatic check: the clip says 居然 instead.",
+      "excluded": true
+    },
+    "commons-157434923": {
+      "reason": "Automatic check: the clip contains extra speech before the word.",
+      "excluded": true
+    },
+    "commons-157480666": {
+      "reason": "Automatic check: the clip contains extra speech before the word.",
+      "excluded": true
+    },
+    "shtooka-tan-8afad5a7": {
+      "reason": "Automatic check: the second syllable is missing.",
+      "excluded": true
+    },
+    "commons-124578955": {
+      "reason": "Automatic check: the speaker uses another reading, pu4 guang1.",
+      "excluded": true
+    },
+    "shtooka-tan-fd2a257b": {
+      "reason": "Automatic check: the speaker uses another reading, lu4.",
+      "excluded": true
+    },
+    "commons-190674183": {
+      "reason": "Automatic check: the pitch fits e4 yu3, which conflicts with the exercise answer.",
+      "excluded": true
+    },
+    "shtooka-tan-3818f03d": {
+      "reason": "Automatic check: the pitch fits shen1 pi1, which conflicts with the exercise answer.",
+      "excluded": true
+    },
+    "shtooka-tan-fa607a8d": {
+      "reason": "Automatic check: the pitch fits fen1 zi3, which conflicts with the exercise answer.",
+      "excluded": true
+    },
+    "commons-190674146": {
+      "reason": "Automatic check: the pitch fits bian4 fu2, which conflicts with the exercise answer.",
+      "excluded": true
+    },
+    "commons-147778687": {
+      "reason": "Automatic check: the pitch fits zhao4 pian1, which conflicts with the exercise answer.",
+      "excluded": true
+    },
+    "commons-165574929": {
+      "reason": "Automatic check: the pitch fits dong4 hua4 pian1, which conflicts with the exercise answer.",
+      "excluded": true
+    },
+    "shtooka-tan-8a295e74": {
+      "reason": "Automatic check: the pitch fits tao2, which conflicts with the exercise answer.",
+      "excluded": true
+    },
+    "shtooka-tan-11194234": {
+      "reason": "Automatic check: the pitch fits fen4 liang4, which conflicts with the exercise answer.",
+      "excluded": true
+    },
+    "shtooka-tan-35f8f888": {
+      "reason": "Automatic check: the pitch fits wu2 chan3 jie1 ji1, which conflicts with the exercise answer.",
+      "excluded": true
     }
   }
 }
