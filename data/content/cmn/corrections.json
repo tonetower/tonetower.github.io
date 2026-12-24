@@ -28,6 +28,1906 @@
     "commons-157480802": {
       "reason": "GitHub issue #21. The recorded second tone conflicts with the exercise answer.",
       "excluded": true
+    },
+    "commons-71029095": {
+      "reason": "GitHub issue #62. The initial sounds wrong for the assigned word.",
+      "excluded": true
+    },
+    "commons-178720955": {
+      "reason": "GitHub issue #63. The first consonant is broken up.",
+      "excluded": true
+    },
+    "commons-178721240": {
+      "reason": "GitHub issue #65. The first consonant is broken up.",
+      "excluded": true
+    },
+    "commons-178720606": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720919": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720920": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720922": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720923": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720924": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720925": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720926": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720928": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720931": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720932": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720933": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720934": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720936": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720937": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720938": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720939": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720940": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720942": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720944": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720945": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720946": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720948": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720949": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720950": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720951": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720953": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720954": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720959": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720960": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720961": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720962": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720964": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720965": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720966": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720967": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720968": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720969": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720972": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720973": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720975": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178720976": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721218": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721219": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721222": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721223": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721226": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721227": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721230": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721231": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721233": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721236": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721238": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721239": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721241": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721243": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721244": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721245": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721247": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721248": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721249": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721251": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721252": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721255": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721256": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721259": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721260": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721262": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721263": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721265": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721267": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721269": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721270": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721271": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721272": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721274": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721276": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721281": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721286": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721289": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721292": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721294": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721296": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721298": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721299": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721303": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721308": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721309": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721311": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721313": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721315": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721316": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721319": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721320": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721321": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721327": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721328": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721336": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721339": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721340": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721344": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721345": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721349": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721354": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721359": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721364": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721366": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721370": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721375": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721380": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721382": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721383": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721385": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721389": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721390": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721391": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-178721394": {
+      "reason": "Same speaker as GitHub issues #63 and #65. The recording setup cuts sounds off inside words.",
+      "excluded": true
+    },
+    "commons-157480711": {
+      "reason": "Automatic check: the clip says 方便 instead.",
+      "excluded": true
+    },
+    "commons-113935852": {
+      "reason": "Automatic check: the clip says 午饭 instead.",
+      "excluded": true
+    },
+    "shtooka-tan-96a57270": {
+      "reason": "Automatic check: the clip says 土地 instead.",
+      "excluded": true
+    },
+    "commons-113935758": {
+      "reason": "Automatic check: the clip says 可是 instead.",
+      "excluded": true
+    },
+    "commons-157480591": {
+      "reason": "Automatic check: the clip says 而且 instead.",
+      "excluded": true
+    },
+    "commons-147755324": {
+      "reason": "Automatic check: the clip says 关系 instead.",
+      "excluded": true
+    },
+    "commons-157508335": {
+      "reason": "Automatic check: the clip says 数学 instead.",
+      "excluded": true
+    },
+    "commons-157508701": {
+      "reason": "Automatic check: the clip says 放松 instead.",
+      "excluded": true
+    },
+    "commons-147795046": {
+      "reason": "Automatic check: the clip says 天 instead.",
+      "excluded": true
+    },
+    "shtooka-tan-2af4a392": {
+      "reason": "Automatic check: the clip says 勇气 instead.",
+      "excluded": true
+    },
+    "commons-157481007": {
+      "reason": "Automatic check: the clip says 居然 instead.",
+      "excluded": true
+    },
+    "commons-157434923": {
+      "reason": "Automatic check: the clip contains extra speech before the word.",
+      "excluded": true
+    },
+    "commons-157480666": {
+      "reason": "Automatic check: the clip contains extra speech before the word.",
+      "excluded": true
+    },
+    "shtooka-tan-8afad5a7": {
+      "reason": "Automatic check: the second syllable is missing.",
+      "excluded": true
+    },
+    "commons-124578955": {
+      "reason": "Listener: sounds like pu4 guang1.",
+      "excluded": true
+    },
+    "shtooka-tan-fd2a257b": {
+      "reason": "Listener: sounds like lu4, the usual reading.",
+      "pronunciationId": "cedict-4b97b7e221354697696b8b18"
+    },
+    "commons-190674183": {
+      "reason": "Listener: sounds like e4 yu3.",
+      "excluded": true
+    },
+    "shtooka-tan-3818f03d": {
+      "reason": "Listener: sounds like shen1 pi1.",
+      "excluded": true
+    },
+    "shtooka-tan-fa607a8d": {
+      "reason": "Listener: sounds like fen1 zi3, the word for molecule.",
+      "pronunciationId": "cedict-efd3ad0e073e7193a76fe4d8"
+    },
+    "commons-190674146": {
+      "reason": "Automatic check: the pitch fits bian4 fu2, which conflicts with the exercise answer.",
+      "excluded": true
+    },
+    "shtooka-tan-8a295e74": {
+      "reason": "Listener: sounds like tao2.",
+      "excluded": true
+    },
+    "shtooka-tan-35f8f888": {
+      "reason": "Listener: sounds like jie1 ji1 at the end.",
+      "excluded": true
+    },
+    "commons-165574967": {
+      "reason": "Listener: sounds like ge4 su1 yi3 jian4.",
+      "excluded": true
+    },
+    "shtooka-tan-481785e2": {
+      "reason": "Listener: sounds like shuo gan.",
+      "excluded": true
+    },
+    "commons-124578182": {
+      "reason": "Listener: sounds like xun4 jiu3.",
+      "excluded": true
+    },
+    "shtooka-tan-8df4994a": {
+      "reason": "Listener: sounds like yi3 hui4.",
+      "excluded": true
+    },
+    "commons-113935570": {
+      "reason": "Listener: sounds like den3.",
+      "excluded": true
+    },
+    "shtooka-congcong-3c39cde8": {
+      "reason": "Listener: sounds like zheng3 tou2.",
+      "excluded": true
+    },
+    "commons-113936046": {
+      "reason": "Listener: sounds like gun yue4.",
+      "excluded": true
+    },
+    "shtooka-tan-a4db76e5": {
+      "reason": "Listener: sounds like shang4 bu4.",
+      "excluded": true
+    },
+    "commons-147758082": {
+      "reason": "Listener: sounds like jue2 qiang2.",
+      "excluded": true
+    },
+    "commons-113935675": {
+      "reason": "Listener: sounds like li3 an2.",
+      "excluded": true
+    },
+    "shtooka-tan-12ba45da": {
+      "reason": "Listener: sounds like gei3 ji.",
+      "excluded": true
+    },
+    "commons-190674113": {
+      "reason": "Listener: sounds like dun1.",
+      "excluded": true
+    },
+    "shtooka-tan-ee96c7eb": {
+      "reason": "Listener: sounds like shen4 he2.",
+      "excluded": true
+    },
+    "shtooka-tan-c730e6f2": {
+      "reason": "Listener: sounds like zhui1 qiu2.",
+      "excluded": true
+    },
+    "commons-157480783": {
+      "reason": "Listener: sounds like zhen1 zhen4.",
+      "excluded": true
+    },
+    "shtooka-tan-0d6535ef": {
+      "reason": "Listener: sounds like long2 yin2.",
+      "excluded": true
+    },
+    "commons-124684604": {
+      "reason": "Listener: sounds like ji4 zai4.",
+      "excluded": true
+    },
+    "commons-124566791": {
+      "reason": "Listener: no tone can be heard.",
+      "excluded": true
+    },
+    "shtooka-tan-09ffe0a6": {
+      "reason": "Automatic check: r sounds like sh, as in three clips by this speaker that a listener rejected.",
+      "excluded": true
+    },
+    "shtooka-tan-d4b80f8f": {
+      "reason": "Automatic check: r sounds like sh, as in three clips by this speaker that a listener rejected.",
+      "excluded": true
+    },
+    "shtooka-tan-e87432c3": {
+      "reason": "Automatic check: r sounds like sh, as in three clips by this speaker that a listener rejected.",
+      "excluded": true
+    },
+    "shtooka-tan-392557a4": {
+      "reason": "Automatic check: r sounds like sh, as in three clips by this speaker that a listener rejected.",
+      "excluded": true
+    },
+    "shtooka-tan-b020f030": {
+      "reason": "Automatic check: r sounds like sh, as in three clips by this speaker that a listener rejected.",
+      "excluded": true
+    },
+    "shtooka-tan-404ed624": {
+      "reason": "Automatic check: r sounds like sh, as in three clips by this speaker that a listener rejected.",
+      "excluded": true
+    },
+    "shtooka-tan-3eae730b": {
+      "reason": "Listener: the r sounds like sh.",
+      "excluded": true
+    },
+    "shtooka-tan-5ee7f95d": {
+      "reason": "Listener: the r sounds like sh.",
+      "excluded": true
+    },
+    "shtooka-tan-d94a7dd9": {
+      "reason": "Listener: there is barely an r.",
+      "excluded": true
+    },
+    "shtooka-tan-8edb0dd9": {
+      "reason": "Listener: the r sounds like zh.",
+      "excluded": true
+    },
+    "shtooka-tan-cef6a29d": {
+      "reason": "Listener: the r sounds like sh.",
+      "excluded": true
+    },
+    "commons-157434788": {
+      "reason": "Listener: sounds like chen2.",
+      "excluded": true
+    },
+    "commons-157480781": {
+      "reason": "Listener: sounds like chen2 shi2.",
+      "excluded": true
+    },
+    "commons-157480774": {
+      "reason": "Listener: sounds like chu1 shen1.",
+      "excluded": true
+    },
+    "shtooka-tan-1ef46745": {
+      "reason": "Automatic check: r sounds like sh, as in eight clips by this speaker that a listener rejected.",
+      "excluded": true
+    },
+    "shtooka-tan-ef8891b7": {
+      "reason": "Automatic check: r sounds like sh, as in eight clips by this speaker that a listener rejected.",
+      "excluded": true
+    },
+    "commons-165575028": {
+      "reason": "Automatic check: -eng sounds like -en, as in four clips by this speaker that a listener rejected.",
+      "excluded": true
+    },
+    "commons-157480758": {
+      "reason": "Automatic check: -eng sounds like -en, as in four clips by this speaker that a listener rejected.",
+      "excluded": true
+    },
+    "commons-157508446": {
+      "reason": "Automatic check: -eng sounds like -en, as in four clips by this speaker that a listener rejected.",
+      "excluded": true
+    },
+    "commons-157480778": {
+      "reason": "Automatic check: -eng sounds like -en, as in four clips by this speaker that a listener rejected.",
+      "excluded": true
+    },
+    "commons-157480613": {
+      "reason": "Automatic check: -eng sounds like -en, as in four clips by this speaker that a listener rejected.",
+      "excluded": true
+    },
+    "commons-157434785": {
+      "reason": "Automatic check: -eng sounds like -en, as in four clips by this speaker that a listener rejected.",
+      "excluded": true
+    },
+    "commons-157480788": {
+      "reason": "Automatic check: -eng sounds like -en, as in four clips by this speaker that a listener rejected.",
+      "excluded": true
+    },
+    "shtooka-tan-cdf1212b": {
+      "reason": "Listener: the r sounds like zh.",
+      "excluded": true
+    },
+    "shtooka-tan-d56558e8": {
+      "reason": "Listener: the r sounds like zh.",
+      "excluded": true
+    },
+    "shtooka-tan-fdcf0073": {
+      "reason": "Listener: the r sounds like zh.",
+      "excluded": true
+    },
+    "shtooka-tan-08833dd5": {
+      "reason": "Listener: the r sounds wrong.",
+      "excluded": true
+    },
+    "shtooka-tan-d088472b": {
+      "reason": "Listener: the r sounds wrong.",
+      "excluded": true
+    },
+    "shtooka-tan-57221a0f": {
+      "reason": "Listener: the r sounds wrong.",
+      "excluded": true
+    },
+    "commons-157481076": {
+      "reason": "Listener: -eng sounds like -en.",
+      "excluded": true
+    },
+    "commons-157434929": {
+      "reason": "Listener: -eng sounds like -en.",
+      "excluded": true
+    },
+    "shtooka-tan-a47ea9f7": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-fd268ae1": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-5f85a140": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-4f44b125": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-f62dd9c8": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-1fb7d697": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-4fb23686": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-cf3ec543": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-c73ed221": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-7fcd2b75": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-fd49b817": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-c9bc6e9f": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-b46c727d": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-ee93f909": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-4f0d015f": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-f7d12bd2": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-96fbfc1e": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-9b1ffec1": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-23ba1772": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-a20b06b8": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-85d519b6": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "commons-157480685": {
+      "reason": "Speech recognition and a listener doubt the -eng of this speaker, which often sounds like -en.",
+      "excluded": true
+    },
+    "commons-165574871": {
+      "reason": "Speech recognition and a listener doubt the -eng of this speaker, which often sounds like -en.",
+      "excluded": true
+    },
+    "commons-157508693": {
+      "reason": "Speech recognition and a listener doubt the -eng of this speaker, which often sounds like -en.",
+      "excluded": true
+    },
+    "commons-157508451": {
+      "reason": "Speech recognition and a listener doubt the -eng of this speaker, which often sounds like -en.",
+      "excluded": true
+    },
+    "shtooka-tan-02408dca": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-02e9c680": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-04254578": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-042b32bf": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-04b15123": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-04b6e951": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-05ae3ce9": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-061ddb62": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-075b54d4": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-07b64a99": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-08474c09": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-08e11d61": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-095cce64": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-099ecca3": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-09c1e9ea": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-0a28bc19": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-0ae920b4": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-0cb5b6e3": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-0d8afae8": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-0e17b386": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-1055d67f": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-10f1ed1a": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-1294bbfb": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-12db1840": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-1390bf5f": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-13ff649e": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-14788242": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-15f50eca": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-169250a6": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-1749131b": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-18fbaad6": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-192b20fe": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-196f75a4": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-1a889198": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-1ad901ab": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-1ba33ca6": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-1cbe2507": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-1d376e3a": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-1d5c9268": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-1dd89948": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-1e010c08": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-2221e088": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-24da93e5": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-24dbfe61": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-25d7658b": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-267b4eed": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-27b8f6cb": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-28013653": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-28209174": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-28cefa65": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-28f1ad75": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-292e2f43": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-2c808059": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-2c97bb75": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-2cc308a0": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-2d08f41a": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-2e835d00": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-2ec3464e": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-2f15c421": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-305b7e55": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-3099f056": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-30e45543": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-32c2abb2": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-344a018a": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-3458e8f8": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-34a33d5c": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-34bc5649": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-36c556a9": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-37535eb2": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-38d96cd9": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-393f1382": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-39978de5": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-3a00147b": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-3a68e335": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-3befb167": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-3cb6aa8b": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-3d52e40c": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-3e7aa0ad": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-4069ddac": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-4090c61b": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-40dfb015": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-450e55a0": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-46b5c164": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-484222e1": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-4a6e0a4f": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-4ace0d2e": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-4adc9a2c": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-4b01f3a5": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-4da616a5": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-4e45b560": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-4e81f97c": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-4edb618a": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-4f2d0abb": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-4f76c9bb": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-52c2a0e3": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-538884c7": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-539fc321": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-53a45907": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-54c39c03": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-5512485c": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-564ff24d": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-5690323a": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-57114eca": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-57513e2c": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-585e1b96": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-586672de": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-58b03f1e": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-5b39b4c1": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-5b84afc3": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-5c32fa11": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-5d89d8bb": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-5f81d71a": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-5fc996f0": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-60b70eb0": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-61a924ae": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-6215a6b0": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-636d51c2": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-6434bdce": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-65d05937": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-6643b194": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-66fb25bf": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-68477a9b": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-6b2d88b6": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-6dcab7b2": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-6e06258b": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-6e1b7f8d": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-6fffa8be": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-73f3e81c": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-73f4631a": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-74e97608": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-751a684e": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-756dc892": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-75943c7c": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-77c22a19": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-781f788d": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-7867acda": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-7a51ca00": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-7b96883e": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-7fa8c17d": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-8036cc74": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-82292c0b": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-886f9aa1": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-8917583f": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-8e4cedcf": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-8ec38fe6": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-8f8103b7": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-9017d0bc": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-901d2efe": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-91ffe912": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-9266dfcb": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-92942e25": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-935bf189": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-93cfc998": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-94b2a4ee": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-95732207": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-9807fbbd": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-9857534c": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-9b5e410e": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-9c405967": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-9cbeb71c": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-9d81e65f": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-9e08a1fd": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-9e126044": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-9fee2950": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-a03c86b3": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-a058709a": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-a1b2d3aa": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-a2c6c744": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-a2f3c0bf": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-a36ad618": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-a503265f": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-a8006c28": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-a81599da": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-a900d3e9": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-a99b66b9": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-a99ea1ca": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-ab0b9889": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-ab83323a": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-ac6a34da": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-aca487bc": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-ae3e7c99": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-b218c428": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-b346b468": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-b351e3fd": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-b6147c9d": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-b6be3b2f": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-b7e13970": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-b8c96954": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-b8d052fd": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-b98fae9c": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-bb85207c": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-bbf64f3e": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-bc448197": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-bd017248": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-bdea0ec9": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-bdec4022": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-be7e1937": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-be805bd5": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-c08836f1": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-c0fb50f8": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-c2000967": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-c46261d2": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-c5619947": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-c57fbc6b": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-c5922980": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-c923c0cc": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-c95777a7": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-c9bc28ff": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-ca923eba": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-caf1446e": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-cc7e90c2": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-cd9f4192": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-cddf21fc": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-cfa84f25": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-cffbf34b": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-d12bc1ec": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-d1a8fb7a": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-d1d2ed97": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-d2515116": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-d279abcd": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-d2d358d7": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-d3d79136": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-d510a920": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-d56ebebd": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-d59fe818": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-d67c2717": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-d855e167": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-da0de704": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-db3ebedc": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-dbed1650": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-dc646581": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-de04229a": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-e0539e67": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-e22a46a5": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-e3d06e88": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-e3d7abfa": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-e548cca0": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-e763c5b4": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-e783f633": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-ea3690d9": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-ea8ae8b1": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-eb250bea": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-eb5e7b76": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-ebcb5a25": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-ebfa8702": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-ec3770c5": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-ec70fb36": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-edb58d5f": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-ee8b3cb6": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-f03db5a0": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-f2121ebe": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-f468ebfd": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-f4b7ffc2": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-f520e7d4": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-f7d07067": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-f952384c": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-f9e1514c": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-fc62e80e": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
+    },
+    "shtooka-tan-fd7a9450": {
+      "reason": "The r of this speaker often sounds like sh or zh. All clips with r by this speaker are excluded.",
+      "excluded": true
     }
   }
 }
