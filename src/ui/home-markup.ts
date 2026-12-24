@@ -108,7 +108,8 @@ export function homeMarkup(profile: LanguageProfile, rewards: HomeRewards, guide
           </div>
         </div>
       </div>
-    </section>`;
+    </section>
+    <button id="open-stats" class="text-button" type="button">Stats</button>`;
 }
 
 export function practiceResultsMarkup(run: Run, warning: string) {

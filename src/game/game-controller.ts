@@ -48,6 +48,8 @@ interface ControllerOptions {
   onCheckpoint?: (checkpoint: RunCheckpoint) => void;
   onDiscard?: (run: Run) => void;
   onAnswer?: (run: Run) => void;
+  // A question has been decided: right, wrong or out of time
+  onScored?: (run: Run) => void;
   onAudioError?: () => void;
   typingButtons?: boolean;
   onTypingButtons?: (visible: boolean) => void;
@@ -76,6 +78,7 @@ export function createGameController({
   onCheckpoint = () => {},
   onDiscard = () => {},
   onAnswer = () => {},
+  onScored = () => {},
   onAudioError = () => {},
   typingButtons: initialTypingButtons = true,
   onTypingButtons = () => {},
@@ -679,6 +682,7 @@ export function createGameController({
     stopPlayback();
     message = '';
     outcome = result;
+    onScored(run);
     audioFailed = false;
     phase = result.correct ? (result.landing ? 'landing' : 'correct') : 'review';
     if (phase === 'landing') lateUntil = now() + LATE_ENTER;
@@ -719,6 +723,7 @@ export function createGameController({
     stopPlayback();
     cancelAuto();
     outcome = run.fail(reason);
+    onScored(run);
     audioFailed = false;
     if (isTide()) run.lastAnswer = inputValue;
     message = '';
