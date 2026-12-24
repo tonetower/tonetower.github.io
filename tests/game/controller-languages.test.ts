@@ -356,3 +356,45 @@ test('Vietnamese Skyrail shows the other syllable on its first stretch', async (
   );
   h.controller.dispose();
 });
+test('Mandarin Skyrail accepts dictionary and spoken tones and notes the difference', async () => {
+  const start = async (extra = {}) => {
+    const h = harness({}, greeting, mandarin);
+    h.controller.start({
+      challenge: 'tide',
+      practice: true,
+      variant: 'full',
+      content: 'multi',
+      target: 'whole',
+      ...extra,
+    });
+    h.audio();
+    await flush();
+    return h;
+  };
+  for (const answer of ['ni3 hao3', 'ni2 hao3', 'níhǎo', 'nǐ hǎo']) {
+    const h = await start();
+    assert.equal(required(h.app, '.target-label').textContent, 'Listen here');
+    const input = required(h.app, '#transcription-answer');
+    input.value = answer;
+    fire(input, 'input');
+    assert.strictEqual(h.controller.state.cleared, 1, answer);
+    assert.equal(required(h.app, '.target-label').textContent, 'Said ní hǎo');
+    assert.deepEqual(
+      [...h.app.querySelectorAll('.prompt-romanization')].map((node) => node.textContent.trim()),
+      ['nǐ', 'hǎo'],
+    );
+    h.controller.dispose();
+  }
+  const h = await start();
+  for (const answer of ['ni4 hao3', 'ni3 hao2', 'ni2 hao2', 'ni hao'])
+    assert.strictEqual(h.controller.state.evaluateSpelling(answer), false, answer);
+  h.controller.dispose();
+  const initials = await start({ spellingFocus: 'initials' });
+  for (const [answer, right] of [
+    ['n2 h3', true],
+    ['n3 h3', true],
+    ['n4 h3', false],
+  ] as const)
+    assert.strictEqual(initials.controller.state.evaluateSpelling(answer), right, answer);
+  initials.controller.dispose();
+});

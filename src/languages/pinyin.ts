@@ -262,19 +262,23 @@ export const pinyin: Transcription = {
     parsePinyin(value, { fragments: true })
       ?.map((s) => s.base)
       .join(' ') ?? '',
+  withTone: (transcription, tone) => pinyinSpelling(transcription).slice(0, -1) + tone,
   practiceSpelling: pinyinSpelling,
   normalizeAnswer(value, full = false) {
     const parsed = parsePinyin(value);
     return parsed?.map((s) => s.base + (full ? s.tone : '')).join(' ') ?? null;
   },
-  evaluate(value, expected, full = false, focus = 'full') {
+  evaluate(value, expected, full = false, focus = 'full', alternatives = []) {
     const actual = Array.isArray(value) ? value.join(' ') : String(value ?? '');
     if (!actual.trim()) return null;
     const options = { fragments: focus !== 'full' };
-    const target = parsePinyin(expected.join(' '), options);
-    return (
-      sameSyllables(parsePinyin(actual, options), target, full) ||
-      (focus === 'full' && target !== null && spells(actual, target, full))
-    );
+    const answer = parsePinyin(actual, options);
+    return [expected, ...alternatives].some((parts) => {
+      const target = parsePinyin(parts.join(' '), options);
+      return (
+        sameSyllables(answer, target, full) ||
+        (focus === 'full' && target !== null && spells(actual, target, full))
+      );
+    });
   },
 };

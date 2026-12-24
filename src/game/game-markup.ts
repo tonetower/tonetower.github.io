@@ -130,7 +130,11 @@ export function createGameMarkup(state: () => Presentation) {
     const wordLanguage = escape(textLanguage(profile, script));
     const syllables = run.word.syllables.length;
     const singleTarget = run.targets.length === 1;
-    const listenLabel = '<span class="target-label">Listen here</span>';
+    // After the answer, the same place says when a tone changed in speech.
+    const spoken = rail && reveal ? run.spokenParts() : null;
+    const listenLabel = spoken
+      ? `<span class="target-label is-spoken">Said <span lang="${escape(profile.id + '-Latn')}">${escape(spoken.map(profile.format).join(' '))}</span></span>`
+      : '<span class="target-label">Listen here</span>';
     return /* HTML */ `<div class="round-prompt">
       <div
         class="word-prompt"

@@ -703,7 +703,10 @@ export function createGameController({
         auto = null;
         if (active && !paused && own === generation) advance();
       },
-      isTide() && !(outcome?.kind === 'correct' && outcome.heartDrop) ? 900 : 1700,
+      // A heart or a note on the spoken tone needs time to be seen.
+      isTide() && !(outcome?.kind === 'correct' && outcome.heartDrop) && !run.spokenParts()
+        ? 900
+        : 1700,
     );
   }
   // An Enter that was meant for the answer must not skip the review or a stop.

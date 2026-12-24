@@ -126,6 +126,16 @@
   text-align: center;
   white-space: normal;
 }
+.target-label.is-spoken {
+  font-size: 12px;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--cream);
+}
+.prompt-syllable > .target-label.is-spoken {
+  max-inline-size: none;
+  white-space: nowrap;
+}
 .prompt-character {
   font:
     clamp(
