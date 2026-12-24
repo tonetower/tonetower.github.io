@@ -36,7 +36,8 @@ import {
   updateRunCheckpoint,
   completeSavedRun,
 } from './persistence/progress.ts';
-import { loadStats, recordQuestion } from './persistence/stats.ts';
+import { hasStatsNews, loadStats, markStatsSeen, recordQuestion } from './persistence/stats.ts';
+import { showNews } from './ui/news-dot.ts';
 import { createGameController } from './game/game-controller.ts';
 import { animateWorld } from './world/world-runtime.ts';
 import { destinations } from './world/pixel-world.ts';
@@ -218,7 +219,9 @@ function home(world?: Challenge, initialPractice = false) {
       });
     },
   });
-  required(app, '#open-stats').onclick = showStats;
+  const openStats = required(app, '#open-stats');
+  openStats.onclick = showStats;
+  showNews(openStats, hasStatsNews(loadStats(profile, progress)));
   bindStory(app, (story) => worldAnimation?.update({ story }));
   const visits = new Map<string, number>();
   const friends = required(app, '.home-reward-interactions');
@@ -363,10 +366,22 @@ function prepare(world: Challenge) {
 
 function showStats() {
   openDialog(statsMarkup(profile, progress, loadStats(profile, progress)));
-  bindStats(dialogBody, profile, (tones) => {
-    dialog.close();
-    void practiceTones(tones);
-  });
+  markStatsSeen(profile, progress);
+  showNews(required(app, '#open-stats'), false);
+  bindStats(
+    dialogBody,
+    profile,
+    (tones) => {
+      dialog.close();
+      void practiceTones(tones);
+    },
+    (challenge) => {
+      dialog.close();
+      // Only selects the game, so that the player can still choose the level.
+      home(challenge);
+      required(app, '#start-adventure').focus();
+    },
+  );
 }
 async function practiceTones(tones: Tone[]) {
   const status = required(app, '#setup-status');
@@ -457,7 +472,7 @@ function enterGame(
       onShare: shareScore,
       onCheckpoint: saveCheckpoint,
       onAnswer: metrics.answer,
-      onScored: (run) => recordQuestion(profile, progress, run),
+      onScored: (run, seconds) => recordQuestion(profile, progress, run, seconds),
       onAudioError: metrics.audioError,
       onDiscard: (run) => {
         metrics.abandon(run);

@@ -1,12 +1,3 @@
-/* The way into the statistics: a small word under the home picture, with room for a thumb */
-#open-stats {
-  display: block;
-  margin: 4px 0 10px auto;
-  min-height: 44px;
-  padding: 6px 4px 6px 24px;
-  color: var(--teal);
-}
-
 #dialog:has(.stats) {
   max-width: 480px;
   max-height: calc(100% - 24px);
@@ -55,7 +46,7 @@
 .stats-heading h3 {
   margin: 0;
 }
-#explain-score {
+.stats-explain {
   display: grid;
   place-items: center;
   width: 44px;
@@ -68,7 +59,7 @@
     italic 700 13px Georgia,
     serif;
 }
-#explain-score span {
+.stats-explain span {
   display: grid;
   place-items: center;
   width: 24px;
@@ -76,22 +67,22 @@
   border: 1.5px solid var(--edge);
   border-radius: 50%;
 }
-#explain-score:hover span {
+.stats-explain:hover span {
   border-color: var(--cream);
 }
-#score-explanation {
+.stats-explanation {
   margin: 0 0 8px;
   padding: 10px 12px;
   border-left: 3px solid var(--teal);
   background: #203542;
 }
-#score-explanation p {
+.stats-explanation p {
   margin: 0 0 6px;
   color: #d3d3c0;
   font-size: 12px;
   line-height: 1.5;
 }
-#score-explanation p:last-child {
+.stats-explanation p:last-child {
   margin: 0;
 }
 
@@ -112,7 +103,7 @@ html[data-language='cmn'] .stats-tones {
 }
 .stats-row {
   display: grid;
-  grid-template-columns: var(--tone-width) minmax(0, 1fr) 24px 24px 36px 10px;
+  grid-template-columns: var(--tone-width) minmax(0, 1fr) 24px 40px 34px 10px;
   align-items: center;
   gap: 7px;
   width: 100%;
@@ -156,6 +147,29 @@ html[data-language='cmn'] .stats-tones {
   height: 20px;
   margin: 0 -4px;
   vertical-align: middle;
+}
+
+/* Selects a game from the middle of a sentence, so it looks like the links around it */
+.stats .stats-play {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--teal);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+}
+/* Where a score or time is missing, the whole row or cell can be tapped */
+.stats .is-waiting {
+  position: relative;
+}
+.stats .is-waiting .stats-play::after {
+  content: '';
+  position: absolute;
+  inset: 0;
 }
 
 /* A dot for the score on a line from 0 to 100, with the likely range around it */
@@ -278,6 +292,16 @@ html[data-language='cmn'] .stats-tones {
 .stats :is(td, th) small {
   display: block;
   font-size: 11px;
+}
+.stats .stats-times :is(td, tbody th) {
+  padding-block: 7px;
+}
+.stats .stats-times thead th {
+  text-transform: none;
+}
+.stats-times b {
+  display: block;
+  font-size: 16px;
 }
 .stats .guest-portrait {
   display: block;

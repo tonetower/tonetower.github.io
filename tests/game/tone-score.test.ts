@@ -54,10 +54,18 @@ test('guessing scores about one in six whatever the doors', () => {
   }
 });
 
-test('the margin shrinks with more answers', () => {
-  const few = toneScore(0, answersWithSixDoors(14, 6), 6)?.margin ?? 0;
-  const many = toneScore(0, answersWithSixDoors(70, 30), 6)?.margin ?? 0;
-  assert.ok(few > many && many > 0, `${few} and ${many}`);
+test('the range holds the score, stays between 0 and 100, and shrinks with more answers', () => {
+  const widths = [5, 1].map((share) => {
+    const result = toneScore(0, answersWithSixDoors(70 / share, 30 / share), 6);
+    assert.ok(result?.range);
+    const [low, high] = result.range;
+    assert.ok(low < result.score && result.score < high);
+    return high - low;
+  });
+  assert.ok(widths[0] > widths[1], `${widths[0]} and ${widths[1]}`);
+  // For a plain percentage, the textbook interval of 70 out of 100 is 61 to 79.
+  assert.ok(Math.abs(widths[1] - 18) <= 3, `got ${widths[1]}`);
+  assert.equal(toneScore(0, answersWithSixDoors(40, 0), 6)?.range?.[1], 100);
 });
 
 test('100 takes 100 answers without a mistake, 40 of them with every door', () => {
@@ -66,7 +74,7 @@ test('100 takes 100 answers without a mistake, 40 of them with every door', () =
   const climbed = [...repeat(12, ...pairs()), ...answersWithSixDoors(40, 0)];
   assert.deepEqual(toneScore(0, climbed, 6), {
     score: 100,
-    margin: null,
+    range: null,
     change: null,
     shares: [100, 0, 0, 0, 0, 0],
   });

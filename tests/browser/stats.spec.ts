@@ -13,6 +13,14 @@ const stats = {
     [...times(60, pack(4)), ...times(30, pack(1)), ...times(10, pack(2))],
     times(20, pack(5)),
   ],
+  times: {
+    // Tenths of a second; words that ran out of time are negative.
+    spelling: {
+      syllable: [...times(100, 52), ...times(70, 34), ...times(30, -80)],
+      word: times(9, 40),
+    },
+    full: { syllable: times(30, 46), word: [...times(10, 50), ...times(20, -60)] },
+  },
   startedFromRecords: true,
   floors: 1480,
   bridges: 1,
@@ -45,8 +53,9 @@ async function openStats(page: Page, saved = true) {
 
 test('a new player sees what to do, and nothing that looks like a result', async ({ page }) => {
   await openStats(page, false);
-  await expect(page.getByText('Play more to see your score')).toHaveCount(6);
+  await expect(page.getByText('Play Tone Tower to see your score')).toHaveCount(6);
   await expect(page.locator('.stats-row[aria-expanded]')).toHaveCount(0);
+  await expect(page.locator('.stats-times')).not.toContainText(/\d/);
   await expect(page.locator('.stats-note')).toHaveCount(0);
   await expect(page.locator('.stats-journey')).toHaveText(/0\s*floors climbed/);
   await expect(page.locator('.stats-journey')).not.toContainText('heard');
@@ -59,11 +68,18 @@ test('scores, changes, best runs and totals come from the saves', async ({ page 
   const rows = page.locator('.stats-tones > li');
   await expect(rows.nth(0)).toContainText('Tone 1');
   await expect(rows.nth(0).locator('strong')).toHaveText('100');
-  await expect(rows.nth(0)).not.toContainText('±');
+  await expect(rows.nth(0)).not.toContainText('–');
   await expect(rows.nth(1).locator('.stats-change')).toContainText(/up\s*(2|3)\d/);
-  await expect(rows.nth(2)).toContainText('Play more to see your score');
-  await expect(rows.nth(4).locator('small').first()).toHaveText(/^±\d+$/);
+  await expect(rows.nth(2)).toContainText('Play Tone Tower to see your score');
+  await expect(rows.nth(4).locator('small').first()).toHaveText(/^range \d+–\d+$/);
   await expect(page.locator('.stats-note')).toContainText('older runs don’t count here');
+  const speed = page.locator('.stats-times');
+  await expect(speed.getByRole('row', { name: /^One syllable/ })).toHaveText(
+    /3\.4 s3\.4–3\.4 s▼ 1\.8 s faster\s*4\.6 s4\.6–4\.6 s$/,
+  );
+  await expect(speed.getByRole('row', { name: /^Whole words/ })).toHaveText(
+    /–Play Skyrail\s*over 6\.0 s5\.0 s or more$/,
+  );
   const tower = page.getByRole('row', { name: /^Tone Tower/ });
   await expect(tower).toContainText('9 runs');
   await expect(tower).toContainText('1 run');
@@ -78,11 +94,16 @@ test('scores, changes, best runs and totals come from the saves', async ({ page 
     }),
   ).toBe(true);
 
-  const explanation = page.locator('#score-explanation');
+  const explanation = page.locator('#stats-score-explanation');
   await expect(explanation).toBeHidden();
-  await page.locator('#explain-score').click();
+  await page.getByRole('button', { name: 'How the tone score works' }).click();
   await expect(explanation).toContainText('all six doors');
-  await page.locator('#explain-score').click();
+  await expect(explanation).toContainText('every other tone must have been one of the other doors');
+  await expect(explanation.getByRole('link', { name: 'choice model by Luce' })).toHaveAttribute(
+    'href',
+    'https://en.wikipedia.org/wiki/Luce%27s_choice_axiom',
+  );
+  await page.getByRole('button', { name: 'How the tone score works' }).click();
   await expect(explanation).toBeHidden();
 });
 
@@ -124,6 +145,34 @@ test('playing the tower fills the statistics', async ({ page }) => {
     .toEqual([1, 1]);
 });
 
+for (const [game, info, place, start] of [
+  ['Tone Tower', 'How the tone score works', '.stats-tones', 'Enter Tone Tower'],
+  ['Skyrail', 'How the Skyrail speed works', '.stats-times', 'Board Skyrail'],
+] as const)
+  test(`links in the stats select ${game} without starting it`, async ({ page }) => {
+    const other = page.locator(`[data-destination="${game === 'Skyrail' ? 'tone' : 'rail'}"]`);
+    const ready = async () => {
+      await expect(page.getByRole('dialog', { name: 'Your stats' })).toBeHidden();
+      await expect(page.locator('#destination-title')).toHaveText(game);
+      await expect(page.getByRole('button', { name: start })).toBeFocused();
+      await expect(page.getByRole('button', { name: start })).toBeInViewport();
+    };
+    await openStats(page, false);
+    await page.getByRole('button', { name: info }).click();
+    const explanation = page.locator('.stats-explanation:visible');
+    await explanation.getByRole('button', { name: `Play ${game}` }).click();
+    await ready();
+
+    await other.click();
+    await page.locator('#open-stats').click();
+    await page
+      .locator(place)
+      .getByRole('button', { name: `Play ${game}` })
+      .first()
+      .click();
+    await ready();
+  });
+
 for (const [language, tones, second] of [
   ['mandarin', 5, 'Tone 2'],
   ['vietnamese', 6, 'huyền'],
@@ -143,3 +192,38 @@ for (const [language, tones, second] of [
       }),
     ).toBe(true);
   });
+
+test('red dots point to news in the stats and to a story never opened', async ({ page }) => {
+  const dot = (button: string) => page.locator(`${button} .news-dot`);
+  await openStats(page, false);
+  await page.keyboard.press('Escape');
+  await expect(dot('#open-story')).toBeVisible();
+  await expect(dot('#open-stats')).toBeHidden();
+  // The dot leaves the word in the middle of the button.
+  const offset = await page.locator('#open-story').evaluate((button) => {
+    const text = document.createRange();
+    text.selectNodeContents(button.firstChild!);
+    const [word, box] = [text.getBoundingClientRect(), button.getBoundingClientRect()];
+    return word.left - box.left - (box.right - word.right);
+  });
+  expect(Math.abs(offset)).toBeLessThan(1);
+
+  await page.locator('#open-story').click();
+  await expect(page.locator('#open-stats')).toBeHidden();
+  await page.locator('#skip-story').click();
+  await expect(dot('#open-story')).toBeHidden();
+
+  await page.evaluate(
+    (saved) => localStorage.setItem('soundbound-cantonese-v1:stats', JSON.stringify(saved)),
+    stats,
+  );
+  await page.reload();
+  await expect(dot('#open-story')).toBeHidden();
+  await expect(dot('#open-stats')).toBeVisible();
+  await page.locator('#open-stats').click();
+  await page.keyboard.press('Escape');
+  await expect(dot('#open-stats')).toBeHidden();
+  await page.reload();
+  await expect(page.locator('#open-stats')).toBeVisible();
+  await expect(dot('#open-stats')).toBeHidden();
+});
