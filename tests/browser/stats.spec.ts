@@ -199,6 +199,14 @@ test('red dots point to news in the stats and to a story never opened', async ({
   await page.keyboard.press('Escape');
   await expect(dot('#open-story')).toBeVisible();
   await expect(dot('#open-stats')).toBeHidden();
+  // The dot leaves the word in the middle of the button.
+  const offset = await page.locator('#open-story').evaluate((button) => {
+    const text = document.createRange();
+    text.selectNodeContents(button.firstChild!);
+    const [word, box] = [text.getBoundingClientRect(), button.getBoundingClientRect()];
+    return word.left - box.left - (box.right - word.right);
+  });
+  expect(Math.abs(offset)).toBeLessThan(1);
 
   await page.locator('#open-story').click();
   await expect(page.locator('#open-stats')).toBeHidden();

@@ -175,6 +175,8 @@ button.home-friend:active:not(:disabled) {
   padding: 4px 12px;
   background: #172b38d9;
   font-size: 12px;
+  /* The dot must not push the word aside */
+  gap: 0;
 }
 .picture-button#open-stats {
   right: auto;
