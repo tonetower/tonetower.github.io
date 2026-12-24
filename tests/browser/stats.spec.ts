@@ -212,6 +212,11 @@ test('red dots point to news in the stats and to a story never opened', async ({
   await expect(page.locator('#open-stats')).toBeHidden();
   await page.locator('#skip-story').click();
   await expect(dot('#open-story')).toBeHidden();
+  // Skyrail has a story of its own, and that one is still unread.
+  await page.locator('[data-destination="rail"]').click();
+  await expect(dot('#open-story')).toBeVisible();
+  await page.locator('[data-destination="tone"]').click();
+  await expect(dot('#open-story')).toBeHidden();
 
   await page.evaluate(
     (saved) => localStorage.setItem('soundbound-cantonese-v1:stats', JSON.stringify(saved)),
