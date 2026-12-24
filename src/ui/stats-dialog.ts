@@ -26,26 +26,13 @@ const toneName = (profile: LanguageProfile, tone: Tone) => {
 };
 const percent = (value: number) => Math.max(0, Math.min(100, value)) + '%';
 
-/** What the arrow of a tone compares, in numbers */
-function changeNote(change: number, answers: number) {
-  const older = Math.floor(answers / 2);
-  const points = Math.abs(change) === 1 ? 'point' : 'points';
-  return `<p>${change > 0 ? 'Up' : 'Down'} ${Math.abs(change)} ${points}: your last ${answers - older} answers compared with the ${older} before.</p>`;
-}
-
-function breakdown(
-  profile: LanguageProfile,
-  asked: number,
-  { shares, change }: ToneScore,
-  answers: number,
-) {
+function breakdown(profile: LanguageProfile, asked: number, { shares }: ToneScore) {
   const { tones } = profile;
   const order = tones
     .map((_, i) => i)
     .toSorted((a, b) => +(b === asked) - +(a === asked) || shares[b] - shares[a]);
   const rival = order[1];
-  return /* HTML */ `${change ? changeNote(change, answers) : ''}
-    <p>When the tone is ${toneName(profile, tones[asked])}, you answer</p>
+  return /* HTML */ `<p>When the tone is ${toneName(profile, tones[asked])}, you answer</p>
     <ul>
       ${order
         .map(
@@ -61,8 +48,8 @@ function breakdown(
     }`;
 }
 
-const changeMarkup = (better: boolean, text: string) =>
-  `<span class="stats-change${better ? '' : ' is-down'}"><span aria-hidden="true">${better ? '▲' : '▼'}</span>${text}</span>`;
+const changeMarkup = (better: boolean, up: boolean, text: string) =>
+  `<span class="stats-change${better ? '' : ' is-down'}"><span aria-hidden="true">${up ? '▲' : '▼'}</span>${text}</span>`;
 
 function toneRow(profile: LanguageProfile, stats: Stats, asked: number) {
   const { tones } = profile;
@@ -86,6 +73,7 @@ function toneRow(profile: LanguageProfile, stats: Stats, asked: number) {
   const moved = change
     ? changeMarkup(
         change > 0,
+        change > 0,
         `<span class="sr-only">${change > 0 ? 'up' : 'down'}</span> ${Math.abs(change)}`,
       )
     : '<span></span>';
@@ -106,7 +94,7 @@ function toneRow(profile: LanguageProfile, stats: Stats, asked: number) {
       <span class="stats-chevron" aria-hidden="true">›</span>
     </button>
     <div id="stats-tone-${asked}" class="stats-breakdown" hidden>
-      ${breakdown(profile, asked, result, answers.length)}
+      ${breakdown(profile, asked, result)}
     </div>
   </li>`;
 }
@@ -138,6 +126,8 @@ function timeCell(answers: readonly TimedAnswer[]) {
   const saved = faster
     ? changeMarkup(
         faster > 0,
+        // The arrow follows the number: faster means fewer seconds.
+        faster < 0,
         ` ${Math.abs(faster).toFixed(1)} s ${faster > 0 ? 'faster' : 'slower'}`,
       )
     : '';
@@ -239,8 +229,8 @@ export function statsMarkup(profile: LanguageProfile, progress: Progress, stats:
             Tower answers for the tone. Practice does not count.
           </p>
           <p>
-            <b>The first score</b> needs 10 answers for a tone, and every other tone must have been
-            a door beside it. For all ${doors} tones, that takes at least
+            <b>To see a score</b> for a tone, you need 10 answers for it, and every other tone must
+            have been a door beside it. For all ${doors} tones, that takes at least
             ${10 * profile.tones.length} answers.
           </p>
           <p>
@@ -275,13 +265,16 @@ export function statsMarkup(profile: LanguageProfile, progress: Progress, stats:
               <p>
                 <b>Missed words</b> count too, as longer than the timer allowed. This is the ${wikipedia('Kaplan%E2%80%93Meier_estimator', 'Kaplan-Meier method')}. It uses your last 100 words of each kind, without practice.
               </p>
-              <p><b>The first time</b> needs 20 words of a kind.</p>
+              <p>
+                <b>To see a time</b>, you need 10 words of that kind, for example one syllable
+                without tones.
+              </p>
               <p>
                 <b>The range</b> below the time is a 95% ${wikipedia('Confidence_interval', 'confidence interval')}: about 95 times out of
                 100, such a range contains your real median. It gets smaller as you play.
               </p>
               <p>
-                <b>▲ 0.5 s faster</b> means your median went down by half a second. Your last 200
+                <b>▼ 0.5 s faster</b> means your median went down by half a second. Your last 200
                 words of a kind, or all if there are fewer, are split in the middle, and the newer
                 half is compared with the older half. You only see it when the difference is too big
                 to be chance (95% confidence).

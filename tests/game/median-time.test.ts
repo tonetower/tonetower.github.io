@@ -10,9 +10,9 @@ const words = (count: number, limit = Infinity, slower = 0): TimedAnswer[] =>
     return { seconds: Math.min(needed, limit), right: needed <= limit };
   });
 
-test('a time waits for 20 words', () => {
-  assert.equal(medianTime(words(19)), null);
-  assert.ok(medianTime(words(20)));
+test('a time waits for 10 words', () => {
+  assert.equal(medianTime(words(9)), null);
+  assert.ok(medianTime(words(10)));
 });
 
 test('without a time limit it is the plain median', () => {

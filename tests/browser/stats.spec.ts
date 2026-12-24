@@ -75,7 +75,7 @@ test('scores, changes, best runs and totals come from the saves', async ({ page 
   await expect(page.locator('.stats-note')).toContainText('older runs don’t count here');
   const speed = page.locator('.stats-times');
   await expect(speed.getByRole('row', { name: /^One syllable/ })).toHaveText(
-    /3\.4 s3\.4–3\.4 s▲ 1\.8 s faster\s*4\.6 s4\.6–4\.6 s$/,
+    /3\.4 s3\.4–3\.4 s▼ 1\.8 s faster\s*4\.6 s4\.6–4\.6 s$/,
   );
   await expect(speed.getByRole('row', { name: /^Whole words/ })).toHaveText(
     /–Play more\s*over 6\.0 s5\.0 s or more$/,
@@ -114,9 +114,6 @@ test('a tone opens its breakdown and starts practice with the tone it is mixed u
   const rows = page.locator('.stats-row[aria-expanded]');
   await rows.nth(1).click();
   await expect(page.locator('#stats-tone-1')).toBeVisible();
-  await expect(page.locator('#stats-tone-1')).toContainText(
-    /Up \d+ points: your last 100 answers compared with the 100 before\./,
-  );
   await rows.nth(2).click();
   await expect(page.locator('#stats-tone-1')).toBeHidden();
   const breakdown = page.locator('#stats-tone-4');

@@ -20,7 +20,8 @@ export interface MedianTime {
 
 const WINDOW = 100;
 export const KEPT_TIMES = 2 * WINDOW;
-const FEWEST_ANSWERS = 20;
+// The interval is reliable from here on, only wide.
+const FEWEST_ANSWERS = 10;
 // Standard errors to each side of a 95% confidence interval
 const CONFIDENCE = 1.96;
 
