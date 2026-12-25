@@ -1,18 +1,16 @@
 import { escape } from '../../src/ui/dom.ts';
-import {
-  SHARE_LINE,
-  chooser,
-  pages,
-  shareText,
-  site,
-  languagePages,
-  structuredData,
-} from '../../src/site.ts';
+import { chooser, pages, shareText, site, languagePages, structuredData } from '../../src/site.ts';
 import { languages } from '../../src/languages/profiles.ts';
 import { aboutPageMarkup, soundPageMarkup } from '../../src/ui/info-pages.ts';
 import { catalogRows, referenceRows } from '../../src/content/catalog.ts';
 import { scriptSettingMarkup } from '../../src/ui/site-controls.ts';
 
+// The words on the doors in assets/brand/share-*.png
+const SHARE_WORDS: Record<string, string> = {
+  cmn: '买 and 卖',
+  yue: '買 and 賣',
+  vi: 'muối and muỗi',
+};
 export function shareImagePath(slug = 'card') {
   return 'assets/brand/share-' + slug + '.png';
 }
@@ -31,7 +29,7 @@ function headValues(
     canonical: escape(new URL(metadata.path, site.siteUrl).href),
     shareImage: escape(new URL(shareImagePath(profile?.slug), site.siteUrl).href),
     shareAlt: escape(
-      `Tone Tower: ${SHARE_LINE} ${profile?.label ?? 'Cantonese, Mandarin, Vietnamese'}, free listening games. A tower at night with a full moon, lanterns and a small sprout at its foot.`,
+      `Can you hear the difference? A small sprout stands between two doors that read ${SHARE_WORDS[profile?.id ?? 'yue']}.`,
     ),
     structuredData: '<script type="application/ld+json" id="page-schema">' + json + '</script>',
   };

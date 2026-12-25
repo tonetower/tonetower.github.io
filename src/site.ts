@@ -11,19 +11,18 @@ interface Metadata {
   // What a chat shows below a link, where the page has more to say than its name
   share?: { title: string; description: string };
 }
-export const SHARE_LINE = 'How high can your ears take you?';
 export const chooser: Metadata = {
   path: '',
   title: 'Tone Tower – Free Tone Training & Pronunciation Games',
   description:
     'Train your ear with free Cantonese, Mandarin and Vietnamese tone games. Listen to words, identify tones and practise Jyutping, Pinyin or Vietnamese spelling.',
   share: {
-    title: SHARE_LINE,
-    description:
-      'Hear a word, pick its tone and climb the tower. Free Cantonese, Mandarin and Vietnamese listening games.',
+    title: 'Tone Tower: tone games',
+    description: 'Cantonese, Mandarin and Vietnamese. Free, no account.',
   },
 };
-// Search results keep the plain title. A link in a chat invites people to play.
+// Search results keep the longer title. A chat shows the name and what it is.
+// The picture above it asks the question.
 export const shareText = ({ title, description, share }: Metadata) =>
   share ?? { title, description };
 export function languagePages(profile: LanguageProfile): Record<string, Metadata> {
@@ -39,8 +38,8 @@ export function languagePages(profile: LanguageProfile): Record<string, Metadata
         copy.homeDescription ??
         `Listen to ${label} words and pick the right tone in Tone Tower. Type what you hear in ${romanization} in Skyrail, with or without tone numbers.`,
       share: {
-        title: SHARE_LINE,
-        description: `Hear a ${label} word, pick its tone and climb the tower. Free listening games in your browser.`,
+        title: `Tone Tower: ${label} tone games`,
+        description: 'Climb a tower or build bridges, all by ear. Free, no account.',
       },
     },
     sounds: {
