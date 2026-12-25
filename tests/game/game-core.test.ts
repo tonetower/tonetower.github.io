@@ -380,31 +380,6 @@ test('a saved run from the shorter days goes on and gets a sixth stretch', () =>
   assert.equal(restored.status, 'won');
 });
 
-test('Tower combination practice uses all doors from the final floor for 20 attempts', () => {
-  const options = { profile: cantonese, random };
-  const run = createRun({ challenge: 'tone', variant: 'extreme' }, words, options);
-  for (let i = 0; i < 20; i++) {
-    clear(run);
-    run.next();
-  }
-  run.answer(run.choices.find((tone) => tone !== run.word.tone));
-  run.next();
-  run.answer(run.choices.find((tone) => tone !== run.word.tone));
-  assert.equal(run.status, 'lost');
-  assert.equal(run.choices.length, 3);
-  const review = createRun(practiceForRun(run, 'combination'), words, options);
-  const heard = new Set();
-  for (let i = 0; i < 20; i++) {
-    assert.deepEqual(review.choices, run.choices);
-    heard.add(review.word.tone);
-    review.answer(review.choices.find((tone) => tone !== review.word.tone));
-    review.next();
-  }
-  assert.deepEqual([...heard].sort(), run.choices);
-  assert.equal(review.status, 'complete');
-  assert.equal(review.mistakes, 20);
-});
-
 test('Skyrail mistakes are reviewed with their original syllables and typing rules', () => {
   const options = { profile: cantonese, random };
   const run = createRun({ challenge: 'tide', variant: 'full' }, words, options);
@@ -422,7 +397,7 @@ test('Skyrail mistakes are reviewed with their original syllables and typing rul
     missed.map(({ targets }) => targets.length),
     [1, 1, 2],
   );
-  const config = practiceForRun(run, 'mistakes');
+  const config = practiceForRun(run);
   let review = createRun(config, words, options);
   assert.equal(review.config.variant, 'full');
   assert.equal(review.goal, 3);
@@ -464,13 +439,13 @@ test('practice mistakes keep the spelling focus and list a repeated question onc
   }
   assert.equal(run.mistakes, 3);
   assert.equal(run.missedPrompts.length, 1);
-  const review = createRun(practiceForRun(run, 'mistakes'), words, options);
+  const review = createRun(practiceForRun(run), words, options);
   assert.equal(review.config.spellingFocus, 'initials');
   assert.equal(review.word.id, words[0].id);
 
   const tower = createRun({ challenge: 'tone', practice: true }, words, options);
   tower.answer(tower.choices.find((tone) => tone !== tower.word.tone));
-  const again = createRun(practiceForRun(tower, 'mistakes'), words, options);
+  const again = createRun(practiceForRun(tower), words, options);
   assert.equal(again.word.id, tower.word.id);
   assert.deepEqual(again.choices, tower.choices);
 });
@@ -972,7 +947,7 @@ test('nothing is loaded ahead of the last question, and a review names its own n
     run.next();
   }
   assert.equal(run.upcomingAudio(), null);
-  const review = createRun(practiceForRun(run, 'mistakes'), words, { profile: cantonese });
+  const review = createRun(practiceForRun(run), words, { profile: cantonese });
   const upcoming = review.upcomingAudio();
   clear(review);
   review.next();

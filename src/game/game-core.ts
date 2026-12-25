@@ -89,18 +89,16 @@ export function defaultPractice(challenge: Challenge, profile: LanguageProfile):
   };
 }
 
-export function practiceForRun(run: Run, mode: 'combination' | 'mistakes'): ExerciseConfig {
-  const config = {
+export function practiceForRun(run: Run): ExerciseConfig {
+  return {
     ...defaultPractice(run.world, run.profile),
     variant: run.config.variant,
     difficulty: run.config.difficulty,
     // Only practice asks for initials or finals; the games always ask for full spelling.
     spellingFocus: run.config.practice ? run.config.spellingFocus : ('full' as const),
     content: 'mixed' as const,
+    reviewPrompts: run.missedPrompts,
   };
-  return mode === 'combination'
-    ? { ...config, tones: [...run.choices], choices: run.choices.length }
-    : { ...config, reviewPrompts: run.missedPrompts };
 }
 
 function normalizeConfig(input: RunInput, profile: LanguageProfile): ExerciseConfig {

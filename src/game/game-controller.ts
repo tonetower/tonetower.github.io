@@ -1,9 +1,9 @@
 import { renderGameView, setGameOutcome } from './game-view.ts';
 import { recordingIssueUrl } from '../ui/recording-report.ts';
+import { missedText, missedWords, reportLabel } from './run-ending.ts';
 import {
   createGameMarkup,
   doorArrowKeys,
-  endingWord,
   interruptionMarkup,
   typingButtonsLabel,
 } from './game-markup.ts';
@@ -57,9 +57,11 @@ interface ControllerOptions {
   victoryMessage?: (run: Run) => string;
   // How many runs of a game were played before
   runsBefore?: (world: Challenge) => number;
+  // The best earlier result at the difficulty of a run
+  bestBefore?: (run: Run) => number | null;
   onRetry?: (config: RunInput) => void;
   onHome?: () => void;
-  onPractice?: (run: Run, mode: 'combination' | 'mistakes') => void;
+  onPractice?: (run: Run) => void;
   environment?: CountdownOptions & {
     document?: Document;
     animateWorld?: typeof animateWorld;
@@ -85,6 +87,7 @@ export function createGameController({
   recoveryWarning = () => '',
   victoryMessage = () => '',
   runsBefore = () => 0,
+  bestBefore = () => null,
   onRetry = () => {},
   onHome = () => {},
   onPractice = () => {},
@@ -114,7 +117,10 @@ export function createGameController({
     message = '',
     towerReady = true,
     outcome: RunResult | null = null,
-    answeredPosition = 1;
+    answeredPosition = 1,
+    // Kept from the moment the run ends, because its own result is saved right after
+    previousBest: number | null = null,
+    reported: ExerciseRow | null = null;
   let exitConfirmation: ExitConfirmation | null = null,
     spaceTarget: HTMLElement | null = null,
     sceneAnimator: ReturnType<typeof animateWorld> | null = null,
@@ -354,6 +360,8 @@ export function createGameController({
       presentation: presentation(),
       recovery: recoveryWarning(),
       victoryMessage,
+      previousBest,
+      missed: terminal() ? missedWords(run, words) : [],
     });
     renderGameView(app, markup, {
       world: run.config.challenge,
@@ -479,15 +487,20 @@ export function createGameController({
         onHome();
       }
     });
-    function startReview(mode: 'combination' | 'mistakes') {
+    q('#practise-mistakes')?.addEventListener('click', () => {
       if (!towerReady) return;
       const previous = run;
       dispose();
-      onPractice(previous, mode);
-    }
-    q('#ending-practice')?.addEventListener('click', () => startReview('combination'));
-    q('#practise-mistakes')?.addEventListener('click', () => startReview('mistakes'));
-    q('#ending-replay')?.addEventListener('click', replay);
+      onPractice(previous);
+    });
+    qa('.missed-word').forEach((card) =>
+      card.addEventListener('click', () => {
+        const word = words.find(({ id }) => id === card.dataset.id);
+        if (!word) return;
+        playAgain(word.audio);
+        reportEnding(word);
+      }),
+    );
     q('#replay-word')?.addEventListener('click', (event) => {
       replay();
       if (event.detail > 0) focusGameplay();
@@ -600,8 +613,19 @@ export function createGameController({
       playPrompt();
       return;
     }
+    playAgain(run.word.audio);
+  }
+  // Below the missed words, the report is about the one heard last.
+  function reportEnding(word: ExerciseRow) {
+    const link = q('.missed-words .recording-report');
+    if (!link) return;
+    reported = word;
+    link.setAttribute('href', recordingIssueUrl(word, profile, run.config));
+    link.innerHTML = reportLabel(run, word, textLanguage(profile, script));
+  }
+  function playAgain(audio: string) {
     const own = ++audioGeneration;
-    player.play(run.word.audio).catch(() => {
+    player.play(audio).catch(() => {
       if (own === audioGeneration && active) {
         const error = q('#audio-error')!;
         if (error) error.textContent = 'This recording could not play. You can still continue.';
@@ -697,7 +721,8 @@ export function createGameController({
     phase = result.correct ? (result.landing ? 'landing' : 'correct') : 'review';
     if (phase === 'landing') lateUntil = now() + LATE_ENTER;
     towerReady = !towerStop();
-    if (!terminal()) checkpoint();
+    if (terminal()) previousBest = bestBefore(run);
+    else checkpoint();
     unveiling = true;
     render();
     unveiling = false;
@@ -747,6 +772,7 @@ export function createGameController({
     phase = 'review';
     towerReady = !towerStop();
     if (terminal()) {
+      previousBest = bestBefore(run);
       paused = false;
       sideways = null;
       exitConfirmation = null;
@@ -949,6 +975,7 @@ export function createGameController({
   return {
     start(config: RunInput) {
       dispose();
+      reported = null;
       run = createRun(config, words, { profile, heartRandom: environment.heartRandom });
       entryVisual = run.config.challenge === 'tone' && !run.config.practice;
       active = true;
@@ -1042,8 +1069,14 @@ export function createGameController({
         'href',
         recordingIssueUrl(run.word, profile, run.config),
       );
-      const ending = q('.ending-word-text');
-      if (ending) ending.textContent = endingWord(run);
+      if (terminal()) {
+        const missed = missedWords(run, words);
+        qa('.missed-word-text').forEach((text, i) => {
+          text.innerHTML = missedText(run, missed[i]);
+          text.lang = language;
+        });
+        if (missed.length) reportEnding(reported ?? missed[0].word);
+      }
     },
     get active() {
       return active;

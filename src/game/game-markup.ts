@@ -6,7 +6,7 @@ import { answerObject, doorSlots, progressUnit, worldScene } from '../world/worl
 import { textLanguage } from '../languages/text-language.ts';
 import { toneDefinition, toneLabel, toneSymbolMarkup } from '../ui/tone-presentation.ts';
 import { challenges } from './game-core.ts';
-import { ENDINGS } from './story.ts';
+import { bestFlagMarkup, runConclusionMarkup, type MissedWord } from './run-ending.ts';
 
 const pauseButtonMarkup =
   '<button class="quiet" id="pause-run" type="button" aria-label="Pause game" aria-keyshortcuts="Escape" title="Pause game"></button>';
@@ -289,14 +289,27 @@ export function createGameMarkup(state: () => Presentation) {
       presentation: string;
       recovery: string;
       victoryMessage: (run: Run) => string;
+      previousBest: number | null;
+      missed: MissedWord[];
     },
   ) {
     const snapshot = state();
-    const { run, phase, paused } = snapshot;
-    const { manualPause, position, presentation, recovery, terminal, towerReady, victoryMessage } =
-      options;
-    const { continueActions, recordingReport, stopTalk, towerEnding, pauseMarkup, feedback } =
-      gameFeedback(snapshot, options);
+    const { run, phase, paused, profile, script } = snapshot;
+    const {
+      manualPause,
+      position,
+      presentation,
+      recovery,
+      terminal,
+      towerReady,
+      victoryMessage,
+      previousBest,
+      missed,
+    } = options;
+    const { continueActions, stopTalk, towerEnding, pauseMarkup, feedback } = gameFeedback(
+      snapshot,
+      options,
+    );
     const inTowerLanding = !isTide() && phase === 'landing';
     const actions = continueActions();
     return /* HTML */ `<div
@@ -312,11 +325,11 @@ export function createGameMarkup(state: () => Presentation) {
         ${feedback()} ${towerEnding()}
       </div>
       <div class="scene-frame">
-        ${worldScene(run.config.challenge, { position, phase: paused ? 'paused' : phase, content: isTide() ? '' : toneButtons(position - 1) + (actions ? `<div class="scene-review-action">${actions}</div>` : ''), count: run.choices.length })}
+        ${worldScene(run.config.challenge, { position, phase: paused ? 'paused' : phase, content: (isTide() ? '' : toneButtons(position - 1)) + (!isTide() && actions ? `<div class="scene-review-action">${actions}</div>` : '') + (terminal ? bestFlagMarkup(run, previousBest, towerReady) : ''), count: run.choices.length })}
       </div>
       ${isTide() ? /* HTML */ `<div class="typing-slot">${typedForm(actions)}</div>` : ''}
       <div class="game-panel">
-        ${terminal ? runConclusionMarkup(run, towerReady, victoryMessage(run), recordingReport()) : ''}
+        ${terminal ? runConclusionMarkup(run, { ready: towerReady, reward: victoryMessage(run), previousBest, missed, language: textLanguage(profile, script) }) : ''}
         <div class="game-actions">
           ${run.config.practice ? progressMarkup() : ''}
           ${run.config.practice && run.status === 'playing' ? '<button class="quiet" id="finish-practice" type="button">Finish practice</button>' : ''}
@@ -332,63 +345,6 @@ export function createGameMarkup(state: () => Presentation) {
     </div>`;
   }
   return { layout, answerLabel };
-}
-
-export function endingWord(run: Run) {
-  return run.word.syllables
-    .map((s) => {
-      const spelling = run.world === 'tide' ? run.profile.format(s.transcription) : s.transcription;
-      return s.text === spelling ? s.text : s.text + ' ' + spelling;
-    })
-    .join(' · ');
-}
-
-function runConclusionMarkup(run: Run, ready: boolean, reward: string, report: string) {
-  const won = run.status === 'won';
-  const rail = run.world === 'tide';
-  const ending = ENDINGS[run.world];
-  const title = won ? ending.title : rail ? 'Skyrail run ended.' : 'Tower run ended.';
-  const disabled = ready ? '' : 'disabled';
-  const home = /* HTML */ `<button
-    class="${rail && won ? 'primary' : 'text-button'}"
-    id="ending-home"
-    type="button"
-    ${disabled}
-  >
-    Back to Home
-  </button>`;
-  return /* HTML */ `<section
-    class="run-conclusion ${ready ? '' : 'is-arriving'}"
-    aria-labelledby="run-end-title"
-  >
-    <h2 id="run-end-title" tabindex="-1">${title}</h2>
-    ${won ? `<p>${ending.text}</p>` : ''}
-    <p>
-      ${run.opened} ${progressUnit(run.world, run.opened)} · ${run.mistakes}
-      ${run.mistakes === 1 ? 'miss' : 'misses'}
-    </p>
-    ${reward ? '<p class="homecoming-message" role="status">' + escape(reward) + '</p>' : ''}
-    ${
-      !won
-        ? /* HTML */ `<p class="ending-word">
-            <span class="ending-word-text">${escape(endingWord(run))}</span>
-            <button class="text-button" id="ending-replay" type="button">
-              ▶ Listen again <kbd>Space</kbd>
-            </button>
-            ${report}
-          </p>`
-        : ''
-    }
-    <div class="results-actions">
-      ${rail && won ? home : `<button class="primary" id="retry-run" type="button" ${disabled}>${won ? 'A new adventure' : 'Try again'} →</button>`}
-      <button class="secondary" id="share-score" type="button" aria-live="polite" ${disabled}>
-        Share
-      </button>
-      ${!rail && !won ? `<button class="secondary" id="ending-practice" type="button" ${disabled}>Practice this tone combination</button>` : ''}
-      ${run.missedPrompts.length ? `<button class="secondary" id="practise-mistakes" type="button" ${disabled}>Practice your mistakes</button>` : ''}
-      ${rail && won ? '' : home}
-    </div>
-  </section>`;
 }
 
 export function interruptionMarkup(run: Run, error: unknown) {

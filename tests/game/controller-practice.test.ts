@@ -3,7 +3,7 @@ import { required } from '../../src/ui/dom.ts';
 import { required as present } from '../helpers/required.ts';
 import { harness, fire, flush } from './controller-fixture.ts';
 
-test('Tower offers both practice actions after a failed run', async () => {
+test('Tower offers its missed words for practice after a failed run', async () => {
   const h = harness();
   h.controller.start({ challenge: 'tone', variant: 'hard' });
   for (let miss = 1; miss <= 3; miss++) {
@@ -15,17 +15,14 @@ test('Tower offers both practice actions after a failed run', async () => {
     });
     if (miss < 3) {
       assert.strictEqual(h.app.querySelector('#practise-mistakes'), null);
-      assert.strictEqual(h.app.querySelector('#ending-practice'), null);
       assert.strictEqual(h.controller.state.status, 'playing');
       h.click('#continue-game');
     }
   }
   assert.strictEqual(h.controller.state.status, 'lost');
-  for (const id of ['#ending-practice', '#practise-mistakes'])
-    assert.strictEqual(required(h.app, id).matches(':disabled'), true);
+  assert.strictEqual(required(h.app, '#practise-mistakes').matches(':disabled'), true);
   h.time.advance(2800);
-  for (const id of ['#ending-practice', '#practise-mistakes'])
-    assert.strictEqual(required(h.app, id).matches(':disabled'), false);
+  assert.strictEqual(required(h.app, '#practise-mistakes').matches(':disabled'), false);
   h.controller.dispose();
 });
 

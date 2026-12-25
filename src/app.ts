@@ -32,6 +32,7 @@ import { challenges, defaultPractice, practiceForRun } from './game/game-core.ts
 import {
   loadProgress,
   saveProgress,
+  bestBefore,
   challengeRecords,
   loadRunCheckpoint,
   updateRunCheckpoint,
@@ -507,7 +508,8 @@ function enterGame(
         challengeRecords(progress, world).reduce((sum, { runs }) => sum + runs, 0),
       onRetry: begin,
       onHome: home,
-      onPractice: (run, mode) => begin(practiceForRun(run, mode)),
+      onPractice: (run) => begin(practiceForRun(run)),
+      bestBefore: (run) => bestBefore(progress, run),
     });
     const run = saved
       ? controller.restore(saved, { paused: pauseOnRestore })
@@ -555,7 +557,7 @@ function showResults(run: Run) {
   if (share) share.onclick = () => shareScore(run, share);
   required(app, '#retry').onclick = () => begin(run.config);
   const mistakes = query(app, '#practise-mistakes');
-  if (mistakes) mistakes.onclick = () => begin(practiceForRun(run, 'mistakes'));
+  if (mistakes) mistakes.onclick = () => begin(practiceForRun(run));
   required(app, '#result-home').onclick = () => home(run.world);
   focusTitle();
 }
