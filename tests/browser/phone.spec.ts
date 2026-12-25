@@ -120,3 +120,19 @@ test('text on a phone is large enough to read @touch', async ({ page }) => {
     expect(size, selector).toBeGreaterThanOrEqual(11);
   }
 });
+
+for (const [device, width, height] of [
+  ['tablet', 1133, 744],
+  ['small tablet', 960, 600],
+  ['opened foldable', 720, 619],
+  ['wide opened foldable', 841, 701],
+  ['nearly square cover screen', 393, 373],
+] as const) {
+  test(`a sideways ${device} is not asked to turn @touch`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await start(page, 'tide');
+    await page.clock.runFor(150);
+    await expect(page.locator('#transcription-answer')).toBeEnabled();
+    await expect(page.locator('.pause-overlay')).toHaveCount(0);
+  });
+}
