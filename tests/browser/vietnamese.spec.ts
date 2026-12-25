@@ -344,7 +344,7 @@ test('home keyboard shortcuts reach Skyrail', async ({ page }) => {
   await expect(page.locator('#destination-title')).toHaveText('Skyrail');
 });
 
-test('Skyrail types a whole word with the buttons and hides it until it is right', async ({
+test('Skyrail types a whole word with the buttons and hides it until it is right @engines', async ({
   page,
 }) => {
   await page.route('**/catalogs/vi.json', (route) =>

@@ -2,6 +2,7 @@ import { bindGameSetup } from './ui/game-setup.ts';
 import { homeMarkup, practiceResultsMarkup } from './ui/home-markup.ts';
 import { bindToneAudio } from './ui/guide-audio.ts';
 import { bindKeyboardViewport } from './ui/keyboard-viewport.ts';
+import { bindPhoneTurn, heldSideways } from './ui/phone-turn.ts';
 import { guardTyping } from './ui/typing-guard.ts';
 import { createRunRecovery } from './ui/run-recovery.ts';
 import { query, queryAll, required, escape, errorMessage } from './ui/dom.ts';
@@ -295,11 +296,7 @@ function home(world?: Challenge, initialPractice = false) {
         : 'Enter Tone Tower';
     const status = required(app, '#setup-status');
     const error = required(app, '#setup-error');
-    const updateAvailability = () => {
-      enter.disabled = libraryUnavailable();
-      required(app, '.content-preview').hidden = !enter.disabled;
-    };
-    updateAvailability();
+    showAvailability();
     status.textContent = '';
     error.textContent = '';
     const launch = () =>
@@ -328,7 +325,7 @@ function home(world?: Challenge, initialPractice = false) {
       } finally {
         if (current()) {
           status.textContent = '';
-          updateAvailability();
+          showAvailability();
         }
       }
       if (current() && !libraryUnavailable() && !dialog.open) launch();
@@ -349,6 +346,7 @@ function home(world?: Challenge, initialPractice = false) {
       }),
   );
   select(mapDestination);
+  preloadLibrary();
   showRunRecovery();
   mapNavigationCleanup = bindMapNavigation({
     document,
@@ -358,6 +356,25 @@ function home(world?: Challenge, initialPractice = false) {
     onSelect: select,
     onStart: () => query(app, '#start-adventure')?.click(),
     isBlocked: () => dialog.open,
+  });
+}
+function showAvailability() {
+  const start = required(app, '#start-adventure');
+  start.disabled = libraryUnavailable();
+  required(app, '.content-preview').hidden = !start.disabled;
+}
+// The word list loads while the player still chooses. Start waits for it if it is not there yet,
+// and reports a failure.
+function preloadLibrary() {
+  if (library.catalog || savesData()) return;
+  whenIdle(() => {
+    if (screen !== 'home') return;
+    loadLibrary().then(
+      () => {
+        if (screen === 'home' && libraryUnavailable()) showAvailability();
+      },
+      () => {},
+    );
   });
 }
 function prepare(world: Challenge) {
@@ -459,6 +476,7 @@ function enterGame(
     .join('');
   runOwner = { id, expectedId };
   runSaveStatus = 'saved';
+  guardRun();
   resetView('game');
   try {
     controller ??= createGameController({
@@ -494,6 +512,7 @@ function enterGame(
     const run = saved
       ? controller.restore(saved, { paused: pauseOnRestore })
       : controller.start(config);
+    if (heldSideways()) controller.turnPhone(true);
     if (!saved || saved.run.status === 'playing') metrics.start(run, !!saved);
   } catch (error) {
     if (saved) discardCheckpoint();
@@ -552,17 +571,33 @@ function openDialog(html: string, opener = document.activeElement) {
   query(dialogBody, 'h2')?.setAttribute('tabindex', '-1');
   query(dialogBody, 'h2')?.focus();
 }
-function runHistoryId() {
+// A run has a history entry of its own above the page it was started from. The Back button then
+// only reaches that page, and the run can return to its entry and ask before it ends.
+type RunPlace = 'start' | 'run';
+function historyValue(key: 'toneTowerRun' | 'toneTowerPlace') {
   const state: unknown = history.state;
-  return state !== null &&
-    typeof state === 'object' &&
-    'toneTowerRun' in state &&
-    typeof state.toneTowerRun === 'string'
-    ? state.toneTowerRun
-    : null;
+  const value =
+    state !== null && typeof state === 'object' ? new Map(Object.entries(state)).get(key) : null;
+  return typeof value === 'string' ? value : null;
+}
+const runHistoryId = () => historyValue('toneTowerRun');
+function runPlace(): RunPlace | null {
+  const place = historyValue('toneTowerPlace');
+  return place === 'start' || place === 'run' ? place : null;
+}
+function historyState(id: string | null, place = runPlace()) {
+  return id === null && place === null
+    ? null
+    : { ...(id !== null && { toneTowerRun: id }), ...(place && { toneTowerPlace: place }) };
 }
 function setRunHistory(id: string | null) {
-  if (id !== runHistoryId()) history.replaceState(id === null ? null : { toneTowerRun: id }, '');
+  if (id !== runHistoryId()) history.replaceState(historyState(id), '');
+}
+function guardRun() {
+  if (runPlace() === 'run') return;
+  history.replaceState(historyState(null, 'start'), '');
+  history.pushState(historyState(null, 'run'), '');
+  lastPlace = 'run';
 }
 function setPageLocation(page: string, replace = false, practice?: ExerciseConfig) {
   analytics.page('/' + pages[page].path);
@@ -573,7 +608,11 @@ function setPageLocation(page: string, replace = false, practice?: ExerciseConfi
   destination.search =
     practice || leavingPractice ? practiceSearch(location.search, practice) : location.search;
   if (location.href !== destination.href)
-    history[replace ? 'replaceState' : 'pushState'](null, '', destination.href);
+    if (replace) history.replaceState(historyState(null), '', destination.href);
+    else {
+      history.pushState(null, '', destination.href);
+      lastPlace = null;
+    }
   // Keep the query so skipping to the content never reloads the page or drops a shared exercise.
   required(document, '.skip-link').href = new URL('#app', destination).href;
   required(document, '.brand').href = new URL(pages.home.path, appBase).href;
@@ -676,7 +715,7 @@ function navigate(
       title: 'Go to ' + destination + '?',
       message: 'Opening this page ends the current run.',
       action: 'End run & go to ' + destination,
-      confirm: () => navigate(page),
+      confirm: () => navigate(page, { replace }),
     });
     return;
   }
@@ -744,14 +783,27 @@ dialog.addEventListener('click', (event) => {
       dialog.close();
   }
 });
+let lastPlace = runPlace();
+let leavingFor: string | null = null;
 window.addEventListener('popstate', () => {
-  if (screen === 'game' && controller?.active) {
-    setPageLocation('home', true);
-    const ownedId = runOwner && runOwner.expectedId === runOwner.id ? runOwner.id : null;
-    setRunHistory(runSaveStatus === 'stale' ? null : ownedId);
+  const page = pageFromLocation(new URL(location.href), appBase, profile);
+  const cameFrom = lastPlace;
+  lastPlace = runPlace();
+  if (screen === 'game' && controller?.active && !controller.state?.recorded) {
+    if (lastPlace === 'run') {
+      // Back on the entry of the run: ask before leaving it.
+      if (leavingFor) navigate(leavingFor, { replace: true });
+      leavingFor = null;
+    } else {
+      leavingFor = page;
+      history.go(lastPlace === 'start' ? 1 : -1);
+    }
     return;
   }
-  navigate(pageFromLocation(new URL(location.href), appBase, profile), { replace: true });
+  // Home after a run stands above the Home it was started from. One press leaves both.
+  if (screen === 'home' && page === 'home' && cameFrom === 'run' && lastPlace === 'start')
+    history.back();
+  navigate(page, { replace: true });
 });
 window.addEventListener('storage', (event) => {
   if (event.key !== profile.storageKey && event.key !== null) return;
@@ -766,10 +818,24 @@ window.addEventListener('storage', (event) => {
   }
 });
 
+function savesData() {
+  const { connection } = navigator as { connection?: { saveData?: boolean } };
+  return connection?.saveData === true;
+}
+function whenIdle(callback: () => void) {
+  const wait = () =>
+    'requestIdleCallback' in window
+      ? window.requestIdleCallback(callback, { timeout: 2000 })
+      : setTimeout(callback, 300);
+  if (document.readyState === 'complete') wait();
+  else window.addEventListener('load', wait, { once: true });
+}
+
 const initialPage = pageFromLocation(new URL(location.href), appBase, profile);
 const reloadId = initialPage === 'home' ? runHistoryId() : null;
 if (reloadId) void restoreReload(reloadId);
 else navigate(initialPage, { replace: true, focus: false });
 
 bindKeyboardViewport(app);
+bindPhoneTurn((sideways) => controller?.turnPhone(sideways));
 guardTyping(document);

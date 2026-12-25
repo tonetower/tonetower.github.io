@@ -163,7 +163,7 @@
   aspect-ratio: auto;
   height: 100%;
 }
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .home-world .home-map-layout > .stage {
     height: auto;
     aspect-ratio: 6/5;

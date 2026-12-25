@@ -30,8 +30,8 @@ jobs:
       - run: npm ci
       - run: npm run format:check
       - run: npm run typecheck
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+      - name: Install the browsers
+        run: npx playwright install --with-deps chromium firefox webkit
       - name: Install audio test tools
         run: |
           if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then

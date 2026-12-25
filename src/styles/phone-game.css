@@ -84,7 +84,7 @@
     --syllable-padding: 2px;
   }
   body.keyboard-room #app[data-world='tide'] .prompt-syllable {
-    padding-block: var(--target-label-space, 13px) 2px;
+    padding-block: var(--target-label-space, 16px) 2px;
   }
   body.keyboard-room #app[data-world='tide'] .game-layout[data-terminal='false'] .scene-frame {
     max-height: none;

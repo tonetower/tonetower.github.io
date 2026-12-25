@@ -77,7 +77,7 @@ test('pause and resume buttons keep keyboard activation', async ({ page }) => {
   await expect(page.locator('#transcription-answer')).toBeFocused();
 });
 
-test('header navigation pauses an unfinished run and confirms the full destination', async ({
+test('header navigation pauses an unfinished run and confirms the full destination @engines', async ({
   page,
 }) => {
   await start(page, 'tide');
@@ -220,7 +220,7 @@ test('a finished Skyrail run keeps its end screen when hidden and returns Home o
   await expect(pause).toHaveCount(0);
 });
 
-test('an unfinished Tower run can be reopened, kept, or discarded from Home', async ({
+test('an unfinished Tower run can be reopened, kept, or discarded from Home @engines', async ({
   page,
   context,
 }) => {

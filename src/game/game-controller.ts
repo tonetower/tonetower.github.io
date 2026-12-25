@@ -101,6 +101,8 @@ export function createGameController({
     active = false,
     paused = false,
     reloadPause = false,
+    // The phone is held sideways: 'paused' if that stopped the run, 'noted' if it had stopped before
+    sideways: 'paused' | 'noted' | null = null,
     attached = false;
   let generation = 0,
     audioGeneration = 0,
@@ -345,6 +347,7 @@ export function createGameController({
       terminal: terminal(),
       towerReady,
       exitConfirmation,
+      sideways: sideways !== null,
       talk,
       manualPause: manualPause(),
       position: position(),
@@ -552,6 +555,8 @@ export function createGameController({
         phase = 'answering';
         clock.start(run.timeLimit());
         if (clock.deadline !== null) checkpoint();
+        // The current recording has arrived, so the connection is free for the next one.
+        preloadNext();
       }
       if (wasFailed) render({ focus: false });
       setGameOutcome(app, presentation());
@@ -579,6 +584,10 @@ export function createGameController({
         : 'Sound is unavailable. Replay to retry, or replace this word without penalty.';
       render({ focus: false });
     }
+  }
+  function preloadNext() {
+    const path = run.upcomingAudio();
+    if (path) player.preload?.([path]);
   }
   function replay() {
     if (!active || paused || doc.hidden || expirePrompt()) return;
@@ -684,6 +693,7 @@ export function createGameController({
     outcome = result;
     onScored(run, secondsUsed());
     audioFailed = false;
+    preloadNext();
     phase = result.correct ? (result.landing ? 'landing' : 'correct') : 'review';
     if (phase === 'landing') lateUntil = now() + LATE_ENTER;
     towerReady = !towerStop();
@@ -721,6 +731,7 @@ export function createGameController({
       if (reloadPause) {
         reloadPause = false;
         paused = false;
+        sideways = null;
       }
     } else if (expirePrompt() || !answering()) return;
     captureInput();
@@ -730,12 +741,14 @@ export function createGameController({
     outcome = run.fail(reason);
     onScored(run, secondsUsed());
     audioFailed = false;
+    preloadNext();
     if (isTide()) run.lastAnswer = inputValue;
     message = '';
     phase = 'review';
     towerReady = !towerStop();
     if (terminal()) {
       paused = false;
+      sideways = null;
       exitConfirmation = null;
     } else checkpoint();
     unveiling = true;
@@ -819,12 +832,31 @@ export function createGameController({
     if (paused) render();
     else pause();
   }
+  // The games need the height of an upright phone. Holding it sideways pauses the run, turning it
+  // back goes on, and Resume plays on sideways.
+  function turnPhone(isSideways: boolean) {
+    if (!active || phase === 'interrupted') return;
+    if (isSideways) {
+      if (sideways || terminal()) return;
+      sideways = paused ? 'noted' : 'paused';
+      if (paused) render();
+      else pause();
+      // An expired clock can end the run instead of pausing it.
+      if (!paused) sideways = null;
+    } else if (sideways) {
+      const goOn = sideways === 'paused' && !exitConfirmation;
+      sideways = null;
+      if (goOn) resume();
+      else if (paused) render();
+    }
+  }
   function resume() {
     if (!active || !paused || doc.hidden) return;
     expirePrompt();
     const replayRestoredPrompt = reloadPause;
     reloadPause = false;
     paused = false;
+    sideways = null;
     exitConfirmation = null;
     render({ focus: false });
     if (['listening', 'answering'].includes(phase)) {
@@ -907,6 +939,7 @@ export function createGameController({
     active = false;
     paused = false;
     reloadPause = false;
+    sideways = null;
     exitConfirmation = null;
     spaceTarget = null;
     if (siteHeader) siteHeader.inert = false;
@@ -982,6 +1015,7 @@ export function createGameController({
     },
     pause,
     confirmExit,
+    turnPhone,
     focusGameplay,
     resume,
     dispose,

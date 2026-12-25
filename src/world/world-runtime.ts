@@ -20,6 +20,18 @@ const ENTRY_SECONDS = 1.8;
 // When the clouds close at the end of a run, and how long they take to come and to go
 const CURTAIN = { closed: 1.5, travel: 0.9 };
 
+// How long a picture may stand still, in milliseconds: while a run is paused only its clock goes on,
+// and with reduced motion there is little to see between two events
+const STILL = { paused: 1000, reduced: 200 };
+
+// The controller sends the whole scene at every tick of its clock. The tones are a new list each time,
+// but they only change together with the phase.
+const CLOCK: ReadonlySet<string> = new Set(['remaining', 'approach', 'tones']);
+const onlyClock = (before: WorldState, next: Partial<WorldState>) => {
+  const old = new Map<string, unknown>(Object.entries(before));
+  return Object.entries(next).every(([key, value]) => CLOCK.has(key) || old.get(key) === value);
+};
+
 // The picture that follows a right answer: the next stretch of rail or the next storey
 function nextStep(s: WorldFrame): WorldFrame {
   const progress = s.progress + 1;
@@ -98,6 +110,8 @@ export function animateWorld(canvas: HTMLCanvasElement, initial: Partial<WorldSt
     entry = 0,
     id = 0,
     disposed = false,
+    // Something other than the clock has changed since the last picture
+    changed = true,
     actor = { ...(initial.actor || destinations.tone) },
     direction = 1,
     target: Point | null = null,
@@ -117,10 +131,15 @@ export function animateWorld(canvas: HTMLCanvasElement, initial: Partial<WorldSt
   const crop = new ResizeObserver(() => {
     measure();
     resized = true;
+    wake();
   });
   if (scene) crop.observe(scene);
   crop.observe(canvas);
+  function wake() {
+    if (!id && !disposed) id = requestAnimationFrame(frame);
+  }
   function update(next: Partial<WorldState>) {
+    const clockOnly = next.phase !== undefined && onlyClock(state, next);
     if (next.rewardInteraction !== undefined || 'story' in next) effect = 0;
     if (next.scene === 'rail' && !journey) journey = createRailJourney(next.progress || 0);
     if (journey && (next.scene === 'rail' || state.scene === 'rail'))
@@ -151,6 +170,8 @@ export function animateWorld(canvas: HTMLCanvasElement, initial: Partial<WorldSt
       }
     }
     state = { ...state, ...next };
+    if (!clockOnly) changed = true;
+    if (!state.paused || !clockOnly || performance.now() - last >= STILL.paused) wake();
     if (reduced.matches && target) {
       actor = { ...target };
       target = null;
@@ -159,6 +180,7 @@ export function animateWorld(canvas: HTMLCanvasElement, initial: Partial<WorldSt
     }
   }
   const frame = (now: number) => {
+    id = 0;
     if (disposed) return;
     if (!canvas.isConnected) {
       dispose();
@@ -166,12 +188,15 @@ export function animateWorld(canvas: HTMLCanvasElement, initial: Partial<WorldSt
     }
     // Fast screens would ask for 120 pictures a second. Home only drifts along, so while nobody
     // walks half as many are enough.
-    if (last && now - last < (state.scene === 'hub' && !target ? 30 : 10)) {
-      id = requestAnimationFrame(frame);
+    const still = reduced.matches && !changed && !resized;
+    if (last && now - last < (still ? STILL.reduced : state.scene === 'hub' && !target ? 30 : 10)) {
+      wake();
       return;
     }
-    const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
+    const longest = reduced.matches ? STILL.reduced / 1000 : 0.05;
+    const dt = last ? Math.min(longest, (now - last) / 1000) : 0;
     last = now;
+    changed = false;
     if (!state.paused) {
       if (!reduced.matches) {
         time += dt;
@@ -307,7 +332,8 @@ export function animateWorld(canvas: HTMLCanvasElement, initial: Partial<WorldSt
         ctx.globalAlpha = 1;
       }
     }
-    id = requestAnimationFrame(frame);
+    // A paused picture stands still until update() or a new size wakes it.
+    if (!state.paused) wake();
   };
   function dispose() {
     disposed = true;
@@ -315,6 +341,5 @@ export function animateWorld(canvas: HTMLCanvasElement, initial: Partial<WorldSt
     cancelAnimationFrame(id);
   }
   update(initial);
-  id = requestAnimationFrame(frame);
   return { update, dispose, canvas };
 }

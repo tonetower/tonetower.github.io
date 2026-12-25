@@ -125,7 +125,7 @@ test('Tower returns pointer replay focus to gameplay and keeps arrow shortcuts o
   await expect(page.locator('.tone-door:enabled')).toHaveCount(0);
 });
 
-test('a ready Tower door scores on one tap after the room stops moving @touch', async ({
+test('a ready Tower door scores on one tap after the room stops moving @touch @engines', async ({
   page,
 }) => {
   await start(page, 'tone');
@@ -148,7 +148,7 @@ test('a ready Tower door scores on one tap after the room stops moving @touch', 
   await expect(page.locator('.game-readout')).toContainText('3 of 4 lives remaining');
 });
 
-test('Tower intro, crossing, mistake review and failed-run practice', async ({ page }) => {
+test('Tower intro, crossing, mistake review and failed-run practice @engines', async ({ page }) => {
   await start(page, 'tone');
   await page.clock.runFor(1900);
   expect(await page.evaluate(() => window.__audioPlays.length)).toBe(0);
