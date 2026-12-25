@@ -308,7 +308,7 @@ function recordingSignature(word: ExerciseRow) {
   ]);
 }
 
-function spokenTranscription(syllable: Syllable, profile: LanguageProfile) {
+export function spokenTranscription(syllable: Syllable, profile: LanguageProfile) {
   const { transcription, tone, dictionaryTone = tone, toneEligible } = syllable;
   return tone === dictionaryTone || toneEligible === false
     ? transcription
@@ -728,7 +728,7 @@ export function createRun(
         expected: this.expected(),
       });
     },
-    fail(reason = 'timeout') {
+    fail(reason = 'timeout', typed) {
       if (this.status !== 'playing' || this.promptState !== 'ready')
         return {
           kind: 'empty',
@@ -738,6 +738,7 @@ export function createRun(
         };
       if (!['tone', 'spelling', 'timeout', 'reveal'].includes(reason))
         throw Error('Unknown failure reason.');
+      if (typed !== undefined) this.lastAnswer = typed;
       this.lastFailure = reason;
       this.promptState = 'failed';
       this.attempts++;
@@ -746,21 +747,27 @@ export function createRun(
       stage.attempts++;
       stage.mistakes++;
       if (!this.missedIds.includes(this.word.id)) this.missedIds.push(this.word.id);
+      const { lastAnswer } = this;
+      const answer =
+        reason === 'tone'
+          ? this.choices.find((tone) => String(tone) === String(lastAnswer))
+          : typeof lastAnswer === 'string'
+            ? lastAnswer
+            : undefined;
       // Long practice sessions can repeat a question, but reviewing it once is enough.
-      if (
-        !this.missedPrompts.some(
-          ({ id, targetIndex, targets }) =>
-            id === this.word.id &&
-            targetIndex === this.targets[0] &&
-            (targets?.length ?? 1) === this.targets.length,
-        )
-      )
-        this.missedPrompts.push({
-          id: this.word.id,
-          targetIndex: this.targets[0],
-          choices: [...this.choices],
-          ...(config.challenge === 'tide' && { targets: [...this.targets] }),
-        });
+      this.missedPrompts = this.missedPrompts.filter(
+        ({ id, targetIndex, targets }) =>
+          id !== this.word.id ||
+          targetIndex !== this.targets[0] ||
+          (targets?.length ?? 1) !== this.targets.length,
+      );
+      this.missedPrompts.push({
+        id: this.word.id,
+        targetIndex: this.targets[0],
+        choices: [...this.choices],
+        ...(config.challenge === 'tide' && { targets: [...this.targets] }),
+        ...(answer !== undefined && answer !== '' && { answer }),
+      });
       if (reason === 'reveal' && !this.word.assisted) {
         this.word.assisted = true;
         this.assisted++;

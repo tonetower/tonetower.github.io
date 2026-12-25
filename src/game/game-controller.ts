@@ -120,6 +120,7 @@ export function createGameController({
     answeredPosition = 1,
     // Kept from the moment the run ends, because its own result is saved right after
     previousBest: number | null = null,
+    earlierRuns = 0,
     reported: ExerciseRow | null = null;
   let exitConfirmation: ExitConfirmation | null = null,
     spaceTarget: HTMLElement | null = null,
@@ -361,6 +362,7 @@ export function createGameController({
       recovery: recoveryWarning(),
       victoryMessage,
       previousBest,
+      runs: earlierRuns,
       missed: terminal() ? missedWords(run, words) : [],
     });
     renderGameView(app, markup, {
@@ -709,6 +711,10 @@ export function createGameController({
     }
     settle(result);
   }
+  function lookBack() {
+    previousBest = bestBefore(run);
+    earlierRuns = runsBefore(run.world);
+  }
   function settle(result: RunResult) {
     clock.pause();
     cancelAuto();
@@ -721,7 +727,7 @@ export function createGameController({
     phase = result.correct ? (result.landing ? 'landing' : 'correct') : 'review';
     if (phase === 'landing') lateUntil = now() + LATE_ENTER;
     towerReady = !towerStop();
-    if (terminal()) previousBest = bestBefore(run);
+    if (terminal()) lookBack();
     else checkpoint();
     unveiling = true;
     render();
@@ -763,16 +769,15 @@ export function createGameController({
     clock.pause();
     stopPlayback();
     cancelAuto();
-    outcome = run.fail(reason);
+    outcome = run.fail(reason, isTide() ? inputValue : undefined);
     onScored(run, secondsUsed());
     audioFailed = false;
     preloadNext();
-    if (isTide()) run.lastAnswer = inputValue;
     message = '';
     phase = 'review';
     towerReady = !towerStop();
     if (terminal()) {
-      previousBest = bestBefore(run);
+      lookBack();
       paused = false;
       sideways = null;
       exitConfirmation = null;

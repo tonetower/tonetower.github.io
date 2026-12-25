@@ -182,7 +182,7 @@ test('Tower intro, crossing, mistake review and failed-run practice @engines', a
     }
   }
   await page.clock.runFor(2900);
-  await expect(page.getByRole('heading', { name: '1 floor climbed' })).toBeVisible();
+  await expect(page.locator('.run-score')).toHaveText('1 floor climbed');
   // A first run has no earlier best result.
   await expect(page.locator('.best-flag')).toHaveCount(0);
   const words = page.locator('.missed-word');
@@ -515,8 +515,9 @@ test('the end of a run marks the best earlier result on the small tower', async 
     if (miss < 4) await page.locator('#continue-game').click();
     await page.clock.runFor(miss < 4 ? 150 : 2900);
   }
-  await expect(page.getByRole('heading', { name: '0 floors climbed' })).toBeVisible();
-  await expect(page.locator('.run-result')).toHaveText('34 floors short of your best');
+  await expect(page.locator('.run-score')).toHaveText('0 floors climbed');
+  await page.locator('.missed-words summary').click();
+  await expect(page.locator('.missed-word-picked').first()).toContainText('You picked');
   const flag = page.locator('.best-flag');
   await expect(flag).toHaveText('Your best: 34');
   const box = required(await flag.boundingBox());

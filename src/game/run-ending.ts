@@ -1,29 +1,24 @@
-import type { ExerciseRow, Run } from '../types.ts';
+import type { ExerciseRow, Run, Tone } from '../types.ts';
 import { escape } from '../ui/dom.ts';
 import { recordingIssueUrl } from '../ui/recording-report.ts';
-import { toneDefinition } from '../ui/tone-presentation.ts';
+import { toneLabel, toneSymbolMarkup } from '../ui/tone-presentation.ts';
 import { gaugeWindow } from '../world/tower-details.ts';
-import { progressUnit } from '../world/worlds.ts';
-import { ENDINGS } from './story.ts';
+import { answerObject, progressUnit } from '../world/worlds.ts';
+import { spokenTranscription } from './game-core.ts';
+import { ENDINGS, LOST } from './story.ts';
 
 export interface MissedWord {
   word: ExerciseRow;
   targets: number[];
+  answer?: Tone;
 }
 
-// Every missed word once, the latest first. The word that ended the run was the last.
+// The latest miss first
 export function missedWords(run: Run, words: readonly ExerciseRow[]): MissedWord[] {
-  const missed = new Map<string, MissedWord>();
-  for (const { id, targetIndex, targets = [targetIndex] } of run.missedPrompts.toReversed()) {
-    const known = missed.get(id);
+  return run.missedPrompts.toReversed().flatMap(({ id, targetIndex, targets, answer }) => {
     const word = words.find((word) => word.id === id);
-    if (known) known.targets = [...new Set([...known.targets, ...targets])];
-    else if (word) missed.set(id, { word, targets: [...targets] });
-  }
-  const last = run.status === 'lost' ? missed.get(run.word.id) : undefined;
-  return last
-    ? [last, ...[...missed.values()].filter((other) => other !== last)]
-    : [...missed.values()];
+    return word ? [{ word, targets: targets ?? [targetIndex], answer }] : [];
+  });
 }
 
 // Marks the syllables that were asked for, unless that is the whole word
@@ -49,40 +44,46 @@ export function missedText(run: Run, { word, targets }: MissedWord) {
     : escape(word.syllables.map((s) => s.text ?? '').join(''));
 }
 
-function missedWordMarkup(run: Run, missed: MissedWord, language: string) {
-  const { word, targets } = missed;
-  // Spoken tones can differ from the spelling, which would then look like a mistake.
-  const said =
-    run.world === 'tone'
-      ? targets
-          .map((i) => word.syllables[i])
-          .filter((s) => s.dictionaryTone !== undefined && s.dictionaryTone !== s.tone)
-          .map((s) => toneDefinition(run.profile, s.tone).label.toLowerCase())
-      : [];
-  return /* HTML */ `<button class="missed-word" type="button" data-id="${escape(word.id)}">
-    <span class="sr-only">Listen to </span
-    ><b class="missed-word-text" lang="${escape(language)}">${missedText(run, missed)}</b>
-    ${spelledOut(run, word) ? '' : `<span>${markTargets(spellings(run, word), targets).join(' ')}</span>`}
-    ${said.length ? `<small>Said with ${escape(said.join(', '))}</small>` : ''}
-    ${word.gloss ? `<small>${escape(word.gloss)}</small>` : ''}
-    <span class="missed-word-play" aria-hidden="true">▶</span>
-  </button>`;
+// A syllable whose tone changes in speech shows both: bù → bú.
+function spellingMarkup({ profile }: Run, { word, targets }: MissedWord) {
+  const all = targets.length >= word.syllables.length;
+  return word.syllables
+    .map((syllable, i) => {
+      const spoken = spokenTranscription(syllable, profile);
+      const written = escape(profile.format(syllable.transcription));
+      const text =
+        spoken === syllable.transcription
+          ? written
+          : `${written}<span class="sr-only">, said </span><span aria-hidden="true"> → </span>${escape(profile.format(spoken))}`;
+      return targets.includes(i) && !all ? `<em>${text}</em>` : text;
+    })
+    .join(' ');
 }
 
-const difficultyName = ({ config }: Run) => {
-  const name = config.challenge === 'tide' ? config.difficulty : config.variant;
-  return name[0].toUpperCase() + name.slice(1);
-};
+function pickedMarkup({ profile, world }: Run, { answer }: MissedWord) {
+  if (world === 'tide')
+    return answer === undefined
+      ? 'No answer'
+      : `You typed <b lang="${escape(profile.id + '-Latn')}">${escape(answer)}</b>`;
+  const picked = profile.tones.find((tone) => tone === answer);
+  if (picked === undefined) return '';
+  return `You picked <span class="sr-only">${escape(toneLabel(profile, picked))}</span>${toneSymbolMarkup(profile, picked)}`;
+}
 
-export function comparedWithBest(run: Run, previousBest: number | null) {
-  if (previousBest === null || run.status === 'won') return '';
-  const rail = run.world === 'tide';
-  const difference = Math.abs(run.opened - previousBest);
-  const [unit] = progressUnit(run.world, difference).split(' ');
-  if (run.opened > previousBest)
-    return `New best on ${difficultyName(run)}, ${difference} ${unit} ${rail ? 'further' : 'higher'}`;
-  if (difference) return `${difference} ${unit} short of your best`;
-  return run.opened ? 'Level with your best' : '';
+function missedWordMarkup(run: Run, missed: MissedWord, language: string) {
+  const { word } = missed;
+  return /* HTML */ `<li>
+    <button class="missed-word" type="button" data-id="${escape(word.id)}">
+      <span class="missed-word-play" aria-hidden="true">▶</span>
+      <span class="missed-word-answer"
+        ><span class="sr-only">Listen to </span
+        ><b class="missed-word-text" lang="${escape(language)}">${missedText(run, missed)}</b>
+        ${spelledOut(run, word) ? '' : `<span class="missed-word-spelling">${spellingMarkup(run, missed)}</span>`}
+        ${word.gloss ? `<small>${escape(word.gloss)}</small>` : ''}
+      </span>
+      <span class="missed-word-picked">${pickedMarkup(run, missed)}</span>
+    </button>
+  </li>`;
 }
 
 export function bestFlagMarkup(run: Run, previousBest: number | null, ready: boolean) {
@@ -97,20 +98,29 @@ export function bestFlagMarkup(run: Run, previousBest: number | null, ready: boo
   return `<span class="best-flag${ready ? '' : ' is-arriving'} ${place}">${run.opened > previousBest ? 'New' : 'Your'} best: ${best}</span>`;
 }
 
+export function lostLine(run: Run, previousBest: number | null, runs: number) {
+  const { lines, best } = LOST[run.world];
+  if (previousBest !== null && run.opened > previousBest) return best;
+  return lines[runs % lines.length].replace('{door}', answerObject(run.opened));
+}
+
 export function runConclusionMarkup(
   run: Run,
   {
     ready,
     reward,
-    previousBest,
     missed,
     language,
+    previousBest,
+    runs,
   }: {
     ready: boolean;
     reward: string;
-    previousBest: number | null;
     missed: MissedWord[];
     language: string;
+    previousBest: number | null;
+    // How many runs of this game came before
+    runs: number;
   },
 ) {
   const won = run.status === 'won';
@@ -120,8 +130,7 @@ export function runConclusionMarkup(
   const misses = `${run.mistakes} ${run.mistakes === 1 ? 'miss' : 'misses'}`;
   const title = won
     ? ending.title
-    : `<span class="sr-only">${rail ? 'Skyrail' : 'Tower'} run ended. </span>${score}`;
-  const compared = comparedWithBest(run, previousBest);
+    : `<span class="sr-only">${rail ? 'Skyrail' : 'Tower'} run ended. </span>${lostLine(run, previousBest, runs)}`;
   const disabled = ready ? '' : 'disabled';
   const home = /* HTML */ `<button
     class="${rail && won ? 'primary' : 'text-button'}"
@@ -136,16 +145,22 @@ export function runConclusionMarkup(
     aria-labelledby="run-end-title"
   >
     <h2 id="run-end-title" tabindex="-1">${title}</h2>
-    ${won ? `<p>${ending.text}</p><p>${score} · ${misses}</p>` : ''}
-    ${compared ? `<p class="run-result">${compared}</p>` : ''}
+    ${won ? `<p>${ending.text}</p><p>${score} · ${misses}</p>` : `<p class="run-score">${score}</p>`}
     ${reward ? '<p class="homecoming-message" role="status">' + escape(reward) + '</p>' : ''}
+    <div class="results-actions">
+      ${rail && won ? home : `<button class="primary" id="retry-run" type="button" ${disabled}>${won ? 'A new adventure' : 'Try again'} →</button>`}
+      <button class="secondary" id="share-score" type="button" aria-live="polite" ${disabled}>
+        Share
+      </button>
+      ${rail && won ? '' : home}
+    </div>
     ${
       missed.length
         ? /* HTML */ `<details class="missed-words">
             <summary>Words you missed (${missed.length})</summary>
-            <div class="missed-word-grid">
+            <ol class="missed-word-list">
               ${missed.map((word) => missedWordMarkup(run, word, language)).join('')}
-            </div>
+            </ol>
             <div class="missed-word-actions">
               <button class="secondary" id="practise-mistakes" type="button" ${disabled}>
                 Practice your mistakes
@@ -161,12 +176,5 @@ export function runConclusionMarkup(
           </details>`
         : ''
     }
-    <div class="results-actions">
-      ${rail && won ? home : `<button class="primary" id="retry-run" type="button" ${disabled}>${won ? 'A new adventure' : 'Try again'} →</button>`}
-      <button class="secondary" id="share-score" type="button" aria-live="polite" ${disabled}>
-        Share
-      </button>
-      ${rail && won ? '' : home}
-    </div>
   </section>`;
 }

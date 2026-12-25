@@ -290,6 +290,7 @@ export function createGameMarkup(state: () => Presentation) {
       recovery: string;
       victoryMessage: (run: Run) => string;
       previousBest: number | null;
+      runs: number;
       missed: MissedWord[];
     },
   ) {
@@ -304,6 +305,7 @@ export function createGameMarkup(state: () => Presentation) {
       towerReady,
       victoryMessage,
       previousBest,
+      runs,
       missed,
     } = options;
     const { continueActions, stopTalk, towerEnding, pauseMarkup, feedback } = gameFeedback(
@@ -329,7 +331,7 @@ export function createGameMarkup(state: () => Presentation) {
       </div>
       ${isTide() ? /* HTML */ `<div class="typing-slot">${typedForm(actions)}</div>` : ''}
       <div class="game-panel">
-        ${terminal ? runConclusionMarkup(run, { ready: towerReady, reward: victoryMessage(run), previousBest, missed, language: textLanguage(profile, script) }) : ''}
+        ${terminal ? runConclusionMarkup(run, { previousBest, runs, ready: towerReady, reward: victoryMessage(run), missed, language: textLanguage(profile, script) }) : ''}
         <div class="game-actions">
           ${run.config.practice ? progressMarkup() : ''}
           ${run.config.practice && run.status === 'playing' ? '<button class="quiet" id="finish-practice" type="button">Finish practice</button>' : ''}
