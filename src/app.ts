@@ -19,7 +19,7 @@ import { createAnalytics, gameAnalytics } from './analytics.ts';
 import { siteRoot, siteURL, localizeAssets } from './site-root.ts';
 import { languages } from './languages/profiles.ts';
 import { requireProfile } from './languages/profile.ts';
-import { site, languagePages, pageFromLocation, structuredData } from './site.ts';
+import { site, languagePages, pageFromLocation, shareText, structuredData } from './site.ts';
 import { linkedPractice, practiceSearch } from './practice-link.ts';
 import { practiceConfigsFor, bindPracticeSetup, practiceDrill } from './ui/practice-setup.ts';
 import { createCreditsDialog } from './ui/credits-dialog.ts';
@@ -629,14 +629,13 @@ function setPageLocation(page: string, replace = false, practice?: ExerciseConfi
   required(document, '#page-schema').textContent = JSON.stringify(
     structuredData(metadata, profile, page),
   );
-  for (const selector of [
-    'meta[name="description"]',
-    'meta[property="og:description"]',
-    'meta[name="twitter:description"]',
-  ])
-    document.querySelector<HTMLMetaElement>(selector)!.content = metadata.description;
+  document.querySelector<HTMLMetaElement>('meta[name="description"]')!.content =
+    metadata.description;
+  const share = shareText(metadata);
+  for (const selector of ['meta[property="og:description"]', 'meta[name="twitter:description"]'])
+    document.querySelector<HTMLMetaElement>(selector)!.content = share.description;
   for (const selector of ['meta[property="og:title"]', 'meta[name="twitter:title"]'])
-    document.querySelector<HTMLMetaElement>(selector)!.content = metadata.title;
+    document.querySelector<HTMLMetaElement>(selector)!.content = share.title;
   const canonical = new URL(metadata.path, site.siteUrl);
   required(document, 'link[rel="canonical"]').href = canonical.href;
   required(document, 'meta[property="og:url"]').content = canonical.href;

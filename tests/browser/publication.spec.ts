@@ -1,4 +1,4 @@
-import { chooser, pages, site } from '../../src/site.ts';
+import { chooser, pages, shareText, site } from '../../src/site.ts';
 import { validateCatalog } from '../../src/content/catalog.ts';
 import { vietnamese } from '../../src/languages/profiles.ts';
 import { test, expect } from '@playwright/test';
@@ -49,6 +49,7 @@ for (const base of [
         descriptions = new Set<string>();
       for (const entry of [chooser, ...Object.values(pages)]) {
         const { path, title, description } = entry;
+        const share = shareText(entry);
         const url = new URL(path, site.siteUrl).href;
         await page.goto(base + path);
         await expect(page).toHaveTitle(title);
@@ -63,11 +64,11 @@ for (const base of [
         for (const prefix of ['property="og:', 'name="twitter:']) {
           await expect(page.locator('meta[' + prefix + 'title"]')).toHaveAttribute(
             'content',
-            title,
+            share.title,
           );
           await expect(page.locator('meta[' + prefix + 'description"]')).toHaveAttribute(
             'content',
-            description,
+            share.description,
           );
         }
         const data: unknown = JSON.parse(
