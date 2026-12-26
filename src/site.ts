@@ -17,7 +17,7 @@ export const chooser: Metadata = {
   description:
     'Train your ear with free Cantonese, Mandarin and Vietnamese tone games. Listen to words, identify tones and practise Jyutping, Pinyin or Vietnamese spelling.',
   share: {
-    title: 'Free browser game to practice tones',
+    title: 'Free browser game to practice tones and spelling',
     description: 'Cantonese, Mandarin and Vietnamese. Listen to words and pick the right tones.',
   },
 };
@@ -38,7 +38,7 @@ export function languagePages(profile: LanguageProfile): Record<string, Metadata
         copy.homeDescription ??
         `Listen to ${label} words and pick the right tone in Tone Tower. Type what you hear in ${romanization} in Skyrail, with or without tone numbers.`,
       share: {
-        title: `Free browser game to practice ${label} tones`,
+        title: `Free browser game to practice ${label} tones and ${vietnamese ? '' : romanization + ' '}spelling`,
         description: vietnamese
           ? 'Listen to words and pick the right tones.'
           : 'Listen to real audio and pick the right tones.',
