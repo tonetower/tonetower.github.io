@@ -1,5 +1,6 @@
 import { expectNoOverflow } from '../helpers/game-browser.ts';
 import { required } from '../helpers/required.ts';
+import { cantonese } from '../../src/languages/profiles.ts';
 import { cantoneseCatalog } from '../../tools/catalog/runtime.ts';
 import { test, expect } from '@playwright/test';
 import { setupGamePage, start, currentTone, catalog, singles, words } from './game-page.ts';
@@ -163,16 +164,11 @@ test('Tower intro, crossing, mistake review and failed-run practice @engines', a
   await page.clock.runFor(2700);
   expect(await page.evaluate(() => window.__audioPlays.length)).toBe(2);
   await expect(page.locator('[data-tone]').first()).toBeEnabled();
-  let finalTones;
   for (let miss = 1; miss <= 4; miss++) {
-    finalTones = await page
-      .locator('[data-tone]')
-      .evaluateAll((doors) => doors.map((door) => door.dataset.tone).sort());
     const correct = await currentTone(page);
     await page.locator(`[data-tone]:not([data-tone="${correct}"])`).first().click();
     if (miss < 4) {
       await expect(page.locator('#practise-mistakes')).toHaveCount(0);
-      await expect(page.locator('#ending-practice')).toHaveCount(0);
       await expect(page.locator('.scene-review-action .recording-report')).toBeVisible();
       const solution = page.locator('.tone-door.is-answer');
       await expect(solution.locator('.tone-name')).toHaveText('✓ Correct');
@@ -186,8 +182,20 @@ test('Tower intro, crossing, mistake review and failed-run practice @engines', a
     }
   }
   await page.clock.runFor(2900);
-  const report = page.getByRole('link', { name: 'Report recording' });
-  await expect(report).toBeVisible();
+  await expect(page.locator('.run-score')).toHaveText('1 floor climbed');
+  // A first run has no earlier best result.
+  await expect(page.locator('.best-flag')).toHaveCount(0);
+  const words = page.locator('.missed-word');
+  await expect(words.first()).toBeHidden();
+  await page.locator('.missed-words summary').click();
+  const played = await page.evaluate(() => window.__audioPlays.length);
+  await words.last().click();
+  expect(await page.evaluate(() => window.__audioPlays.length)).toBe(played + 1);
+  // The report follows the word heard last.
+  const report = page.locator('.missed-words').getByRole('link', { name: 'Report' });
+  await expect(report).toContainText(
+    required(await words.last().locator('.missed-word-text').textContent()),
+  );
   expect(new URL(required(await report.getAttribute('href'))).searchParams.get('context')).toMatch(
     /^Where: Tone Tower\n/,
   );
@@ -224,14 +232,10 @@ test('Tower intro, crossing, mistake review and failed-run practice @engines', a
     await page.clock.runFor(2600);
     await expect(share).toHaveText('Share');
   }
-  await page.getByRole('button', { name: 'Practice this tone combination' }).click();
+  const missed = await words.count();
+  await page.getByRole('button', { name: 'Practice your mistakes' }).click();
   await expect(page.getByRole('heading', { name: 'Practice tones' })).toBeVisible();
-  await expect(page.locator('.game-progress-label')).toHaveText('0 / 20');
-  expect(
-    await page
-      .locator('[data-tone]')
-      .evaluateAll((doors) => doors.map((door) => door.dataset.tone).sort()),
-  ).toEqual(finalTones);
+  await expect(page.locator('.game-progress-label')).toHaveText(`0 / ${missed}`);
   await expectNoOverflow(page);
 });
 
@@ -406,6 +410,7 @@ test('missed-sound practice retains multi-syllable recordings from the tower', a
     }
   }
   await page.clock.runFor(2900);
+  await page.locator('.missed-words summary').click();
   await page.getByRole('button', { name: 'Practice your mistakes' }).click();
   await expect(page.getByRole('heading', { name: 'Practice tones' })).toBeVisible();
   await expect(page.locator('.game-progress-label')).toHaveText('0 / 4');
@@ -461,6 +466,7 @@ test('Skyrail and practice results lead to a review of the missed words', async 
     await page.clock.fastForward(16000);
     if (miss < 3) await page.locator('#continue-game').click();
   }
+  await page.locator('.missed-words summary').click();
   await expect(review).toBeEnabled();
   await expectNoOverflow(page);
   await review.click();
@@ -490,4 +496,33 @@ test('Skyrail and practice results lead to a review of the missed words', async 
   await page.getByRole('button', { name: 'See results' }).click();
   await expect(page.getByRole('heading', { name: 'Practice complete' })).toBeVisible();
   await expect(review).toHaveCount(0);
+});
+
+test('the end of a run marks the best earlier result on the small tower', async ({ page }) => {
+  await page.evaluate((key) => {
+    const record = { runs: 2, wins: 0, best: 34, fewest: null };
+    localStorage.setItem(
+      key,
+      JSON.stringify({ version: 3, records: { tone: { normal: record } } }),
+    );
+  }, cantonese.storageKey);
+  await page.reload();
+  await start(page, 'tone');
+  await page.clock.runFor(2300);
+  for (let miss = 1; miss <= 4; miss++) {
+    const correct = await currentTone(page);
+    await page.locator(`[data-tone]:not([data-tone="${correct}"])`).first().click();
+    if (miss < 4) await page.locator('#continue-game').click();
+    await page.clock.runFor(miss < 4 ? 150 : 2900);
+  }
+  await expect(page.locator('.run-score')).toHaveText('0 floors climbed');
+  await page.locator('.missed-words summary').click();
+  await expect(page.locator('.missed-word-picked').first()).toContainText('You picked');
+  const flag = page.locator('.best-flag');
+  await expect(flag).toHaveText('Your best: 34');
+  const box = required(await flag.boundingBox());
+  const scene = required(await page.locator('.world-scene').boundingBox());
+  expect(box.x).toBeGreaterThan(scene.x);
+  expect(box.x + box.width).toBeLessThan(scene.x + scene.width * 0.97);
+  await expectNoOverflow(page);
 });

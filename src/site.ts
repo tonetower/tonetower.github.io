@@ -4,13 +4,27 @@ export const site = {
   siteUrl: 'https://tonetower.github.io/',
   repository: 'https://github.com/tonetower/tonetower.github.io',
 };
-export const chooser = {
+interface Metadata {
+  path: string;
+  title: string;
+  description: string;
+  // What a chat shows below a link, where the page has more to say than its name
+  share?: { title: string; description: string };
+}
+export const chooser: Metadata = {
   path: '',
   title: 'Tone Tower – Free Tone Training & Pronunciation Games',
   description:
     'Train your ear with free Cantonese, Mandarin and Vietnamese tone games. Listen to words, identify tones and practise Jyutping, Pinyin or Vietnamese spelling.',
+  share: {
+    title: 'Free browser game to practice tones and spelling',
+    description: 'Cantonese, Mandarin and Vietnamese. Listen to words and pick the right tones.',
+  },
 };
-type Metadata = typeof chooser;
+// Search results keep the longer title. In a chat the picture asks the question,
+// and the text says what the link is. The Vietnamese voice is synthetic.
+export const shareText = ({ title, description, share }: Metadata) =>
+  share ?? { title, description };
 export function languagePages(profile: LanguageProfile): Record<string, Metadata> {
   const root = profile.slug + '/',
     copy = profile.copy ?? {};
@@ -23,6 +37,12 @@ export function languagePages(profile: LanguageProfile): Record<string, Metadata
       description:
         copy.homeDescription ??
         `Listen to ${label} words and pick the right tone in Tone Tower. Type what you hear in ${romanization} in Skyrail, with or without tone numbers.`,
+      share: {
+        title: `Free browser game to practice ${label} tones and ${vietnamese ? '' : romanization + ' '}spelling`,
+        description: vietnamese
+          ? 'Listen to words and pick the right tones.'
+          : 'Listen to real audio and pick the right tones.',
+      },
     },
     sounds: {
       path: root + 'guide/',

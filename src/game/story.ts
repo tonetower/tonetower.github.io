@@ -64,6 +64,29 @@ export const ENDINGS: Record<Challenge, { title: string; text: string }> = {
   tide: { title: 'All twelve are here.', text: 'Happy New Year! Spring is here.' },
 };
 
+// What a lost run ends with. The lines take turns from run to run, and a new best has its own.
+// Higher up the answers are lanterns, so {door} is whatever was picked.
+export const LOST: Record<Challenge, { lines: readonly string[]; best: string }> = {
+  tone: {
+    lines: [
+      'The Nian says it was the other {door}.',
+      'The New Year waited this long. It can wait one more run.',
+      'The lanterns stay on for you.',
+      'Wrong {door}. The Nian was glad about the visit.',
+    ],
+    best: 'You can see the whole valley from here.',
+  },
+  tide: {
+    lines: [
+      'The koi caught you. It always does.',
+      'Next train leaves right away.',
+      'The animals saved your seat.',
+      'Spring is late, but it’s on its way.',
+    ],
+    best: 'The train has never been this far.',
+  },
+};
+
 // Three pictures for each game behind the Story button. Both games happen in the same late New Year:
 // in Tone Tower the lights have gone out, and in Skyrail the bridges.
 interface Opening {

@@ -310,6 +310,11 @@ export function recordRun(progress: Progress, run: Run): Progress {
   }
   return progress;
 }
+// The best result before this run at the same difficulty, or null when there was no earlier run
+export function bestBefore(progress: Progress, { config }: Run): number | null {
+  const result = challengeRecord(progress, config.challenge, config.variant, config.difficulty);
+  return result?.runs ? result.best : null;
+}
 function challengeRecord(
   progress: Progress,
   world: Challenge,

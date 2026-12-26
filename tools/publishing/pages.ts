@@ -1,10 +1,16 @@
 import { escape } from '../../src/ui/dom.ts';
-import { chooser, pages, site, languagePages, structuredData } from '../../src/site.ts';
+import { chooser, pages, shareText, site, languagePages, structuredData } from '../../src/site.ts';
 import { languages } from '../../src/languages/profiles.ts';
 import { aboutPageMarkup, soundPageMarkup } from '../../src/ui/info-pages.ts';
 import { catalogRows, referenceRows } from '../../src/content/catalog.ts';
 import { scriptSettingMarkup } from '../../src/ui/site-controls.ts';
 
+// The words on the doors in assets/brand/share-*.png
+const SHARE_WORDS: Record<string, string> = {
+  cmn: '买 and 卖',
+  yue: '買 and 賣',
+  vi: 'muối and muỗi',
+};
 export function shareImagePath(slug = 'card') {
   return 'assets/brand/share-' + slug + '.png';
 }
@@ -13,20 +19,18 @@ function headValues(
   data: ReturnType<typeof structuredData>,
   profile?: import('../../src/types.ts').LanguageProfile,
 ): Record<string, string> {
-  const comparisons: Record<string, string> = {
-    yue: 'Tone 2 vs Tone 5',
-    cmn: 'Tone 2 vs Tone 3',
-    vi: 'Hỏi vs Ngã',
-  };
+  const share = shareText(metadata);
   const json = JSON.stringify(data).replaceAll('<', '\\u003c');
   return {
     title: escape(metadata.title),
     description: escape(metadata.description),
+    shareTitle: escape(share.title),
+    shareDescription: escape(share.description),
     canonical: escape(new URL(metadata.path, site.siteUrl).href),
     shareImage: escape(new URL(shareImagePath(profile?.slug), site.siteUrl).href),
-    shareAlt: profile
-      ? escape('Tone Tower – ' + profile.label + ' listening example, ' + comparisons[profile.id])
-      : 'Tone Tower for Cantonese, Mandarin and Vietnamese, showing a Mandarin round with 你好 (hello).',
+    shareAlt: escape(
+      `Can you hear the difference? A small sprout stands between two doors that read ${SHARE_WORDS[profile?.id ?? 'yue']}.`,
+    ),
     structuredData: '<script type="application/ld+json" id="page-schema">' + json + '</script>',
   };
 }

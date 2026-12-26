@@ -261,6 +261,8 @@ export interface PracticePrompt {
   choices: Tone[];
   /** Syllables to type in Skyrail. Tower questions always have one target. */
   targets?: number[];
+  /** The door that was picked or the letters that were typed */
+  answer?: Tone;
 }
 export type FailureReason = 'tone' | 'spelling' | 'timeout' | 'reveal';
 interface ResultDetails {
@@ -350,7 +352,8 @@ export interface Run {
   upcomingAudio(): string | null;
   replace(): ExerciseRow | false;
   answer(value: unknown): RunResult;
-  fail(reason?: FailureReason): RunResult;
+  // What was typed when the time ran out counts as the answer.
+  fail(reason?: FailureReason, typed?: string): RunResult;
   finish(): boolean;
   snapshot(): RunSnapshot;
 }
