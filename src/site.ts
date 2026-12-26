@@ -17,12 +17,12 @@ export const chooser: Metadata = {
   description:
     'Train your ear with free Cantonese, Mandarin and Vietnamese tone games. Listen to words, identify tones and practise Jyutping, Pinyin or Vietnamese spelling.',
   share: {
-    title: 'Tone Tower: tone games',
-    description: 'Cantonese, Mandarin and Vietnamese. Free, no account.',
+    title: 'Free browser game to practice tones',
+    description: 'Cantonese, Mandarin and Vietnamese. Listen to words and pick the right tones.',
   },
 };
-// Search results keep the longer title. A chat shows the name and what it is.
-// The picture above it asks the question.
+// Search results keep the longer title. In a chat the picture asks the question,
+// and the text says what the link is. The Vietnamese voice is synthetic.
 export const shareText = ({ title, description, share }: Metadata) =>
   share ?? { title, description };
 export function languagePages(profile: LanguageProfile): Record<string, Metadata> {
@@ -38,8 +38,10 @@ export function languagePages(profile: LanguageProfile): Record<string, Metadata
         copy.homeDescription ??
         `Listen to ${label} words and pick the right tone in Tone Tower. Type what you hear in ${romanization} in Skyrail, with or without tone numbers.`,
       share: {
-        title: `Tone Tower: ${label} tone games`,
-        description: 'Climb a tower or build bridges, all by ear. Free, no account.',
+        title: `Free browser game to practice ${label} tones`,
+        description: vietnamese
+          ? 'Listen to words and pick the right tones.'
+          : 'Listen to real audio and pick the right tones.',
       },
     },
     sounds: {
