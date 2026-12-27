@@ -90,14 +90,23 @@ export function drawFloorGauge(ctx: Context, s: WorldFrame) {
     for (let row = 0; row < 4; row++)
       for (let column = 0; column < 5; column++) {
         const index = (4 - tier) * 20 + (3 - row) * 5 + column,
-          x = GAUGE.x - 7 + column * 3,
-          y = GAUGE.top + 6 + tier * GAUGE.storey + row * 6;
+          { x, y } = gaugeWindow(index + 1);
         if (index === floor - 1 && cleared < 100) {
           glow(ctx, x + 1, y + 1, 9, M.flame, 0.7);
           r(x - 1, y - 1, 4, 5, '#ffffff');
         }
         r(x, y, 2, 3, index < cleared ? ACCENTS[4 - tier][1] : P.shade);
       }
+}
+// The window of a floor in the small tower, in units of the 480 by 240 scene
+export function gaugeWindow(floor: number): Point {
+  const index = Math.max(1, Math.min(100, floor)) - 1,
+    tier = 4 - Math.floor(index / 20),
+    row = 3 - Math.floor((index % 20) / 5);
+  return {
+    x: GAUGE.x - 7 + (index % 5) * 3,
+    y: GAUGE.top + 6 + tier * GAUGE.storey + row * 6,
+  };
 }
 export function drawFloorSign(ctx: Context, s: WorldFrame) {
   if (!s.practice) drawStepSign(ctx, 'FLOOR ' + String(floorNumber(s)).padStart(2, '0'));

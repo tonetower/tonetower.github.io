@@ -320,7 +320,7 @@ html[data-language='vi']
     .typing-tools button,
     #tower-message,
     .practice-tone-options,
-    .ending-word,
+    .missed-word,
     .credits-table td:first-child
   ) {
   font-family: 'Segoe UI', 'Noto Sans', 'Helvetica Neue', Arial, sans-serif;
