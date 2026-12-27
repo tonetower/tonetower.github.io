@@ -5,7 +5,7 @@ at `/mandarin/`; [Vietnamese](VIETNAMESE.md) lives at `/vietnamese/`. Each has i
 own guide, practice, About page, and saved progress.
 There are no old root-level route aliases.
 
-## Running the prototype
+## Running it locally
 
 ```sh
 npm start

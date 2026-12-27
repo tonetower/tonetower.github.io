@@ -1,7 +1,10 @@
 # Third-party notices
 
-The original application code is licensed under MIT; see LICENSE. That licence
-does not replace the licences of the material below.
+The original application code is licensed under MIT; see LICENSE. Third-party
+recordings, dictionary content and fonts are excluded from that licence and keep
+their own licences. They are listed below, in the recording metadata in
+catalog.json (published) or content.json (source), and in
+`assets/fonts/*-LICENSE.txt`.
 
 ## Human speech recordings
 
