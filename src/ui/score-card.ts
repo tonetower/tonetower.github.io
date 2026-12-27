@@ -16,7 +16,6 @@ import { BLANK_MARK_PATH, toneDefinition } from './tone-presentation.ts';
 const SIZE = 480;
 const IMAGE_TYPE = 'image/png';
 const PANEL_TOP = 318;
-const CHALLENGE = 'Can you beat me?';
 // The scene is enlarged, with its left and top edges cropped to frame the player.
 const SCENE_SCALE = 1.5;
 const SCENE_LEFT = 60;
@@ -63,17 +62,16 @@ function scoreDetails(run: Run) {
   const rail = run.world === 'tide';
   const won = run.status === 'won';
   const difficulty = rail ? run.config.difficulty : run.config.variant;
-  const facts = practice
-    ? [rail ? 'Spelling practice' : 'Tone practice']
-    : [difficulty[0].toUpperCase() + difficulty.slice(1)];
+  const level = difficulty[0].toUpperCase() + difficulty.slice(1);
+  const facts = practice ? [rail ? 'Spelling practice' : 'Tone practice'] : [level];
   if (rail) facts.push(run.config.variant === 'full' ? 'With tones' : 'Without tones');
   if (!practice) facts.push(run.mistakes + (run.mistakes === 1 ? ' miss' : ' misses'));
   const page = new URL(languagePages(run.profile).home.path, site.siteUrl);
-  const place = `Tone Tower (${run.profile.label})`;
-  const [unit, verb] = progressUnit(run.world, run.opened).split(' ');
-  const achievement = practice
-    ? `I got ${run.cleared} of ${run.attempts} right practising in ${place}.`
-    : `I ${verb} ${run.opened} ${unit} on ${facts[0]} in ${place}.`;
+  const [unit] = progressUnit(run.world, run.opened).split(' ');
+  // The picture tells the rest. The number is there for apps that can't show it.
+  const result = practice
+    ? `${run.cleared} of ${run.attempts} right in Tone Tower practice (${run.profile.label})`
+    : `${run.opened} ${unit} in Tone Tower (${run.profile.label}, ${level})`;
   return {
     rail,
     won,
@@ -88,7 +86,7 @@ function scoreDetails(run: Run) {
     ]
       .filter(Boolean)
       .join(' · '),
-    message: `${achievement} ${CHALLENGE} ${page.href}`,
+    message: `${result} ${page.href}`,
     missed: missedWord(run),
     room: lostRoom(run),
     // Practice has no height, so its tower lights up with the share of correct answers.
@@ -278,7 +276,7 @@ function drawLogo(
 function drawMissedWord(ctx: CanvasRenderingContext2D, { missed }: ScoreDetails, explorer: Point) {
   if (!missed) return;
   const lines = [
-    { text: 'This one got me', weight: '', size: 14, color: P.wood, gap: 22 },
+    { text: 'Missed word', weight: '', size: 14, color: P.wood, gap: 22 },
     { text: missed.text, weight: 'bold ', size: 36, color: P.night, gap: 40 },
     ...(missed.spelling
       ? [{ text: missed.spelling, weight: 'bold ', size: 19, color: P.wood, gap: 25 }]
@@ -412,13 +410,7 @@ function drawCard(canvas: HTMLCanvasElement, logo: CanvasImageSource, details: S
   ctx.fillText(details.facts.join('  ·  '), SIZE / 2, 420, 440);
   ctx.font = 'bold 15px DM, sans-serif';
   ctx.fillStyle = P.teal;
-  const challengeWidth = ctx.measureText(CHALLENGE + '  ').width;
-  const footerLeft = (SIZE - challengeWidth - ctx.measureText(details.address).width) / 2;
-  ctx.textAlign = 'left';
-  ctx.fillText(details.address, footerLeft + challengeWidth, 458);
-  ctx.fillStyle = P.cream;
-  ctx.fillText(CHALLENGE, footerLeft, 458);
-  ctx.textAlign = 'center';
+  ctx.fillText(details.address, SIZE / 2, 458);
 
   if (details.milestone) {
     ctx.font = 'bold 16px DM, sans-serif';
