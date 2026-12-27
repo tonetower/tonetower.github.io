@@ -41,7 +41,10 @@ const prompts = (value: unknown, profile: LanguageProfile): value is PracticePro
       count(prompt.targetIndex) &&
       tones(prompt.choices, profile) &&
       (prompt.targets === undefined ||
-        (Array.isArray(prompt.targets) && prompt.targets.every(count))),
+        (Array.isArray(prompt.targets) && prompt.targets.every(count))) &&
+      (prompt.answer === undefined ||
+        typeof prompt.answer === 'string' ||
+        tone(prompt.answer, profile)),
   );
 
 function config(value: unknown, profile: LanguageProfile): value is ExerciseConfig {
