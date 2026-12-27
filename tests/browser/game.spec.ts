@@ -217,7 +217,7 @@ test('Tower intro, crossing, mistake review and failed-run practice @engines', a
   await expect(share).toHaveText('Share');
   await share.click();
   await expect(page).toHaveTitle(
-    'image/png 960x960 1 floor in Tone Tower (Cantonese, Normal) https://tonetower.github.io/cantonese/',
+    'image/png 960x960 I climbed 1 floor on Normal in Tone Tower (Cantonese). Can you beat me? https://tonetower.github.io/cantonese/',
   );
   // Touch devices open their share menu, computers copy.
   if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) {
@@ -443,7 +443,7 @@ test('missed-sound practice retains multi-syllable recordings from the tower', a
   await page.getByRole('button', { name: 'Share', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Copied' })).toBeFocused();
   await expect(page).toHaveTitle(
-    /^\d of 4 right in Tone Tower practice \(Cantonese\) https:\/\/tonetower\.github\.io\/cantonese\/$/,
+    /^I got \d of 4 right .* Can you beat me\? https:\/\/tonetower\.github\.io\/cantonese\/$/,
   );
   await expectNoOverflow(page);
   await expect(page.getByText('One to listen to again')).toHaveCount(0);
