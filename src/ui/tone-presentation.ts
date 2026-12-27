@@ -11,6 +11,10 @@ export function toneDefinition(profile: LanguageProfile, value: Tone) {
   return definition;
 }
 
+// Vietnamese tone names already carry their mark.
+export const usesMarks = ({ toneNotation, tones }: LanguageProfile) =>
+  toneNotation === 'marks' && typeof tones[0] === 'number';
+
 export function toneSymbolMarkup(profile: LanguageProfile, value: Tone): string {
   const tone = toneDefinition(profile, value);
   if (tone.markPath !== undefined)

@@ -57,6 +57,7 @@ test('a new player sees what to do, and nothing that looks like a result', async
   await expect(page.locator('.stats-row[aria-expanded]')).toHaveCount(0);
   await expect(page.locator('.stats-times')).not.toContainText(/\d/);
   await expect(page.locator('.stats-note')).toHaveCount(0);
+  await expect(page.locator('#share-stats')).toHaveCount(0);
   await expect(page.locator('.stats-journey')).toHaveText(/0\s*floors climbed/);
   await expect(page.locator('.stats-journey')).toHaveText(/0\s*different words heard/);
   await page.locator('#close-dialog').click();
@@ -128,6 +129,52 @@ test('a tone opens its breakdown and starts practice with the tone it is mixed u
       .locator('[data-tone]')
       .evaluateAll((doors) => doors.map((door) => (door as HTMLElement).dataset.tone).toSorted()),
   ).toEqual(['2', '5']);
+});
+
+test('Share sends one picture, and the numbers in words where a picture is impossible', async ({
+  page,
+}) => {
+  await openStats(page);
+  await page.evaluate(() => {
+    const menu = matchMedia('(pointer: coarse)').matches;
+    const show = async (image: Blob, text: string) => {
+      const { width, height } = await createImageBitmap(image);
+      document.title = `${image.type} ${width}x${height} ${text}`;
+    };
+    navigator.canShare = () => true;
+    navigator.share = async ({ files, text = '' } = {}) => {
+      if (files) await show(files[0], text);
+      else document.title = text;
+    };
+    navigator.clipboard.write = async ([item]) => {
+      if (menu) throw new Error('Touch devices use their share menu');
+      await show(await item.getType('image/png'), await (await item.getType('text/plain')).text());
+    };
+  });
+  const share = page.locator('#share-stats');
+  await share.click();
+  await expect(page).toHaveTitle(
+    /^image\/png 960x\d{4} My Cantonese stats in Tone Tower https:\/\/tonetower\.github\.io\/cantonese\/$/,
+  );
+  await page.evaluate(() => {
+    navigator.canShare = () => false;
+    navigator.clipboard.write = async () => {
+      throw new DOMException('No pictures', 'NotAllowedError');
+    };
+    navigator.clipboard.writeText = async (text) => {
+      document.title = text;
+    };
+  });
+  await share.click();
+  await expect(page).toHaveTitle(
+    /^My Cantonese stats in Tone Tower Tone score: Tone 1 100, Tone 2 /,
+  );
+  const text = await page.title();
+  expect(text).toContain('Skyrail speed without tones: one syllable 3.4 s');
+  expect(text).toContain('Skyrail speed with tones: one syllable 4.6 s, whole words over 6.0 s');
+  expect(text).toContain('Best runs in Tone Tower: Easy 100, Hard 47');
+  expect(text).not.toContain('1480');
+  await expect(share).toHaveText('Share');
 });
 
 test('playing the tower fills the statistics', async ({ page }) => {
