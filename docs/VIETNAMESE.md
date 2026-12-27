@@ -13,7 +13,7 @@ Open http://127.0.0.1:4173/vietnamese/.
 
 A recording of a word of two to four syllables plays, and one syllable is
 highlighted. The word is displayed without its tones, so `xin chào` appears as
-`xin chao`. On every syllable a dust creature sits above the vowel that carries
+`xin chao`. On every syllable a little Nian sits above the vowel that carries
 the tone mark and a smaller one sits below it. Both are always shown, and their
 position depends only on the toneless spelling, so the cover never hints at a
 dot below (`dấu nặng`) or at a syllable with no mark. The English meaning is
@@ -34,7 +34,7 @@ Each door shows a written tone mark, drawn large, above its name:
 | 6   | `không dấu` | `ngang` |
 
 The order follows the VNI typing keys 1–5, with the unmarked tone last; its door
-shows an empty dotted slot. After any choice the creatures leave and the whole
+shows an empty dotted slot. After any choice the Nian leave and the whole
 word appears, with the name of the highlighted syllable’s tone beneath it, and
 the meaning gets its tones back. With reduced motion the cover is removed
 without animation. The word’s size follows its letter count, so the longest

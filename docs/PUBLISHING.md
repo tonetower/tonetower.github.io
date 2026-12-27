@@ -10,29 +10,11 @@ fonts retain their separate licences in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_
    Its public repository is named `tonetower.github.io` to serve it at the domain root.
 2. In this project's terminal, run the release checks below. Stop any audio
    importer/downloader first so the inventory and word registry form one release.
-3. Git is initialized on `main`. Review the files before the first commit:
-
-   ```sh
-   git status --short
-   git add .
-   git diff --cached --stat
-   git commit -m "Prepare Tone Tower for GitHub Pages"
-   git remote add origin https://github.com/tonetower/tonetower.github.io.git
-   git push -u origin main
-   ```
-
-   For an existing checkout, use `git remote set-url origin https://github.com/tonetower/tonetower.github.io.git`.
-   Git may ask you to sign in.
-   If it asks for a commit identity, configure `git config user.name` and
-   `git config user.email` locally; GitHub's private noreply email is suitable.
-   The existing copyright notice is preserved; use your chosen public credit if
-   you later update it, retaining any notices for other contributors.
-
-4. In the repository, open **Settings → Pages → Build and deployment** and set
+3. In the repository, open **Settings → Pages → Build and deployment** and set
    **Source** to **GitHub Actions**. If the first run failed before this setting
    was enabled, rerun it from **Actions → Check and deploy Pages**. The workflow
    also offers **Run workflow** on `main`.
-5. Open the deployment link from the successful workflow or Pages settings:
+4. Open the deployment link from the successful workflow or Pages settings:
    `https://tonetower.github.io/`. Ensure **Enforce HTTPS** is
    enabled when available, then run the short live-site checklist below.
 
@@ -112,7 +94,7 @@ You can rename the GitHub repository in its Settings and update the local remote
 URL with `git remote set-url origin NEW-REPOSITORY-URL`. Redeploy and use the new
 Pages address. Runtime paths resolve relative to the deployment root. Update the
 site and repository URLs in `src/site.ts`, the chooser metadata and footer link in
-`index.html`, and the public links in the README, organization profile and repository About panel.
+`index.html`, and the public links in the README, CONTRIBUTING.md, organization profile and repository About panel.
 Update the Wikimedia Commons importer contact URL and rebuild. Keep the versioned
 save-data keys stable.
 
@@ -136,28 +118,15 @@ The build publishes a sitemap at `https://tonetower.github.io/sitemap.xml` using
 URLs from `src/site.ts`.
 
 Public identity and page descriptions live in `src/site.ts`. The root chooser is `index.html`; the generated language pages use `src/shell.html`. The branded artwork lives in
-`assets/brand/`; the 1200 × 630 PNG is the social preview, and the SVG is its editable
-source. The sprout favicon is supplied as SVG and ICO, plus an Apple touch icon.
+`assets/brand/`; the 1200 × 630 `share-*.png` files are the social previews. The sprout favicon is supplied as SVG and ICO, plus an Apple touch icon.
 Social services may cache old previews after deployment.
 
 ### GitHub organization and repository
 
-1. Upload the [sprout icon](../assets/brand/apple-touch-icon.png) and set the organization website to `https://tonetower.github.io/`. [Organization profile settings](https://github.com/organizations/tonetower/settings/profile)
-2. Update `profile/README.md` in the public `tonetower/.github` repository using the text below. GitHub displays that file on the organization overview. Select `tonetower/tonetower.github.io` in the public pins. [Organization profile README](https://github.com/tonetower/.github/blob/main/profile/README.md) · [GitHub organization profile guide](https://docs.github.com/en/organizations/collaborating-with-groups-in-organizations/customizing-your-organizations-profile)
-3. In the main repository's **About** panel, set the website to `https://tonetower.github.io/` and the description to “Free browser games for practising tones and spelling.” [Main repository](https://github.com/tonetower/tonetower.github.io)
+1. Upload the sprout and moon logo ([favicon.svg](../assets/brand/favicon.svg), exported as a square PNG) as the organization picture and set the organization website to `https://tonetower.github.io/`. [Organization profile settings](https://github.com/organizations/tonetower/settings/profile)
+2. Update `profile/README.md` in the public `tonetower/.github` repository. GitHub displays that file on the organization overview. Select `tonetower/tonetower.github.io` in the public pins. [Organization profile README](https://github.com/tonetower/.github/blob/main/profile/README.md) · [GitHub organization profile guide](https://docs.github.com/en/organizations/collaborating-with-groups-in-organizations/customizing-your-organizations-profile)
+3. In the main repository's **About** panel, set the website to `https://tonetower.github.io/` and the description to “Free browser game to practice Cantonese, Mandarin and Vietnamese tones and spelling.” [Main repository](https://github.com/tonetower/tonetower.github.io)
 4. In the repository's **Settings → General → Social preview**, upload the [share card](../assets/brand/share-card.png). [GitHub social preview guide](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/customizing-your-repositorys-social-media-preview)
-
-```markdown
-# Tone Tower
-
-Listening games for Cantonese, Mandarin and Vietnamese.
-
-**[Play in your browser](https://tonetower.github.io/)**
-
-[Cantonese](https://tonetower.github.io/cantonese/) · [Mandarin](https://tonetower.github.io/mandarin/) · [Vietnamese](https://tonetower.github.io/vietnamese/)
-
-Listen and choose a tone in Tone Tower, or practise Jyutping, Pinyin and Vietnamese spelling in Skyrail.
-```
 
 Keep **Issues** and **Discussions** enabled in **Settings → General → Features**.
 Bug and recording report forms live in `.github/ISSUE_TEMPLATE/`. The issue chooser
