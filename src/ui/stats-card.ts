@@ -50,7 +50,7 @@ function resultsOf(profile: LanguageProfile, progress: Progress, stats: Stats) {
       way,
       levels: LEVELS.map((level) => {
         const record = recordsOf(progress, way)[level];
-        return record.runs ? record.best : null;
+        return record.runs ? { best: record.best, won: record.wins > 0 } : null;
       }),
     }))
     .filter(({ levels }) => levels.some((level) => level !== null));
@@ -139,11 +139,26 @@ function drawScores(ctx: Context, profile: LanguageProfile, { scores }: Results,
   });
 }
 
+interface Cell {
+  value: string;
+  /** A run that made it to the end */
+  won?: boolean;
+}
+function drawTick(ctx: Context, x: number, y: number) {
+  ctx.beginPath();
+  ctx.moveTo(x, y - 6);
+  ctx.lineTo(x + 4, y - 2);
+  ctx.lineTo(x + 11, y - 11);
+  ctx.strokeStyle = P.gold;
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = ctx.lineJoin = 'round';
+  ctx.stroke();
+}
 function drawTable(
   ctx: Context,
   top: number,
   columns: readonly { name: string; x: number }[],
-  rows: readonly { name: string; note?: string; cells: readonly string[] }[],
+  rows: readonly { name: string; note?: string; cells: readonly Cell[] }[],
 ) {
   columns.forEach(({ name, x }) =>
     text(ctx, name, { x, y: top + 16, size: 14, color: P.mist, align: 'center' }),
@@ -152,9 +167,12 @@ function drawTable(
     const y = top + COLUMNS + i * ROW + 20;
     const width = text(ctx, name, { x: EDGE, y, size: 15 });
     if (note) text(ctx, note, { x: EDGE + width + 5, y, size: 13, color: P.mist });
-    cells.forEach((cell, k) =>
-      text(ctx, cell, { x: columns[k].x, y, size: 18, bold: true, align: 'center' }),
-    );
+    cells.forEach(({ value, won }, k) => {
+      const { x } = columns[k];
+      const color = won ? P.gold : P.cream;
+      const width = text(ctx, value, { x, y, size: 18, color, bold: true, align: 'center' });
+      if (won) drawTick(ctx, x + width / 2 + 4, y);
+    });
   });
 }
 
@@ -208,7 +226,7 @@ function partsOf(profile: LanguageProfile, results: Results) {
           ],
           speeds.map(({ task, times }) => ({
             name: TASK_NAMES[task],
-            cells: times.map((time) => (time ? secondsText(time) : NONE)),
+            cells: times.map((time) => ({ value: time ? secondsText(time) : NONE })),
           })),
         );
       },
@@ -225,7 +243,9 @@ function partsOf(profile: LanguageProfile, results: Results) {
           best.map(({ way, levels }) => ({
             name: WAY_NAMES[way][0],
             note: WAY_NAMES[way][1],
-            cells: levels.map((level) => String(level ?? NONE)),
+            cells: levels.map((level) =>
+              level ? { value: String(level.best), won: level.won } : { value: NONE },
+            ),
           })),
         );
       },
@@ -252,7 +272,9 @@ function resultsText(profile: LanguageProfile, { scores, speeds, best }: Results
     ]),
     ...best.map(({ way, levels }): [string, string[]] => [
       `Best runs in ${WAY_NAMES[way].join(' ').trim()}`,
-      levels.flatMap((level, i) => (level === null ? [] : [`${capital(LEVELS[i])} ${level}`])),
+      levels.flatMap((level, i) =>
+        level ? [`${capital(LEVELS[i])} ${level.best}${level.won ? ' ✓' : ''}`] : [],
+      ),
     ]),
   ];
   return lines.flatMap(([name, values]) =>

@@ -172,7 +172,7 @@ test('Share sends one picture, and the numbers in words where a picture is impos
   const text = await page.title();
   expect(text).toContain('Skyrail speed without tones: one syllable 3.4 s');
   expect(text).toContain('Skyrail speed with tones: one syllable 4.6 s, whole words over 6.0 s');
-  expect(text).toContain('Best runs in Tone Tower: Easy 100, Hard 47');
+  expect(text).toContain('Best runs in Tone Tower: Easy 100 ✓, Hard 47');
   expect(text).not.toContain('1480');
   await expect(share).toHaveText('Share');
 });
