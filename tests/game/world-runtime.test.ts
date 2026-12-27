@@ -108,3 +108,50 @@ test('a paused picture stands still until something but its clock changes', (t) 
   assert.ok(draw());
   assert.ok(frame, 'the journey goes on after the pause');
 });
+
+test('a paused picture is painted anew after the phone has emptied it', async (t) => {
+  const canvas = document.createElement('canvas');
+  canvas.width = 480;
+  canvas.height = 240;
+  const parent = document.createElement('div');
+  parent.append(canvas);
+  document.body.append(parent);
+  t.onTestFinished(() => parent.remove());
+  const state = { scene: 'tone', phase: 'answering', progress: 0, floor: 0, count: 2 } as const;
+  const scene = animateWorld(canvas, { ...state, paused: true });
+  t.onTestFinished(() => scene.dispose());
+  const ctx = canvas.getContext('2d');
+  assert.ok(ctx);
+  // Kept pictures are emptied too, so a repaint that reuses them would stay blank.
+  const kept: HTMLCanvasElement[] = [];
+  const { drawImage } = CanvasRenderingContext2D.prototype;
+  const spy = vi
+    .spyOn(CanvasRenderingContext2D.prototype, 'drawImage')
+    .mockImplementation(function (this: CanvasRenderingContext2D, ...args: unknown[]) {
+      if (args[0] instanceof HTMLCanvasElement) kept.push(args[0]);
+      Reflect.apply(drawImage, this, args);
+    });
+  t.onTestFinished(() => spy.mockRestore());
+  const frames = async () => {
+    for (let i = 0; i < 4; i++) await new Promise((done) => requestAnimationFrame(done));
+  };
+  const picture = () => ctx.getImageData(0, 0, canvas.width, canvas.height).data.join();
+  const empty = () => {
+    for (const each of [canvas, ...kept.splice(0)]) each.getContext('2d')?.reset();
+  };
+  scene.update({ ...state, paused: true, count: 3 });
+  await frames();
+  const before = picture();
+  assert.ok(kept.length > 0);
+
+  for (const comeBack of [
+    () => document.dispatchEvent(new Event('visibilitychange')),
+    () => canvas.dispatchEvent(new Event('contextrestored')),
+  ]) {
+    empty();
+    assert.ok(picture() !== before);
+    comeBack();
+    await frames();
+    assert.ok(picture() === before, 'the whole picture is back');
+  }
+});
