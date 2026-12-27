@@ -10,7 +10,17 @@ import {
 } from './tower-journey.ts';
 import { HEART_PREVIEW_SECONDS, REST_AFTER_SECONDS, sceneMotion } from './world-motion.ts';
 import { drawCloudCurtain } from './finale-parts.ts';
-import { FINE, districtOf, ease, fineFor, paintAt, regionOf, rehearse, snap } from './paint.ts';
+import {
+  FINE,
+  districtOf,
+  ease,
+  fineFor,
+  forgetPictures,
+  paintAt,
+  regionOf,
+  rehearse,
+  snap,
+} from './paint.ts';
 import { drawWorld, destinations } from './pixel-world.ts';
 import { stageOf, towerView } from './tower-layout.ts';
 // Preserve scene dimensions when a run restarts on the same mounted canvas.
@@ -135,6 +145,21 @@ export function animateWorld(canvas: HTMLCanvasElement, initial: Partial<WorldSt
   });
   if (scene) crop.observe(scene);
   crop.observe(canvas);
+  // The canvas itself may come back empty and without its scale, even while the run is paused.
+  const repaint = () => {
+    prepared = false;
+    resized = true;
+    wake();
+  };
+  const restored = () => {
+    forgetPictures();
+    repaint();
+  };
+  const returned = () => {
+    if (!document.hidden) repaint();
+  };
+  canvas.addEventListener('contextrestored', restored);
+  document.addEventListener('visibilitychange', returned);
   function wake() {
     if (!id && !disposed) id = requestAnimationFrame(frame);
   }
@@ -338,6 +363,8 @@ export function animateWorld(canvas: HTMLCanvasElement, initial: Partial<WorldSt
   function dispose() {
     disposed = true;
     crop.disconnect();
+    canvas.removeEventListener('contextrestored', restored);
+    document.removeEventListener('visibilitychange', returned);
     cancelAnimationFrame(id);
   }
   update(initial);

@@ -252,6 +252,15 @@ export function hold(
   stamp(ctx, sheet.canvas, 0, top);
 }
 
+// While the screen is off, a phone may take back the memory that holds pictures. They come back
+// empty, so everything kept is painted anew after a break.
+export function forgetPictures() {
+  layers.clear();
+  sheets.clear();
+  pixels = 0;
+}
+globalThis.document?.addEventListener('visibilitychange', forgetPictures);
+
 const LIGHT_SIZE = 64;
 function lightSprite(color: string) {
   return cached(['light', color].join(), LIGHT_SIZE, LIGHT_SIZE, (ctx) => {
