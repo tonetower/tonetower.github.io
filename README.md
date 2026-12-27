@@ -9,9 +9,15 @@ Free browser game to practice Cantonese, Mandarin and Vietnamese tones and spell
 | Tone Tower                                                                                                                 | Skyrail                                                                                                                                   |
 | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | [![Tone Tower: 你好 with two doors, tone 3 and tone 1](docs/images/tone-tower-gameplay.jpg)](https://tonetower.github.io/) | [![Skyrail: 月亮 being typed in Pinyin before the train reaches the gap](docs/images/skyrail-gameplay.jpg)](https://tonetower.github.io/) |
-| Hear a word and pick the right tone!                                                                                       | Hear a word and type it before time runs out, in Jyutping, Pinyin or Vietnamese.                                                          |
+| Hear a word and pick the right tone.                                                                                       | Hear a word and type it before time runs out, in Jyutping, Pinyin or Vietnamese.                                                          |
 
-You can also practice without a timer or lives, repeat the words you missed, and see which tones you know best. Each language has a guide to its sounds with audio.
+You can also practice without a timer or lives and repeat the words you missed. Each language has a guide to its sounds with audio.
+
+## Your stats
+
+See which tones you know best, how fast you type, and your best runs. The numbers here are an example.
+
+<img src="docs/images/stats.png" width="420" alt="Example of the stats: a score for each Mandarin tone, Skyrail speed, best runs, and totals">
 
 ## The recordings
 
