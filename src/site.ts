@@ -17,8 +17,8 @@ export const chooser: Metadata = {
   description:
     'Train your ear with free Cantonese, Mandarin and Vietnamese tone games. Listen to words, identify tones and practise Jyutping, Pinyin or Vietnamese spelling.',
   share: {
-    title: 'Free browser game to practice tones and spelling',
-    description: 'Cantonese, Mandarin and Vietnamese. Listen to words and pick the right tones.',
+    title: 'Free game for Cantonese, Mandarin and Vietnamese tones and spelling',
+    description: 'Listen to words and pick the right tones.',
   },
 };
 // Search results keep the longer title. In a chat the picture asks the question,
