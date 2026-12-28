@@ -1,10 +1,10 @@
-import { LEVELS, type Way } from '../game/homecoming.ts';
+import { LEVELS, prizesOf, type Way } from '../game/homecoming.ts';
 import { medianTime } from '../game/median-time.ts';
 import { toneScore } from '../game/tone-score.ts';
 import { RAIL_TASKS, RAIL_WAYS, type Stats } from '../persistence/stats.ts';
 import { languagePages, site } from '../site.ts';
-import type { LanguageProfile, Progress, Tone } from '../types.ts';
-import { drawGuest } from '../world/guests.ts';
+import type { GuestName, LanguageProfile, Progress, Tone } from '../types.ts';
+import { drawGuest, drawGuestHead } from '../world/guests.ts';
 import { P } from '../world/palette.ts';
 import { drawHeaven } from '../world/sky.ts';
 import { drawSprout } from '../world/sprout.ts';
@@ -48,9 +48,10 @@ function resultsOf(profile: LanguageProfile, progress: Progress, stats: Stats) {
   const best = waysOf(profile)
     .map((way) => ({
       way,
-      levels: LEVELS.map((level) => {
+      levels: LEVELS.map((level, i) => {
         const record = recordsOf(progress, way)[level];
-        return record.runs ? { best: record.best, won: record.wins > 0 } : null;
+        const guest = record.wins ? prizesOf(way, profile)[i] : null;
+        return record.runs ? { best: record.best, guest } : null;
       }),
     }))
     .filter(({ levels }) => levels.some((level) => level !== null));
@@ -141,18 +142,8 @@ function drawScores(ctx: Context, profile: LanguageProfile, { scores }: Results,
 
 interface Cell {
   value: string;
-  /** A run that made it to the end */
-  won?: boolean;
-}
-function drawTick(ctx: Context, x: number, y: number) {
-  ctx.beginPath();
-  ctx.moveTo(x, y - 6);
-  ctx.lineTo(x + 4, y - 2);
-  ctx.lineTo(x + 11, y - 11);
-  ctx.strokeStyle = P.gold;
-  ctx.lineWidth = 2.5;
-  ctx.lineCap = ctx.lineJoin = 'round';
-  ctx.stroke();
+  /** The animal that a run to the end has brought home */
+  guest?: GuestName | null;
 }
 function drawTable(
   ctx: Context,
@@ -167,11 +158,11 @@ function drawTable(
     const y = top + COLUMNS + i * ROW + 20;
     const width = text(ctx, name, { x: EDGE, y, size: 15 });
     if (note) text(ctx, note, { x: EDGE + width + 5, y, size: 13, color: P.mist });
-    cells.forEach(({ value, won }, k) => {
+    cells.forEach(({ value, guest }, k) => {
       const { x } = columns[k];
-      const color = won ? P.gold : P.cream;
+      const color = guest ? P.gold : P.cream;
       const width = text(ctx, value, { x, y, size: 18, color, bold: true, align: 'center' });
-      if (won) drawTick(ctx, x + width / 2 + 4, y);
+      if (guest) drawGuestHead(ctx, guest, { x: x - width / 2 - 13, y: y - 3, size: 0.55 });
     });
   });
 }
@@ -244,7 +235,7 @@ function partsOf(profile: LanguageProfile, results: Results) {
             name: WAY_NAMES[way][0],
             note: WAY_NAMES[way][1],
             cells: levels.map((level) =>
-              level ? { value: String(level.best), won: level.won } : { value: NONE },
+              level ? { value: String(level.best), guest: level.guest } : { value: NONE },
             ),
           })),
         );
@@ -273,7 +264,7 @@ function resultsText(profile: LanguageProfile, { scores, speeds, best }: Results
     ...best.map(({ way, levels }): [string, string[]] => [
       `Best runs in ${WAY_NAMES[way].join(' ').trim()}`,
       levels.flatMap((level, i) =>
-        level ? [`${capital(LEVELS[i])} ${level.best}${level.won ? ' ✓' : ''}`] : [],
+        level ? [`${capital(LEVELS[i])} ${level.best}${level.guest ? ' ✓' : ''}`] : [],
       ),
     ]),
   ];
