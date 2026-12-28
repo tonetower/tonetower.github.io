@@ -162,7 +162,7 @@ function drawTable(
       const { x } = columns[k];
       const color = guest ? P.gold : P.cream;
       const width = text(ctx, value, { x, y, size: 18, color, bold: true, align: 'center' });
-      if (guest) drawGuestHead(ctx, guest, { x: x - width / 2 - 13, y: y - 3, size: 0.55 });
+      if (guest) drawGuestHead(ctx, guest, { x: x - width / 2 - 14, y: y - 4, size: 0.68 });
     });
   });
 }
