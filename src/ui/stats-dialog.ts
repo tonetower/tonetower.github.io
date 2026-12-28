@@ -1,17 +1,14 @@
 import { LEVELS, WAYS, prizesOf, winsOf, type Way } from '../game/homecoming.ts';
 import { scoreReadiness, toneScore, type ToneScore } from '../game/tone-score.ts';
-import { medianTime, type TimedAnswer } from '../game/median-time.ts';
+import { medianTime, type MedianTime, type TimedAnswer } from '../game/median-time.ts';
 import { RAIL_TASKS, RAIL_WAYS, type Stats } from '../persistence/stats.ts';
 import type { Challenge, ChallengeRecord, LanguageProfile, Progress, Tone } from '../types.ts';
 import { escape, queryAll, required } from './dom.ts';
 import { guestPortrait } from './guest-portrait.ts';
-import { toneDefinition, toneSymbolMarkup } from './tone-presentation.ts';
+import { toneDefinition, toneSymbolMarkup, usesMarks } from './tone-presentation.ts';
 
 // Tones look as learners write them: the mark in Mandarin, "Tone 1" in Cantonese, "ngang" in
 // Vietnamese.
-// Vietnamese tone names already carry their mark.
-const usesMarks = ({ toneNotation, tones }: LanguageProfile) =>
-  toneNotation === 'marks' && typeof tones[0] === 'number';
 const toneTitle = (profile: LanguageProfile, tone: Tone) => {
   if (typeof tone === 'string') return escape(tone);
   const label = escape(toneDefinition(profile, tone).label);
@@ -114,12 +111,14 @@ function olderRunsNote({ tones }: LanguageProfile, stats: Stats) {
 }
 
 type RailWay = (typeof RAIL_WAYS)[number];
-const TASK_NAMES = { syllable: 'One syllable', word: 'Whole words' };
+export const TASK_NAMES = { syllable: 'One syllable', word: 'Whole words' };
+export const secondsText = ({ seconds, longer }: MedianTime) =>
+  `${longer ? 'over ' : ''}${seconds.toFixed(1)} s`;
 function timeCell(answers: readonly TimedAnswer[], way: RailWay) {
   const time = medianTime(answers);
   if (!time)
     return `<td class="is-waiting">–<small>${playLink('tide', 'Play Skyrail', way)}</small></td>`;
-  const { seconds, longer, range, faster } = time;
+  const { range, faster } = time;
   const { low, high } = range;
   const likely =
     high === null
@@ -133,7 +132,7 @@ function timeCell(answers: readonly TimedAnswer[], way: RailWay) {
         ` ${Math.abs(faster).toFixed(1)} s ${faster > 0 ? 'faster' : 'slower'}`,
       )
     : '';
-  return `<td><b>${longer ? 'over ' : ''}${seconds.toFixed(1)} s</b>${likely}${saved}</td>`;
+  return `<td><b>${secondsText(time)}</b>${likely}${saved}</td>`;
 }
 const railTimes = ({ times }: Stats) =>
   /* HTML */ `<table class="stats-times">
@@ -180,9 +179,9 @@ const WAY_NAMES: Record<Way, string> = {
   spelling: 'Skyrail<small>without tones</small>',
   full: 'Skyrail<small>with tones</small>',
 };
-const waysOf = (profile: LanguageProfile) =>
+export const waysOf = (profile: LanguageProfile) =>
   WAYS.filter((way) => profile.challenges.includes(way === 'tone' ? 'tone' : 'tide'));
-const recordsOf = ({ records }: Progress, way: Way): Record<string, ChallengeRecord> =>
+export const recordsOf = ({ records }: Progress, way: Way): Record<string, ChallengeRecord> =>
   way === 'tone' ? records.tone : records.tide[way];
 
 function bestRuns(profile: LanguageProfile, progress: Progress) {
@@ -219,10 +218,18 @@ const total = (value: number, one: string, many: string) =>
   `<li><b>${value.toLocaleString('en')}</b>${value === 1 ? one : many}</li>`;
 const DOORS: Record<number, string> = { 5: 'five', 6: 'six' };
 
-export function statsMarkup(profile: LanguageProfile, progress: Progress, stats: Stats) {
+export function statsMarkup(
+  profile: LanguageProfile,
+  progress: Progress,
+  stats: Stats,
+  { shareable = false } = {},
+) {
   const doors = DOORS[profile.tones.length] ?? profile.tones.length;
   return /* HTML */ `<div class="stats">
-    <h2 id="dialog-title">Your stats</h2>
+    <div class="stats-title">
+      <h2 id="dialog-title">Your stats</h2>
+      ${shareable ? '<button id="share-stats" class="secondary" type="button" aria-live="polite">Share</button>' : ''}
+    </div>
     <section aria-labelledby="stats-score">
       ${explainedHeading(
         'stats-score',

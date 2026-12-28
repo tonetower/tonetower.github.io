@@ -25,6 +25,7 @@ import { practiceConfigsFor, bindPracticeSetup, practiceDrill } from './ui/pract
 import { createCreditsDialog } from './ui/credits-dialog.ts';
 import { bindStats, statsMarkup } from './ui/stats-dialog.ts';
 import { shareScoreCard } from './ui/score-card.ts';
+import { hasStatsToShare, shareStats } from './ui/stats-card.ts';
 import { createLibrary } from './content/library.ts';
 import { rowsFromValidatedCatalog, referenceRows, validateCatalog } from './content/catalog.ts';
 import { Player } from './audio/audio.ts';
@@ -384,7 +385,14 @@ function prepare(world: Challenge) {
 }
 
 function showStats() {
-  openDialog(statsMarkup(profile, progress, loadStats(profile, progress)));
+  const stats = loadStats(profile, progress);
+  openDialog(
+    statsMarkup(profile, progress, stats, {
+      shareable: hasStatsToShare(profile, progress, stats),
+    }),
+  );
+  const share = query(dialogBody, '#share-stats');
+  if (share) share.onclick = () => void shareStats(profile, progress, stats, share);
   markStatsSeen(profile, progress);
   showNews(required(app, '#open-stats'), false);
   bindStats(

@@ -3,8 +3,20 @@
   max-height: calc(100% - 24px);
   padding: 20px 22px;
 }
+.stats-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+  /* Keeps clear of the button that closes the popup */
+  margin: 0 46px 14px 0;
+}
+.stats-title button {
+  min-height: 32px;
+  padding: 4px 14px;
+}
 .stats h2 {
-  margin: 0 0 14px;
+  margin: 0;
   font:
     650 22px DM,
     system-ui,

@@ -1,8 +1,6 @@
-import logoURL from '../../assets/brand/favicon.svg';
-import type { Point, Run, Tone, ToneDefinition } from '../types.ts';
+import type { Point, Run, Tone } from '../types.ts';
 import { languagePages, site } from '../site.ts';
 import { P } from '../world/palette.ts';
-import { paintFinest } from '../world/paint.ts';
 import { drawWorld } from '../world/pixel-world.ts';
 import { skyColor } from '../world/views.ts';
 import { drawFirework } from '../world/fireworks.ts';
@@ -11,10 +9,16 @@ import { createRailJourney } from '../world/rail-journey.ts';
 import { newYearGuests } from '../game/new-year.ts';
 import { sceneMotion } from '../world/world-motion.ts';
 import { answerObject, doorSlots, progressUnit } from '../world/worlds.ts';
-import { BLANK_MARK_PATH, toneDefinition } from './tone-presentation.ts';
+import {
+  PICTURE_WIDTH,
+  drawLogo,
+  drawToneSymbol,
+  pictureOf,
+  sharePicture,
+} from './share-picture.ts';
+import { toneDefinition } from './tone-presentation.ts';
 
-const SIZE = 480;
-const IMAGE_TYPE = 'image/png';
+const SIZE = PICTURE_WIDTH;
 const PANEL_TOP = 318;
 const CHALLENGE = 'Can you beat me?';
 // The scene is enlarged, with its left and top edges cropped to frame the player.
@@ -102,31 +106,6 @@ function scoreDetails(run: Run) {
   };
 }
 type ScoreDetails = ReturnType<typeof scoreDetails>;
-
-function drawToneSymbol(
-  ctx: CanvasRenderingContext2D,
-  tone: ToneDefinition,
-  { x, y, size, color }: Point & { size: number; color: string },
-) {
-  ctx.save();
-  ctx.translate(x, y);
-  if (tone.markPath === undefined) {
-    ctx.font = `bold ${size}px monospace`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = color;
-    ctx.fillText(tone.symbol || tone.label, 0, 1);
-  } else {
-    ctx.scale(size / 30, size / 30);
-    ctx.translate(-20, -20);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 5;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.stroke(new Path2D(tone.markPath || BLANK_MARK_PATH));
-  }
-  ctx.restore();
-}
 
 function drawRoom(ctx: CanvasRenderingContext2D, room: Room, progress: number) {
   const { doors, picked, answer } = room;
@@ -245,36 +224,6 @@ function drawScene(ctx: CanvasRenderingContext2D, details: ScoreDetails): Point 
   return { x: (actor.x - SCENE_LEFT) * SCENE_SCALE, y: (actor.y - top) * SCENE_SCALE };
 }
 
-// The same lockup as the site header: logo, wordmark and right-aligned language.
-function drawLogo(
-  ctx: CanvasRenderingContext2D,
-  logo: CanvasImageSource,
-  language: string,
-  plain: boolean,
-) {
-  ctx.font = 'bold 32px DM, sans-serif';
-  ctx.letterSpacing = '-1.4px';
-  const width = ctx.measureText('Tone Tower').width;
-  const left = plain ? 16 : Math.round(SIZE - width - 48 - 28);
-  if (!plain) {
-    // A plaque, like the game's own signs, keeps the moon and clouds away from the letters.
-    ctx.fillStyle = P.stone;
-    ctx.fillRect(left - 15, 12, SIZE - left + 3, 66);
-    ctx.fillStyle = P.night;
-    ctx.fillRect(left - 12, 15, SIZE - left - 3, 60);
-  }
-  ctx.drawImage(logo, left - 4, 21, 44, 44);
-  ctx.fillStyle = P.cream;
-  ctx.fillText('Tone Tower', left + 48, 45);
-  ctx.font = 'bold 12px DM, sans-serif';
-  ctx.letterSpacing = '2.2px';
-  ctx.textAlign = 'right';
-  ctx.fillStyle = P.glass;
-  ctx.fillText(language.toUpperCase(), left + 48 + width, 63);
-  ctx.textAlign = 'left';
-  ctx.letterSpacing = '0px';
-}
-
 function drawMissedWord(ctx: CanvasRenderingContext2D, { missed }: ScoreDetails, explorer: Point) {
   if (!missed) return;
   const lines = [
@@ -371,20 +320,17 @@ function drawRoomWord(ctx: CanvasRenderingContext2D, { syllables, target, note }
   ctx.textAlign = 'left';
 }
 
-function drawCard(canvas: HTMLCanvasElement, logo: CanvasImageSource, details: ScoreDetails) {
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return false;
-  ctx.scale(2, 2);
+function drawCard(ctx: CanvasRenderingContext2D, logo: CanvasImageSource, details: ScoreDetails) {
   if (details.room) {
     drawRoom(ctx, details.room, details.progress);
-    drawLogo(ctx, logo, details.language, true);
+    drawLogo(ctx, logo, details.language);
     drawRoomWord(ctx, details.room);
   } else if (details.won) {
     drawVictory(ctx, details);
-    drawLogo(ctx, logo, details.language, true);
+    drawLogo(ctx, logo, details.language);
   } else {
     const explorer = drawScene(ctx, details);
-    drawLogo(ctx, logo, details.language, false);
+    drawLogo(ctx, logo, details.language, { plaque: true });
     drawMissedWord(ctx, details, explorer);
   }
 
@@ -433,71 +379,10 @@ function drawCard(canvas: HTMLCanvasElement, logo: CanvasImageSource, details: S
     ctx.fillStyle = P.night;
     ctx.fillText(details.milestone, labelLeft + width / 2, PANEL_TOP + 2);
   }
-  return true;
 }
 
-async function cardImage(details: ScoreDetails, textLanguage: string) {
-  const logo = new Image();
-  logo.src = logoURL;
-  await logo.decode();
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = SIZE * 2;
-  // Browsers pick regional character shapes from the language of a canvas on the page.
-  canvas.lang = textLanguage;
-  canvas.hidden = true;
-  document.body.append(canvas);
-  return new Promise<Blob>((resolve, reject) => {
-    const fail = () => reject(new Error('No score card image'));
-    const drawn = paintFinest(() => drawCard(canvas, logo, details));
-    canvas.remove();
-    if (!drawn) return fail();
-    canvas.toBlob((blob) => (blob ? resolve(blob) : fail()), IMAGE_TYPE);
-  });
-}
-
-// Returns false where the browser has no share menu or refuses to open it.
-async function openShareMenu({ message, filename }: ScoreDetails, image: Promise<Blob>) {
-  if (!navigator.share) return false;
-  // The link travels inside the text: a separate URL makes some apps drop the picture.
-  let data: ShareData = { text: message };
-  try {
-    const files = [new File([await image], filename, { type: IMAGE_TYPE })];
-    if (navigator.canShare?.({ ...data, files })) data = { ...data, files };
-  } catch {
-    // The score and link are still worth sharing without a picture.
-  }
-  try {
-    await navigator.share(data);
-    return true;
-  } catch (error) {
-    // The player closed the menu, or it is already open.
-    return error instanceof DOMException && /^(Abort|InvalidState)Error$/.test(error.name);
-  }
-}
-
-// One paste gives a chat the picture and a text field the score and link.
-async function copyScore({ message }: ScoreDetails, image: Promise<Blob>) {
-  try {
-    const text = new Blob([message], { type: 'text/plain' });
-    await navigator.clipboard.write([
-      new ClipboardItem({ 'text/plain': text, [IMAGE_TYPE]: image }),
-    ]);
-  } catch {
-    await navigator.clipboard.writeText(message);
-  }
-}
-
-// Touch devices have a useful share menu. Computers copy, which works in every app.
-export async function shareScoreCard(run: Run, textLanguage: string, button: HTMLElement) {
+export function shareScoreCard(run: Run, textLanguage: string, button: HTMLElement) {
   const details = scoreDetails(run);
-  const image = cardImage(details, textLanguage);
-  image.catch(() => {});
-  if (matchMedia('(pointer: coarse)').matches && (await openShareMenu(details, image))) return;
-  try {
-    await copyScore(details, image);
-    button.textContent = 'Copied';
-  } catch {
-    button.textContent = 'Couldn’t copy';
-  }
-  setTimeout(() => (button.textContent = 'Share'), 2500);
+  const image = pictureOf([SIZE, SIZE], textLanguage, (ctx, logo) => drawCard(ctx, logo, details));
+  return sharePicture(details, image, button);
 }
